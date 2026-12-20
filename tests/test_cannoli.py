@@ -1340,6 +1340,21 @@ def test_declared_reads_the_highest_version_of_each_kind_off_the_echo() -> None:
     assert not any(action[:2] == ("head", "mcupm_b") for action in echo.actions)
 
 
+@pytest.mark.parametrize("device", ["brownie", "cannoli", "cheesecake", "laser"])
+def test_each_loader_route_s_rule_lets_its_user_open_the_twrp_it_starts(
+    device: str,
+) -> None:
+    # Linux's adb leaves a device it cannot open out of `adb devices` altogether, so
+    # a rule without TWRP's id reads as a TWRP that does not answer, where the groups
+    # and not a desktop session open the Echo
+    rules = pathlib.Path(__file__).resolve().parents[1] / "contrib"
+    rule = (
+        'SUBSYSTEM=="usb", ATTR{idVendor}=="18d1", ATTR{idProduct}=="d001",'
+        ' MODE="0660", GROUP="plugdev", TAG+="uaccess"'
+    )
+    assert (rules / f"73-{device}.rules").read_text().splitlines().count(rule) == 1
+
+
 def test_each_stock_build_s_images_are_pinned_as_the_survey_read_them() -> None:
     # `firebreak survey` read these out of Amazon's own OTAs; docs/devices.md has them.
     survey = pathlib.Path(declaration.__file__).with_name("cannoli-partitions.csv")

@@ -447,6 +447,11 @@ This project adheres to [Semantic Versioning](https://semver.org).
   the run saying that listening failed. That has
   run on no Echo.
   Reported by [peteh](https://github.com/peteh).
+- `contrib/73-laser.rules` lets a user open a Laser's TWRP, `18d1:d001`, as
+  the other three devices' rules do: the rule named the preloader, the RAM
+  loader's fastboot and rooted Fire OS alone. Where the groups and not a
+  desktop session's `uaccess` open the Echo, TWRP would have read as one that
+  does not answer. No run is known to have stopped there.
 - The scripts and `usb.rc` files that firebreak packs into a recovery stay LF
   in a Windows checkout with `core.autocrlf=true`, which wrote them as CRLF.
   A Cannoli recovery built from such a checkout never showed on USB.

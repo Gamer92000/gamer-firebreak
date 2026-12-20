@@ -118,9 +118,14 @@ sudo usermod -aG plugdev,dialout "$USER"
 Log out and back in if your account was added to either group. A user at the
 machine needs neither: `TAG+="uaccess"` in `contrib/73-laser.rules` covers a
 local desktop session, and the groups matter over SSH or on a host without
-systemd's `uaccess`. The rule names the three ids the route meets: the
+systemd's `uaccess`. The rule names the four ids the route meets: the
 preloader's `0e8d:2000`, the fastboot of the loader in the Echo's RAM,
-`1949:02c0`, and the adb of rooted Fire OS, `1949:02c8`.
+`1949:02c0`, the adb of rooted Fire OS, `1949:02c8`, and TWRP's, Google's
+`18d1:d001`. TWRP's was missing until 2026-12-20. Linux's adb leaves a device
+it cannot open out of `adb devices` altogether, so where the groups and not
+a desktop session's `uaccess` open the Echo, over SSH for one, TWRP would
+read as one that does not answer. No run is known to have stopped there;
+that is reasoning from the rule and from adb's source, not a measurement.
 
 The computer needs about 2.5 GB of memory free: the stock system image is a
 gigabyte, and firebreak builds the rooted one from it in memory.
