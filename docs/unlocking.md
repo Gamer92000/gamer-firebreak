@@ -4434,11 +4434,18 @@ for the Echo's power to be cut and connected again, and the fourth ends the
 run with that message. One whose port fails while the loader is sent, with
 an `OSError` out of pyserial, is taken the same way since 2026-12-20, as a
 window the bootloader had left. That is what the one report of it is read
-to be, by the error it raised; nothing has been read from a bootloader. The
-line names the error and asks for the power again, and the fourth ends the
-run with a message that says the step wrote nothing, since a loader goes to
-RAM alone. The port that failed is named to the next round's listener,
-which leaves it alone until it has gone once. A node is expected to stay
+to be, by the error it raised; nothing has been read from a bootloader.
+Where that port was listed under 0.25 s after its listener began, the
+line says instead that the Echo was on before firebreak listened, so that
+its bootloader's window was nearly over. That is Laser's route's reading
+of such a port, under **The window** in its section below, where it stops
+the run before anything is sent; here it chooses a line and nothing else,
+since the loader is sent either way. Which of the two the report was is
+not known, as no time was kept then. The line names the error and asks
+for the power again, and the fourth ends the run with a message that says
+the step wrote nothing, since a loader goes to RAM alone. The port that
+failed is named to the next round's listener, which leaves it alone until
+it has gone once. A node is expected to stay
 listed for a moment after its device has left, so a listener begun at once
 would find the same port and fail as before, before the Echo's power could
 be cut; that is reasoned and not measured. A reply that is not the one the
@@ -4454,7 +4461,8 @@ the kernel's reads of the same Dot's descriptors ten days before, while its
 power supply was reported to brown out; whether that is what failed here
 is not read. Slot A was still selected, since `select-a` had run, so the
 Echo started slot A as before; that is read from the plan. The rounds that
-follow a failed port have run on no Echo.
+follow a failed port, and the line for an Echo on too early, have run
+on no Echo.
 
 The wait for TWRP after the restart into slot B is three minutes, and
 reads what the computer lists on USB meanwhile, at most every ten seconds,

@@ -304,6 +304,16 @@ LOST = (
     " being sent. This step writes nothing: a loader goes to the Echo's RAM alone."
     " Check the soldered wires and try another USB port. "
 )
+LOST_EARLY = (
+    "The Echo was on before firebreak began listening, so its bootloader's window"
+    " was nearly over ({error}). Cut its power, and connect it again once firebreak"
+    " listens"
+)
+LOST_EARLY_END = (
+    "The Echo was on before firebreak began listening, so its bootloader's window"
+    " was nearly over ({error}). This step writes nothing: a loader goes to the Echo's"
+    " RAM alone. "
+)
 LOST_WINDOW = (
     "The Echo's bootloader answered, but its USB port failed while its loader was"
     " being sent ({error}). Cut its power and connect it again"
@@ -320,6 +330,9 @@ NO_PRELOADER = "No preloader appeared; power on after the listener starts"
 PARTS = CACHE / "cannoli-parts"
 # What differs between two builds that ship one firmware: the images of the slots.
 PER_BUILD = ("boot_a", "system_a")
+# Seconds after the listener began within which a port is taken to belong to an Echo
+# that was on already, as Laser's route reads it. It chooses a line and nothing else.
+POWER_ON = 0.25
 # The firmware a unit must carry already to boot the rooted system.
 PREREQUISITES = {
     name: FIRMWARES["8149"][name] for name in ("mcupm_a", "scp_a", "tee1", "tee2")
@@ -982,25 +995,28 @@ def listen_once(
     ready = threading.Event()
     future = pool.submit(bl2.listen, ready=ready, stale=stale)
     require(ready.wait(5), "BL2 listener did not start")
-    held: frozenset[str] | None = None
+    heard: bl2.Heard | None = None
     try:
-        with future.result(timeout=50) as port:
-            held = frozenset({port.port})
+        heard = future.result(timeout=50)
+        with heard.port:
             PROGRESS.note(message=ANSWERED)
-            bl2.upload(port, data, expected=expected)
+            bl2.upload(heard.port, data, expected=expected)
     except bl2.PortDeniedError as error:
         raise FatalError(message=port_denied(port=str(error))) from None
     except OSError as error:
-        if held is None:
+        if heard is None:
             raise FatalError(
                 message=LISTENING_FAILED.format(
                     error=str(error) or type(error).__name__
                 )
                 + again()
             ) from error
+        early = heard.after < POWER_ON
         if last:
-            raise FatalError(message=LOST + again()) from error
-        return LOST_WINDOW.format(error=error), held
+            said = LOST_EARLY_END if early else LOST
+            raise FatalError(message=said.format(error=error) + again()) from error
+        lost = LOST_EARLY if early else LOST_WINDOW
+        return lost.format(error=error), frozenset({heard.port.port})
     except FatalError as error:
         if error.message != NO_PRELOADER or last:
             raise

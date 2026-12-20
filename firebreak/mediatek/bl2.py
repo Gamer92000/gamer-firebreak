@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import errno
 import struct
 import sys
@@ -15,6 +16,8 @@ if TYPE_CHECKING:
     import threading
     from collections.abc import Callable
 
+    from serial.tools.list_ports_common import ListPortInfo
+
     Trace = Callable[[str], None]
 
 MAX_IMAGE = 2 * 1024 * 1024
@@ -24,6 +27,14 @@ USB_ID = (0x0E8D, 0x2000)
 WINDOW_ACK = 1.0
 WINDOW_CHECKSUM = 3.0
 WINDOW_ECHO = 0.5
+
+
+@dataclasses.dataclass(frozen=True)
+class Heard:
+    """The port the listener opened, and how long after it began the port was listed."""
+
+    port: serial.Serial
+    after: float
 
 
 class PortDeniedError(Exception):
@@ -60,24 +71,30 @@ def expect(
         )
 
 
+def listed() -> list[ListPortInfo]:
+    ports = [p for p in serial.tools.list_ports.comports() if (p.vid, p.pid) == USB_ID]
+    if sys.platform == "darwin":
+        ports = [p for p in ports if p.device.startswith("/dev/cu.")]
+    return ports
+
+
 def listen(
     seconds: float = 45,
     *,
     ready: threading.Event | None = None,
     stale: frozenset[str] = frozenset(),
-) -> serial.Serial:
-    deadline = time.monotonic() + seconds
+) -> Heard:
+    began = time.monotonic()
+    deadline = began + seconds
     denied = ""
+    first: dict[str, float] = {}
     if ready is not None:
         ready.set()
     while time.monotonic() < deadline:
-        ports = [
-            p for p in serial.tools.list_ports.comports() if (p.vid, p.pid) == USB_ID
-        ]
-        if sys.platform == "darwin":
-            ports = [p for p in ports if p.device.startswith("/dev/cu.")]
-        stale &= {p.device for p in ports}
-        ports = [p for p in ports if p.device not in stale]
+        found = listed()
+        stale &= {p.device for p in found}
+        ports = [p for p in found if p.device not in stale]
+        first = {p.device: first.get(p.device, time.monotonic() - began) for p in ports}
         if len(ports) > 1:
             raise FatalError(
                 message="Multiple preloader ports; connect only the target Echo"
@@ -86,14 +103,17 @@ def listen(
             raise PortDeniedError(denied)
         if ports:
             try:
-                return serial.Serial(
-                    ports[0].device,
-                    baudrate=921600,
-                    dsrdtr=False,
-                    rtscts=False,
-                    timeout=0.1,
-                    write_timeout=30,
-                    xonxoff=False,
+                return Heard(
+                    serial.Serial(
+                        ports[0].device,
+                        baudrate=921600,
+                        dsrdtr=False,
+                        rtscts=False,
+                        timeout=0.1,
+                        write_timeout=30,
+                        xonxoff=False,
+                    ),
+                    first[ports[0].device],
                 )
             except (serial.SerialException, OSError) as error:
                 if getattr(error, "errno", None) == errno.EACCES:

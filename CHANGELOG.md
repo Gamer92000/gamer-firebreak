@@ -373,6 +373,10 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ### Changed
 
+- A round whose port was listed under 0.25 s after its listener began, an Echo
+  on before the power was cut, now says so where the port fails, where it named
+  the wires, and the round that ends the run says so too; the line alone is
+  chosen by that time. That has run on no Echo.
 - The wait for TWRP on a Cheesecake says that its ring keeps turning, the
   kernel's own boot animation, as it says of a Cannoli, and not only that
   nothing in the recovery drives the clock display. The recovery carries no

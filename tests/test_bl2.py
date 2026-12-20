@@ -119,7 +119,7 @@ def test_listener_filters_ports_and_recovers_from_open_failure(
         return "port"
 
     monkeypatch.setattr(bl2.serial, "Serial", opened)
-    assert bl2.listen() == "port"
+    assert bl2.listen().port == "port"
     assert calls == [("/dev/cu.test",)] * 2
     monkeypatch.setattr(bl2.sys, "platform", "linux")
     with pytest.raises(FatalError, match="Multiple preloader"):
@@ -148,7 +148,8 @@ def test_listener_leaves_a_dead_port_alone_until_it_has_gone(
         bl2.serial.tools.list_ports, "comports", lambda: listings.pop(0)
     )
     monkeypatch.setattr(bl2.serial, "Serial", listen_on)
-    assert bl2.listen(stale=frozenset({dead.device})) == "port"
+    heard = bl2.listen(stale=frozenset({dead.device}))
+    assert (heard.port, heard.after) == ("port", pytest.approx(0.3))
     assert opened == [("/dev/ttyACM1",)]
 
 
@@ -175,7 +176,7 @@ def test_listener_opens_a_port_once_udev_lets_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     denied_listener(monkeypatch, opens=True, present=10**6)
-    assert bl2.listen() == "port"
+    assert bl2.listen().port == "port"
 
 
 def test_listener_takes_a_dead_port_s_name_again_once_that_port_has_gone(
@@ -194,8 +195,18 @@ def test_listener_takes_a_dead_port_s_name_again_once_that_port_has_gone(
         bl2.serial.tools.list_ports, "comports", lambda: listings.pop(0)
     )
     monkeypatch.setattr(bl2.serial, "Serial", listen_on)
-    assert bl2.listen(stale=frozenset({back.device})) == "port"
+    assert bl2.listen(stale=frozenset({back.device})).port == "port"
     assert opened == [("/dev/ttyACM0",)]
+
+
+def test_listener_times_a_port_present_at_its_first_look_from_its_own_start(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    port = types.SimpleNamespace(device="/dev/ttyACM0", pid=0x2000, vid=0x0E8D)
+    monkeypatch.setattr(bl2.sys, "platform", "linux")
+    monkeypatch.setattr(bl2.serial.tools.list_ports, "comports", lambda: [port])
+    monkeypatch.setattr(bl2.serial, "Serial", lambda *_a, **_k: "port")
+    assert bl2.listen().after == pytest.approx(0.2)
 
 
 def test_mismatch_reports_expected_and_received_bytes() -> None:
