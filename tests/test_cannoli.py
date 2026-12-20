@@ -1920,6 +1920,33 @@ def test_ram_stops_before_writing_when_another_loader_answers(
 
 
 @pytest.mark.usefixtures("rig")
+def test_ram_stops_where_listening_for_the_bootloader_fails(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    order = loader_that(monkeypatch, answers=1)
+
+    def listen(_seconds: float = 45, **options: object) -> object:
+        order.append("listen")
+        ready = options["ready"]
+        assert ready is not None
+        ready.set()
+        raise TimeoutError
+
+    monkeypatch.setattr(cannoli.bl2, "listen", listen)
+    real, _ = ram_rig(
+        monkeypatch, tmp_path, product="cannoli", serialno=SERIAL, tty=False
+    )
+    with pytest.raises(FatalError) as caught:
+        real.ram(tmp_path / "access.img", "cannoli")
+    # Nothing answered, so the run does not say that a port failed, and listens no more
+    wanted = cannoli.LISTENING_FAILED.format(error="TimeoutError") + again()
+    assert caught.value.message == wanted
+    assert order == ["listen"]
+    assert real.target == []
+    assert not cannoli.PROGRESS.open
+
+
+@pytest.mark.usefixtures("rig")
 def test_ram_takes_the_bootloader_s_serial_over_the_one_adb_showed(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:

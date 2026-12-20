@@ -437,7 +437,9 @@ This project adheres to [Semantic Versioning](https://semver.org).
   window, as one where no port appears is: the line names the error and
   asks for the Echo's power to be cut and connected again, the port that
   failed is left alone by the next round until it has gone, and the fourth
-  ends the run with a message that says the step wrote nothing. That has
+  ends the run with a message that says the step wrote nothing. An
+  `OSError` out of the listener itself, before any port is in hand, ends
+  the run saying that listening failed. That has
   run on no Echo.
   Reported by [peteh](https://github.com/peteh).
 - The scripts and `usb.rc` files that firebreak packs into a recovery stay LF

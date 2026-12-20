@@ -4442,17 +4442,19 @@ which leaves it alone until it has gone once. A node is expected to stay
 listed for a moment after its device has left, so a listener begun at once
 would find the same port and fail as before, before the Echo's power could
 be cut; that is reasoned and not measured. A reply that is not the one the
-protocol asks for still ends the run at once, as before. Reported on
-2026-12-20 from Debian 13, in echo-dot-assist's issue 263: the third loader
-of a run, `select-b`, after TWRP and its bootloader had been written to
-slot B, where `port.dtr = False` in `bl2.upload` raised `OSError: [Errno 71]
-Protocol error`, and the run ended in a traceback. That errno was in the
-kernel's reads of the same Dot's descriptors ten days before, while its
-power supply browned out; whether that is what failed here is not read.
-Slot A was still
-selected, since `select-a` had run, so the Echo started slot A as before;
-that is read from the plan. The rounds that follow a failed port have run
-on no Echo.
+protocol asks for still ends the run at once, as before, and so does an
+`OSError` out of the listener itself, before any port is in hand: the run
+then says that listening failed, since nothing answered. A listener that
+outlives its 50 s ends that way too, a timeout being an `OSError`. Reported
+on 2026-12-20 from Debian 13, in echo-dot-assist's issue 263: the third
+loader of a run, `select-b`, after TWRP and its bootloader had been written
+to slot B, where `port.dtr = False` in `bl2.upload` raised `OSError: [Errno
+71] Protocol error`, and the run ended in a traceback. That errno was in
+the kernel's reads of the same Dot's descriptors ten days before, while its
+power supply was reported to brown out; whether that is what failed here
+is not read. Slot A was still selected, since `select-a` had run, so the
+Echo started slot A as before; that is read from the plan. The rounds that
+follow a failed port have run on no Echo.
 
 The wait for TWRP after the restart into slot B is three minutes, and
 reads what the computer lists on USB meanwhile, at most every ten seconds,

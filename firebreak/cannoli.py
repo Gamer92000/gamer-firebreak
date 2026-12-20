@@ -66,6 +66,7 @@ from firebreak.ui import (
 )
 
 ADB_FAILED = "Cannoli " + FAILED
+ANSWERED = "The Echo's bootloader answered."
 BL2_ROUNDS = 4
 # The boot image of every surveyed stock build, by build number: the size and the
 # SHA-256 of each, as docs/devices.md read them. Hashing slot A's boot image against
@@ -110,6 +111,9 @@ BOOTLOADER = (
 # Each of the four raw bootloader partitions, as large as the erase blocks it takes.
 BOOTLOADER_BYTES = 0x40000
 BRHGPTLK = ("brhgptlk_0", "brhgptlk_1", "brhgptlk_2", "brhgptlk_3")
+DID_NOT_ANSWER = (
+    "The Echo's bootloader did not answer. Cut its power and connect it again"
+)
 EFUSE = (
     "upgrade nine Cannoli volumes to stock 8349, which is one-way: the first"
     " 8349 TEE boot burns the anti-rollback eFuse"
@@ -277,6 +281,7 @@ LIMITS = {
 # Windows lists a new device before its driver binds.
 LISTED = 2
 LISTENING = "listening: connect the Echo's power now"  # the progress line while it does
+LISTENING_FAILED = "Listening for the Echo's bootloader failed ({error}). "
 LOADER_WAY = (
     "Its TWRP is started through the bootloader's USB loader: firebreak asks for the"
     " Echo's power to be cut and connected again, with the USB cable left plugged in."
@@ -579,33 +584,22 @@ class Transport:
         stale: frozenset[str] = frozenset()
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
             for attempt in range(BL2_ROUNDS):
-                ready = threading.Event()
-                future = pool.submit(bl2.listen, ready=ready, stale=stale)
-                require(ready.wait(5), "BL2 listener did not start")
                 try:
-                    with future.result(timeout=50) as port:
-                        stale = frozenset({port.port})
-                        PROGRESS.note(message="The Echo's bootloader answered.")
-                        bl2.upload(port, data, expected=expected)
-                except bl2.PortDeniedError as error:
-                    PROGRESS.end(failed=True)
-                    raise FatalError(message=port_denied(port=str(error))) from None
-                except OSError as error:
-                    if attempt == BL2_ROUNDS - 1:
-                        PROGRESS.end(failed=True)
-                        raise FatalError(message=LOST + again()) from error
-                    PROGRESS.note(message=LOST_WINDOW.format(error=error))
-                except FatalError as error:
-                    if error.message != NO_PRELOADER or attempt == BL2_ROUNDS - 1:
-                        PROGRESS.end(failed=True)
-                        raise
-                    PROGRESS.note(
-                        message="The Echo's bootloader did not answer. Cut its power"
-                        " and connect it again"
+                    missed = listen_once(
+                        pool,
+                        data=data,
+                        expected=expected,
+                        last=attempt == BL2_ROUNDS - 1,
+                        stale=stale,
                     )
-                else:
-                    PROGRESS.end()
+                except FatalError:
+                    PROGRESS.end(failed=True)
+                    raise
+                if missed is None:
                     break
+                note, stale = missed
+                PROGRESS.note(message=note)
+        PROGRESS.end()
         require(
             self.variable("product") == product,
             "Unexpected RAM loader; stop before writing flash",
@@ -944,6 +938,55 @@ def layers() -> tuple[overlay.Overlay, ...]:
     if given:
         layer_build(device=ARGUMENTS.target.device, given=given)
     return given
+
+
+def listen_once(
+    pool: concurrent.futures.Executor,
+    *,
+    data: bytes,
+    expected: bytes,
+    last: bool,
+    stale: frozenset[str],
+) -> tuple[str, frozenset[str]] | None:
+    """Listen once for the Echo's bootloader and send it its image.
+
+    Returns:
+        What to say before the next round, with the port that round is to leave
+        alone, or None once the image is in the Echo's RAM.
+
+    Raises:
+        FatalError: Where the run ends: the port was denied, the listener itself
+            failed, the bootloader answered what was not expected, or the last
+            round failed.
+
+    """
+    ready = threading.Event()
+    future = pool.submit(bl2.listen, ready=ready, stale=stale)
+    require(ready.wait(5), "BL2 listener did not start")
+    held: frozenset[str] | None = None
+    try:
+        with future.result(timeout=50) as port:
+            held = frozenset({port.port})
+            PROGRESS.note(message=ANSWERED)
+            bl2.upload(port, data, expected=expected)
+    except bl2.PortDeniedError as error:
+        raise FatalError(message=port_denied(port=str(error))) from None
+    except OSError as error:
+        if held is None:
+            raise FatalError(
+                message=LISTENING_FAILED.format(
+                    error=str(error) or type(error).__name__
+                )
+                + again()
+            ) from error
+        if last:
+            raise FatalError(message=LOST + again()) from error
+        return LOST_WINDOW.format(error=error), held
+    except FatalError as error:
+        if error.message != NO_PRELOADER or last:
+            raise
+        return DID_NOT_ANSWER, stale
+    return None
 
 
 def loader_version(data: bytes) -> int | None:
