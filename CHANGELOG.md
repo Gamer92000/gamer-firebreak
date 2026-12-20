@@ -373,6 +373,11 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ### Changed
 
+- The wait for TWRP on a Cheesecake says that its ring keeps turning, the
+  kernel's own boot animation, as it says of a Cannoli, and not only that
+  nothing in the recovery drives the clock display. The recovery carries no
+  script for the ring: that is the recovery tree's to carry, as Laser's
+  does, and the ramdisks Cannoli's and Cheesecake's trees publish have none.
 - Laser's recovery is the tree's build of 2026-12-18, published as
   `recovery-2026-12-18` and pinned in `RECOVERY`, with the daemon and the
   tool of the release before, byte for byte. That recovery's fstab names

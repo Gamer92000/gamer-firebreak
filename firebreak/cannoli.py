@@ -111,6 +111,19 @@ BOOTLOADER = (
 # Each of the four raw bootloader partitions, as large as the erase blocks it takes.
 BOOTLOADER_BYTES = 0x40000
 BRHGPTLK = ("brhgptlk_0", "brhgptlk_1", "brhgptlk_2", "brhgptlk_3")
+# What the wait for TWRP says on a Cheesecake, which has a clock display beside its
+# ring: nothing in the recovery drives the display, and the one Cheesecake that has run
+# this recovery showed nothing on it.
+CLOCK = (
+    "TWRP has no screen. Its ring keeps turning for as long as TWRP runs: that is the"
+    " kernel's own boot animation, which nothing in this recovery turns off. Nothing"
+    " in this recovery drives the clock display either: what it shows is the kernel's"
+    " own doing. Neither is a sign of a boot loop."
+)
+CLOCK_LIT = (
+    "TWRP has no screen, and fills its ring in orange once its adb is ready. Nothing in"
+    " this recovery drives the clock display: what it shows is the kernel's own doing."
+)
 DID_NOT_ANSWER = (
     "The Echo's bootloader did not answer. Cut its power and connect it again"
 )
@@ -313,6 +326,12 @@ PREREQUISITES = {
 }
 # How long the wait for TWRP's adb lasts, in seconds.
 RECOVERY_WAIT = 180
+RING_FILLED = "TWRP has no screen, and fills its ring in orange once its adb is ready."
+RING_TURNING = (
+    "Its ring keeps turning for as long as TWRP runs: that is the kernel's own boot"
+    " animation, which nothing in this recovery turns off. It is what TWRP looks like"
+    " on this Echo, and no sign of a boot loop."
+)
 # What the bootloader checks against the eFuse before it starts an image, by what holds
 # it: the volumes of each kind on the Echo. The bootloader refuses an image whose
 # version is below the eFuse's, and raises the eFuse's to any image's that is higher,
@@ -1147,26 +1166,19 @@ def resumable(recovery: Recovery) -> bool:
 
 
 # What the light ring shows for as long as TWRP runs. The recovery's device trees
-# name boot-anim as the trigger of each LED. A recovery with a script for the ring takes
-# it over: Laser's, which its tree builds into its ramdisk, and Brownie's, for which a
-# script under `assets` is packed in. Cannoli's has none, and the kernel's animation
-# goes on turning. Cheesecake has a clock display where they have a ring, and the
-# one Cheesecake that has run this recovery showed nothing on it, so only that is
-# said of it.
+# name boot-anim as the trigger of each LED. A recovery whose ramdisk takes the ring
+# over lights it: Laser's, by a script its tree builds into it, and Brownie's, by one
+# under `assets` that firebreak packs in. A ring's script is the recovery tree's to
+# carry and not firebreak's, and the ramdisks Cannoli's and Cheesecake's trees publish
+# have none, so the kernel's animation goes on turning on them. Cheesecake has a clock
+# display beside its ring, and nothing in the recovery drives it: the one Cheesecake
+# that has run this recovery showed nothing on it.
 def ring() -> str:
     table = nand()
-    if table.ring or (table.assets / "leds.sh").is_file():
-        return "TWRP has no screen, and fills its ring in orange once its adb is ready."
-    if nand().product == "cheesecake":
-        return (
-            "TWRP has no screen, and nothing in this recovery drives the clock display:"
-            " what it shows is the kernel's own doing, and no sign of a boot loop."
-        )
-    return (
-        "Its ring keeps turning for as long as TWRP runs: that is the kernel's own"
-        " boot animation, which nothing in this recovery turns off. It is what TWRP"
-        " looks like on this Echo, and no sign of a boot loop."
-    )
+    lit = table.ring or (table.assets / "leds.sh").is_file()
+    if table.product == "cheesecake":
+        return CLOCK_LIT if lit else CLOCK
+    return RING_FILLED if lit else RING_TURNING
 
 
 # The Fire OS `unlock` roots this Echo with: where layers are given, the one build they

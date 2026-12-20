@@ -175,8 +175,10 @@ Then, by itself:
    boot after a new image is slow.
 
 > [!NOTE]
-> A running TWRP drives nothing of the clock display: what it shows is the
-> kernel's own doing, and no sign that TWRP failed or of a boot loop. TWRP
+> A running TWRP keeps this Echo's ring turning, the kernel's own boot
+> animation, and drives nothing of the clock display: what it shows is the
+> kernel's own doing, and neither is a sign that TWRP failed or of a boot
+> loop. TWRP
 > is on USB as `18d1:d001`, `Cheesecake-TWRP`, and nothing is written while
 > firebreak waits for it.
 

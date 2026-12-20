@@ -731,6 +731,17 @@ def test_a_changed_slot_b_is_never_left_for_rooted_fire_os(
     assert ("ram", "select-a", declaration.BCB) not in loader.actions
 
 
+def test_a_cheesecake_whose_recovery_lights_its_ring_is_told_of_the_display_too(
+    *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # For when Cheesecake's tree packs a script for the ring, as Laser's does: the
+    # display is said of either way
+    aimed(cannoli, monkeypatch, "fireos6")
+    table = dataclasses.replace(cannoli.nand(), ring=True)
+    monkeypatch.setattr(cannoli, "nand", lambda **_: table)
+    assert cannoli.ring() == cannoli.CLOCK_LIT
+
+
 def test_a_layer_made_for_another_build_is_put_on_the_echo(
     monkeypatch: pytest.MonkeyPatch, rig: tuple[Echo, Loader], tmp_path: pathlib.Path
 ) -> None:
@@ -1229,7 +1240,8 @@ def test_recovery_is_packed_with_lzma_however_stock_labels_its_own_ramdisk(
     assert entries["init.recovery.mt8519.rc"] == b"\n"
     assert entries["init.recovery.usb.rc"] == (assets / "usb.rc").read_bytes()
     assert entries["sbin/cheesecake-usb-bind.sh"] == (assets / "bind.sh").read_bytes()
-    # Nothing takes the clock display over, as nothing takes Cannoli's ringless Dot
+    # Nothing takes the clock display or the ring over: a ring's script is the
+    # recovery tree's to carry, and firebreak packs none for this Echo
     assert not (assets / "leds.sh").exists()
     assert entries["sbin/libminuitwrp.so"] == GRAPHICS
     assert entries["prop.default"] == (
@@ -2568,22 +2580,21 @@ def test_waiting_for_twrp_gives_up_rather_than_take_cannoli_s_adb_failure(
     argnames=("platform", "driver"),
     argvalues=[("darwin", False), ("linux", False), ("win32", True)],
 )
-def test_waiting_for_twrp_says_what_the_display_does_and_what_twrp_is_on_usb(
+def test_waiting_for_twrp_says_what_the_display_and_the_ring_do_and_what_twrp_is_on_usb(
     *,
     capsys: pytest.CaptureFixture[str],
     driver: bool,
     monkeypatch: pytest.MonkeyPatch,
     platform: str,
 ) -> None:
-    # Cheesecake has a clock display where its Echos have a ring or nothing, and the one
-    # that has run this recovery showed nothing on it: the wait says only what is known
-    # of it.
+    # Cheesecake has a clock display beside a ring, and the one that has run this
+    # recovery showed nothing on the display. Nothing takes its ring over either, any
+    # more than Cannoli's: the wait says what is known of both.
     monkeypatch.setattr(cannoli.sys, "platform", platform)
     REAL_WAIT(cannoli.Recovery())
     said = " ".join(capsys.readouterr().out.split())
-    assert "nothing in this recovery drives the clock display" in said
-    assert "no sign of a boot loop" in said
-    assert "ring" not in said
+    assert cannoli.CLOCK in said
+    assert cannoli.CLOCK_LIT not in said
     assert (
         "TWRP is on USB as 18d1:d001, Cheesecake-TWRP, which is not an Amazon device"
         in said

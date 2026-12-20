@@ -4464,7 +4464,16 @@ neither an Amazon nor a MediaTek device. The wait says both before it
 starts, and what a running TWRP's ring looks like on Cannoli. The
 trigger of each LED in the recovery's device trees is the kernel's own
 `boot-anim`, as it is in the stock boot image the recovery is built over,
-and the published ramdisk has no file that takes the ring, as Brownie's does.
+and the published ramdisk has no file that takes the ring, as Brownie's
+does. A script for a ring is the recovery tree's to carry, as Laser's does,
+and not firebreak's. A tree that adds one to Cannoli's or Cheesecake's has
+this to go on: their device trees list three LED controllers where
+Brownie's lists one, `lp5036@31`, `is31fl3246@31` and `aw21036@36`, each
+`disabled` with twelve LEDs under it, and their stock U-Boot holds one
+routine that names all three, by its strings, and is taken to enable the
+board's own before it starts a kernel. So the kernel may name the LEDs after
+any of the three under `/sys/class/leds`, and which one a Cannoli carries is
+not read; the tester of the one Cheesecake read its ring as a TI LP5036.
 Two Dots whose ring turned after that restart, on Windows, were reported on
 2026-12-04 and 2026-12-08, the one as restarting before the kernel and the
 other as a recovery missing its board's device tree; the first finished its
@@ -4999,8 +5008,9 @@ the 8888 OTA's `boot.img`, whose kernel is Linux 5.4.86 and whose ramdisk
 has the same 152 entries as Cannoli's. Its `init.recovery.mt8519.rc` is
 emptied as Cannoli's is, and `usb.rc` is Cannoli's but for its names,
 `Cheesecake-TWRP` and `cheesecake-usb-bind`. The Echo has a clock display
-where a Cannoli has a ring, and nothing in the recovery drives it: there is
-no `leds.sh`, and the wait for TWRP says only that. The image firebreak's
+beside the ring a Cannoli has, and nothing in the recovery drives the
+display: there is no `leds.sh`, so the ring turns as a Cannoli's does, and
+the wait for TWRP says both. The image firebreak's
 packer makes from the tree's ramdisk is the one the tree's own packer makes,
 13127680 bytes, under the 13676544 that Cannoli's units report for a boot
 volume, which the one Cheesecake that has run the unlock reported too.
