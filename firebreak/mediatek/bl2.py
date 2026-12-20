@@ -136,28 +136,36 @@ def read(port: serial.Serial, count: int, *, seconds: float = 10) -> bytes:
     return bytes(data)
 
 
-def started(port: serial.Serial, *, trace: Trace, window: bool) -> bool:
-    for attempt in range(START_ATTEMPTS if window else 1):
+def started(port: serial.Serial, *, seconds: float, trace: Trace, tries: int) -> None:
+    """Send the handshake's start byte, reading past any bytes ahead of its echo.
+
+    Where the preloader's window is about a second, as on a Laser, the start is sent
+    up to `tries` times, each answer waited `seconds` for. Elsewhere it is sent once
+    and waited as long as it always was, since what a slow bootloader answers to a
+    second start has been read from none.
+
+    Raises:
+        FatalError: Where no try is answered `5f`, naming what the last one was.
+
+    """
+    seen = b""
+    for attempt in range(tries):
         if attempt:
             port.reset_input_buffer()
             time.sleep(0.05)
         if port.write(b"\xa0") != 1:
             raise FatalError(message="Short BL2 handshake write")
         traced(trace, "tx", b"\xa0")
-        try:
-            expect(
-                port,
-                b"\x5f",
-                seconds=WINDOW_ECHO if window else 10,
-                trace=trace,
-                until=window,
-            )
-        except FatalError:
-            if not window:
-                raise
-        else:
-            return True
-    return False
+        seen = until_read(port, b"\x5f", seconds=seconds)
+        traced(trace, "rx", seen)
+        if seen.endswith(b"\x5f"):
+            return
+    shown = ("... " if len(seen) > SHOWN else "") + seen[-SHOWN:].hex(" ") or "nothing"
+    raise FatalError(
+        message="BL2 response mismatch (no handshake reply to a0 in"
+        f" {tries} {'tries' if tries != 1 else 'try'}, the last answering {shown});"
+        " no further command sent"
+    )
 
 
 def traced(trace: Trace, direction: str, data: bytes) -> None:
@@ -196,11 +204,7 @@ def upload(  # ruff: ignore[complex-structure]
 
     port.dtr = False
     port.rts = True
-    if not started(port, trace=trace, window=window):
-        raise FatalError(
-            message="BL2 response mismatch (no handshake reply to a0);"
-            " no further command sent"
-        )
+    started(port, seconds=echo_wait, trace=trace, tries=START_ATTEMPTS if window else 1)
     for value in (0x0A, 0x50, 0x05):
         if port.write(bytes([value])) != 1:
             raise FatalError(message="Short BL2 handshake write")

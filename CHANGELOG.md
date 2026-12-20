@@ -373,6 +373,17 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ### Changed
 
+- The answer to `a0`, which starts the handshake with a bootloader's USB
+  loader, is read until `5f` on a Cannoli, Brownie or Cheesecake as it is on
+  a Laser, so a byte ahead of the `5f` no longer ends the run with
+  `expected 5f`. These routes still send the start once and wait ten
+  seconds for its answer, as they did, where Laser's sends it up to six
+  times for half a second each: a first version gave them the six tries
+  too, which a review found would have cut what a slow bootloader's answer
+  is waited for to about 3.3 s and dropped an answer that came between
+  tries. A start nobody answers ends the run with `no handshake reply to a0
+  in 1 try, the last answering ...`, naming what came instead. Reading past
+  stray bytes has run on no Echo of the three.
 - A round whose port was listed under 0.25 s after its listener began, an Echo
   on before the power was cut, now says so where the port fails, where it named
   the wires, and the round that ends the run says so too; the line alone is

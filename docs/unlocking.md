@@ -4416,6 +4416,23 @@ before `bl2.listen()`; no other Echo has run that. Taken at the start of
 Whether the builds before `gb8c5f60` wait as little is not read. Laser's
 route still takes its checksum after the upload.
 
+**The start.** Since 2026-12-20 every loader route reads the answer to `a0`
+until `5f`, past any bytes ahead of it. Laser's route, where the preloader's
+window is about a second, sends the start up to six times, each answer
+waited half a second for and the port's input dropped between tries, as it
+has since it was written; that ran end to end on a Laser on 2026-11-26.
+The other three still send `a0` once and wait as long as they did, ten
+seconds, so a late answer is taken as it was, where six half-second tries
+would have given up on one. A first version of this change gave them
+Laser's six tries, which would have cut what a slow bootloader's answer is
+waited for to about 3.3 s and dropped an answer that came between tries;
+a review of it sent that back. A start that came late, to which a
+`U-Boot 2019.04-gb8c5f60` bootloader answers `01`, still ends the run, now
+with `no handshake reply to a0 in 1 try, the last answering 01`, and on a
+Laser with `in 6 tries`. Nothing after the start is changed: every other
+exchange waits as it did and reads exactly its count. Reading past stray
+bytes has run on no Cannoli, Brownie or Cheesecake.
+
 On Linux the window is a `/dev/ttyACM*` node, which a user opens only through
 `contrib/73-<device>.rules`. Laser's node could not be opened for its first
 ~100 ms, so the listener keeps trying while the port is listed. A port that

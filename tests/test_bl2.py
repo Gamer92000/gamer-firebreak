@@ -91,6 +91,79 @@ def denied_listener(
     return looked
 
 
+def test_a_start_nobody_echoed_is_tried_again_inside_the_window() -> None:
+    port = Port(IMAGE, silent=4)
+    bl2.upload(port, IMAGE, window=True)
+    assert port.sent[:3] == [b"\xa0", b"\xa0", b"\x0a"]
+    assert port.flushes == 1
+    assert b"".join(port.sent[9:-2]) == IMAGE
+
+
+@pytest.mark.parametrize(
+    argnames=("window", "starts", "said", "waited"),
+    argvalues=[
+        (False, 1, "1 try", (10, 11)),
+        (True, bl2.START_ATTEMPTS, "6 tries", (3, 4)),
+    ],
+    ids=["one-read", "window"],
+)
+def test_a_start_nobody_echoes_is_given_up_on_after_its_wait(
+    *,
+    said: str,
+    starts: int,
+    ticking_clock: list[float],
+    waited: tuple[int, int],
+    window: bool,
+) -> None:
+    port = Port(IMAGE)
+    port.reply.clear()
+    with pytest.raises(FatalError, match=rf"{said}, the last answering nothing\)"):
+        bl2.upload(port, IMAGE, window=window)
+    assert port.sent == [b"\xa0"] * starts
+    assert port.flushes == starts - 1
+    # Outside the window one read waits the ten seconds it always did; inside, six
+    # half-second tries come to three
+    assert waited[0] <= ticking_clock[0] < waited[1]
+
+
+def test_a_start_nobody_echoes_is_reported_with_what_came_instead(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    port = Port(IMAGE)
+    monkeypatch.setattr(port, "read", lambda _count: b"\x01")
+    with pytest.raises(FatalError, match=r"the last answering \.\.\. (01 ){15}01\)"):
+        bl2.upload(port, IMAGE)
+    assert port.sent == [b"\xa0"]
+
+
+@pytest.mark.parametrize("window", [False, True])
+def test_a_start_reads_past_stray_bytes_and_traces_each_exchange(window: bool) -> None:
+    port = Port(IMAGE, prefix=b"\x01\x02")
+    lines = []
+    bl2.upload(port, IMAGE, trace=lines.append, window=window)
+    assert port.sent[-2:] == [b"\xd5", b"\xff" * 4]
+    assert lines[:6] == ["tx a0", "rx 01 02 5f", "tx 0a", "rx f5", "tx 50", "rx af"]
+    assert lines[-5:] == [
+        "tx d5",
+        "rx d5",
+        "tx ff ff ff ff",
+        "rx ff ff ff ff",
+        "rx 00 00",
+    ]
+
+
+def test_a_start_that_is_answered_late_is_still_waited_ten_seconds_for() -> None:
+    # What one read always waited outside the window, where six half-second tries would
+    # have given up: four seconds of silence go by before the echo
+    port = Port(IMAGE, silent=40)
+    bl2.upload(port, IMAGE)
+    assert port.sent[:2] == [b"\xa0", b"\x0a"]
+    assert port.flushes == 0
+    assert b"".join(port.sent[8:-2]) == IMAGE
+    with pytest.raises(FatalError, match="6 tries"):
+        bl2.upload(Port(IMAGE, silent=40), IMAGE, window=True)
+
+
 def test_invalid_image_and_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
     port = Port(b"bad")
     with pytest.raises(FatalError, match="Invalid"):
@@ -265,48 +338,3 @@ def test_upload_takes_the_checksum_it_is_given_and_computes_none(
     with pytest.raises(FatalError, match="mismatch"):
         bl2.upload(refused, IMAGE, expected=b"xx")
     assert b"\xd5" not in refused.sent
-
-
-def test_window_mode_gives_up_after_its_start_attempts() -> None:
-    port = Port(IMAGE, silent=10**6)
-    with pytest.raises(FatalError, match="no handshake reply to a0"):
-        bl2.upload(port, IMAGE, window=True)
-    assert port.sent == [b"\xa0"] * bl2.START_ATTEMPTS
-    assert port.flushes == bl2.START_ATTEMPTS - 1
-
-
-def test_window_mode_reads_past_stray_bytes_and_traces_each_exchange() -> None:
-    port = Port(IMAGE, prefix=b"\x01\x02")
-    with pytest.raises(FatalError, match="mismatch"):
-        bl2.upload(port, IMAGE)
-    port = Port(IMAGE, prefix=b"\x01\x02")
-    lines = []
-    bl2.upload(port, IMAGE, trace=lines.append, window=True)
-    assert port.sent[-2:] == [b"\xd5", b"\xff" * 4]
-    assert lines[:6] == ["tx a0", "rx 01 02 5f", "tx 0a", "rx f5", "tx 50", "rx af"]
-    assert lines[-5:] == [
-        "tx d5",
-        "rx d5",
-        "tx ff ff ff ff",
-        "rx ff ff ff ff",
-        "rx 00 00",
-    ]
-
-
-def test_window_mode_retries_a_start_byte_that_was_not_echoed() -> None:
-    port = Port(IMAGE, silent=4)
-    bl2.upload(port, IMAGE, window=True)
-    assert port.sent[:3] == [b"\xa0", b"\xa0", b"\x0a"]
-    assert port.flushes == 1
-    assert b"".join(port.sent[9:-2]) == IMAGE
-
-
-def test_window_mode_waits_only_moments_for_a_silent_device(
-    ticking_clock: list[float],
-) -> None:
-    port = Port(IMAGE)
-    port.reply.clear()
-    with pytest.raises(FatalError, match="mismatch"):
-        bl2.upload(port, IMAGE, window=True)
-    assert port.sent == [b"\xa0"] * bl2.START_ATTEMPTS
-    assert ticking_clock[0] < 10
