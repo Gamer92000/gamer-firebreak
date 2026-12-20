@@ -120,7 +120,10 @@ Nothing needs to be plugged in yet. firebreak downloads what it needs, asks
 before the first write, then walks you through the Echo's bootloader three
 times: it asks for the Echo's power to be cut, starts listening on USB, and
 the power is connected again. The bootloader answers on USB for under a
-second after power-on, so it only works in that order.
+second after power-on, so it only works in that order. A window that is
+missed, whether no port appears or the port fails while the loader is sent,
+is asked for again: firebreak listens up to four times in all. A step that
+starts a loader writes nothing, since a loader goes to the Echo's RAM alone.
 
 Then, by itself:
 

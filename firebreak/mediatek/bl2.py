@@ -61,7 +61,10 @@ def expect(
 
 
 def listen(
-    seconds: float = 45, *, ready: threading.Event | None = None
+    seconds: float = 45,
+    *,
+    ready: threading.Event | None = None,
+    stale: frozenset[str] = frozenset(),
 ) -> serial.Serial:
     deadline = time.monotonic() + seconds
     denied = ""
@@ -73,6 +76,8 @@ def listen(
         ]
         if sys.platform == "darwin":
             ports = [p for p in ports if p.device.startswith("/dev/cu.")]
+        stale &= {p.device for p in ports}
+        ports = [p for p in ports if p.device not in stale]
         if len(ports) > 1:
             raise FatalError(
                 message="Multiple preloader ports; connect only the target Echo"

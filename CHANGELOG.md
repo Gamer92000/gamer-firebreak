@@ -425,6 +425,21 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ### Fixed
 
+- A run on a Cannoli, Brownie or Cheesecake whose bootloader answers and
+  whose port then fails while its loader is sent no longer ends in a
+  traceback. `Transport.ram` caught no `OSError` from the port, and
+  `port.dtr = False` raised `OSError: [Errno 71] Protocol error` in a run
+  reported on 2026-12-20, in echo-dot-assist's issue 263: the third loader
+  of the run, `select-b`, after TWRP and its bootloader were written to
+  slot B. That is taken as the bootloader having left its window, which
+  lasts about a second from its enumeration; a loader goes to RAM alone, so
+  the step had written nothing. Such a round is now taken as a missed
+  window, as one where no port appears is: the line names the error and
+  asks for the Echo's power to be cut and connected again, the port that
+  failed is left alone by the next round until it has gone, and the fourth
+  ends the run with a message that says the step wrote nothing. That has
+  run on no Echo.
+  Reported by [peteh](https://github.com/peteh).
 - The scripts and `usb.rc` files that firebreak packs into a recovery stay LF
   in a Windows checkout with `core.autocrlf=true`, which wrote them as CRLF.
   A Cannoli recovery built from such a checkout never showed on USB.

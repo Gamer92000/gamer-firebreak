@@ -131,6 +131,27 @@ def test_listener_filters_ports_and_recovers_from_open_failure(
         bl2.listen()
 
 
+def test_listener_leaves_a_dead_port_alone_until_it_has_gone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dead = types.SimpleNamespace(device="/dev/ttyACM0", pid=0x2000, vid=0x0E8D)
+    fresh = types.SimpleNamespace(device="/dev/ttyACM1", pid=0x2000, vid=0x0E8D)
+    listings: list[list[object]] = [[dead], [dead, fresh]]
+    opened: list[tuple[object, ...]] = []
+
+    def listen_on(*args: object, **_options: object) -> str:
+        opened.append(args)
+        return "port"
+
+    monkeypatch.setattr(bl2.sys, "platform", "linux")
+    monkeypatch.setattr(
+        bl2.serial.tools.list_ports, "comports", lambda: listings.pop(0)
+    )
+    monkeypatch.setattr(bl2.serial, "Serial", listen_on)
+    assert bl2.listen(stale=frozenset({dead.device})) == "port"
+    assert opened == [("/dev/ttyACM1",)]
+
+
 def test_listener_names_a_port_it_may_not_open_at_its_deadline(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -155,6 +176,26 @@ def test_listener_opens_a_port_once_udev_lets_it(
 ) -> None:
     denied_listener(monkeypatch, opens=True, present=10**6)
     assert bl2.listen() == "port"
+
+
+def test_listener_takes_a_dead_port_s_name_again_once_that_port_has_gone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    back = types.SimpleNamespace(device="/dev/ttyACM0", pid=0x2000, vid=0x0E8D)
+    listings: list[list[object]] = [[], [back]]
+    opened: list[tuple[object, ...]] = []
+
+    def listen_on(*args: object, **_options: object) -> str:
+        opened.append(args)
+        return "port"
+
+    monkeypatch.setattr(bl2.sys, "platform", "linux")
+    monkeypatch.setattr(
+        bl2.serial.tools.list_ports, "comports", lambda: listings.pop(0)
+    )
+    monkeypatch.setattr(bl2.serial, "Serial", listen_on)
+    assert bl2.listen(stale=frozenset({back.device})) == "port"
+    assert opened == [("/dev/ttyACM0",)]
 
 
 def test_mismatch_reports_expected_and_received_bytes() -> None:

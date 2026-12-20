@@ -4428,6 +4428,32 @@ inside its 1.3 s; a probe can hold the port or send bytes ahead of the
 handshake. That is read from what ModemManager does with a new `ttyACM`, not
 seen on an Echo.
 
+**The rounds.** The listener gets four. One that ends with no port, `No
+preloader appeared` after 45 s, is followed by another, with a line asking
+for the Echo's power to be cut and connected again, and the fourth ends the
+run with that message. One whose port fails while the loader is sent, with
+an `OSError` out of pyserial, is taken the same way since 2026-12-20, as a
+window the bootloader had left. That is what the one report of it is read
+to be, by the error it raised; nothing has been read from a bootloader. The
+line names the error and asks for the power again, and the fourth ends the
+run with a message that says the step wrote nothing, since a loader goes to
+RAM alone. The port that failed is named to the next round's listener,
+which leaves it alone until it has gone once. A node is expected to stay
+listed for a moment after its device has left, so a listener begun at once
+would find the same port and fail as before, before the Echo's power could
+be cut; that is reasoned and not measured. A reply that is not the one the
+protocol asks for still ends the run at once, as before. Reported on
+2026-12-20 from Debian 13, in echo-dot-assist's issue 263: the third loader
+of a run, `select-b`, after TWRP and its bootloader had been written to
+slot B, where `port.dtr = False` in `bl2.upload` raised `OSError: [Errno 71]
+Protocol error`, and the run ended in a traceback. That errno was in the
+kernel's reads of the same Dot's descriptors ten days before, while its
+power supply browned out; whether that is what failed here is not read.
+Slot A was still
+selected, since `select-a` had run, so the Echo started slot A as before;
+that is read from the plan. The rounds that follow a failed port have run
+on no Echo.
+
 The wait for TWRP after the restart into slot B is three minutes, and
 reads what the computer lists on USB meanwhile, at most every ten seconds,
 since a read starts PowerShell on Windows. TWRP is on USB as Google's

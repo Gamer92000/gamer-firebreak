@@ -281,6 +281,15 @@ LOADER_WAY = (
     "Its TWRP is started through the bootloader's USB loader: firebreak asks for the"
     " Echo's power to be cut and connected again, with the USB cable left plugged in."
 )
+LOST = (
+    "The Echo's bootloader answered, but its USB port failed while its loader was"
+    " being sent. This step writes nothing: a loader goes to the Echo's RAM alone."
+    " Check the soldered wires and try another USB port. "
+)
+LOST_WINDOW = (
+    "The Echo's bootloader answered, but its USB port failed while its loader was"
+    " being sent ({error}). Cut its power and connect it again"
+)
 MADE = CACHE / "cannoli-made"
 NO_BACKUP = (
     "Slot A's boot image is incomplete, as a run that stopped while it was written"
@@ -567,18 +576,25 @@ class Transport:
         else:
             say(text="Disconnect the Echo's power now; firebreak listens next.")
         PROGRESS.begin(estimate=30, label=LISTENING)
+        stale: frozenset[str] = frozenset()
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
             for attempt in range(BL2_ROUNDS):
                 ready = threading.Event()
-                future = pool.submit(bl2.listen, ready=ready)
+                future = pool.submit(bl2.listen, ready=ready, stale=stale)
                 require(ready.wait(5), "BL2 listener did not start")
                 try:
                     with future.result(timeout=50) as port:
+                        stale = frozenset({port.port})
                         PROGRESS.note(message="The Echo's bootloader answered.")
                         bl2.upload(port, data, expected=expected)
                 except bl2.PortDeniedError as error:
                     PROGRESS.end(failed=True)
                     raise FatalError(message=port_denied(port=str(error))) from None
+                except OSError as error:
+                    if attempt == BL2_ROUNDS - 1:
+                        PROGRESS.end(failed=True)
+                        raise FatalError(message=LOST + again()) from error
+                    PROGRESS.note(message=LOST_WINDOW.format(error=error))
                 except FatalError as error:
                     if error.message != NO_PRELOADER or attempt == BL2_ROUNDS - 1:
                         PROGRESS.end(failed=True)

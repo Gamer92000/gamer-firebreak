@@ -57,6 +57,9 @@ These people reported, tested or changed firebreak. The README's
 - momro reported a radar run that stopped at `waiting for TWRP` on a USB path
   that lost fastboot's replies, and asked whether a power cycle needs a
   button held.
+- [peteh](https://github.com/peteh) reported a Cannoli whose run ended in a
+  traceback when the bootloader's port failed while its loader was sent
+  ([echo-dot-assist#263](https://github.com/Gamer92000/echo-dot-assist/issues/263)).
 - [Peter Petrov](https://github.com/dilirity) proposed the Homebrew uv formula
   ([#187](https://github.com/bboe/firebreak/pull/187)).
 - [Reddol](https://github.com/Arjenlodder) tested `main` on Windows after

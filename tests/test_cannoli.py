@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import csv
 import dataclasses
+import errno
 import hashlib
 import io
 import json
@@ -37,12 +38,16 @@ if TYPE_CHECKING:
     import collections.abc
     import threading
 
+ANSWERED = "The Echo's bootloader answered."
 BUILT = b"the system image, built on the computer"
 CHECKS = {"init.rc": b"on early-init\n\nimport /init.firebreak.rc\n"}
+FAILED = cannoli.LOST_WINDOW.format(error=OSError(errno.EPROTO, "Protocol error"))
 FIT = b"\xd0\x0d\xfe\xed"
 MADE = ("access", "boot_b", "select-a", "select-b", "uboot_a", "uboot_b")
 NO_IMAGE = "fastboot: error: cannot load '/no/such/twrp.img': No such file or directory"
 OTHER = "BUILT-FOR-ANOTHER-DOT"
+
+
 PHONE = identify.UsbDevice(
     manufacturer="Apple",
     product="iPhone",
@@ -56,8 +61,6 @@ REAL_MADE = cannoli.made
 
 REAL_TRANSPORT = cannoli.Transport
 REAL_WAIT = cannoli.wait_recovery
-
-
 SERIAL = "TEST1234"
 # What this computer lists on USB: the recovery of a Cannoli, a loader's fastboot,
 # and a phone, which is no Echo.
@@ -68,6 +71,8 @@ CANNOLI_TWRP = identify.UsbDevice(
     serial=SERIAL,
     vendor_id=0x18D1,
 )
+
+
 FASTBOOT = identify.UsbDevice(
     manufacturer="",
     product="cannoli-lgoprb-v4-?",
@@ -75,6 +80,8 @@ FASTBOOT = identify.UsbDevice(
     serial=SERIAL,
     vendor_id=0x1949,
 )
+
+
 U_BOOT = ("uboot_a", "uboot_b")
 
 
@@ -211,11 +218,16 @@ class Loader:
 
 
 class Port:
+    port = "/dev/ttyACM0"
+
     def __enter__(self) -> object:
         return self
 
     def __exit__(self, *_: object) -> None:
         return None
+
+
+DEAD = frozenset({Port.port})
 
 
 # 8888's images beside the unlock's: its firmware is 8349's, and its boot image and
@@ -456,8 +468,9 @@ def layer(
 def loader_that(monkeypatch: pytest.MonkeyPatch, *, answers: int) -> list[str]:
     order: list[str] = []
 
-    def listen(_seconds: float = 45, *, ready: threading.Event | None = None) -> object:
+    def listen(_seconds: float = 45, **options: object) -> object:
         order.append("listen")
+        ready = options["ready"]
         assert ready is not None
         ready.set()
         if len(order) < answers:
@@ -470,6 +483,40 @@ def loader_that(monkeypatch: pytest.MonkeyPatch, *, answers: int) -> list[str]:
     monkeypatch.setattr(cannoli.bl2, "listen", listen)
     monkeypatch.setattr(cannoli.bl2, "upload", upload)
     return order
+
+
+# A bootloader that is silent for its first `silent` rounds and in hand on each one
+# after, with a port that fails on each of its first `failing` uploads.
+def port_that_fails(
+    monkeypatch: pytest.MonkeyPatch, *, failing: int, silent: int = 0
+) -> tuple[list[object], list[str]]:
+    order: list[object] = []
+    notes: list[str] = []
+
+    def listen(
+        _seconds: float = 45,
+        *,
+        ready: threading.Event | None = None,
+        stale: frozenset[str] = frozenset(),
+    ) -> object:
+        order.append(("listen", stale))
+        assert ready is not None
+        ready.set()
+        if len(order) <= silent:
+            raise FatalError(message=cannoli.NO_PRELOADER)
+        return Port()
+
+    def upload(_port: object, _data: bytes, **_options: object) -> None:
+        order.append("upload")
+        if order.count("upload") <= failing:
+            raise OSError(errno.EPROTO, "Protocol error")
+
+    monkeypatch.setattr(cannoli.bl2, "listen", listen)
+    monkeypatch.setattr(cannoli.bl2, "upload", upload)
+    monkeypatch.setattr(
+        cannoli.PROGRESS, "note", lambda *, message: notes.append(message)
+    )
+    return order, notes
 
 
 # A real transport on a fake Echo: stdin is a terminal or not, as asked.
@@ -1677,6 +1724,58 @@ def test_ram_gives_up_when_the_bootloader_never_answers(
 
 
 @pytest.mark.usefixtures("rig")
+def test_ram_gives_up_when_the_port_fails_on_every_round(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    order, notes = port_that_fails(monkeypatch, failing=cannoli.BL2_ROUNDS)
+    real, _ = ram_rig(
+        monkeypatch, tmp_path, product="cannoli", serialno=SERIAL, tty=False
+    )
+    with pytest.raises(FatalError) as caught:
+        real.ram(tmp_path / "access.img", "cannoli")
+    assert caught.value.message == cannoli.LOST + again()
+    assert order == [
+        piece
+        for index in range(cannoli.BL2_ROUNDS)
+        for piece in (("listen", DEAD if index else frozenset()), "upload")
+    ]
+    rounds = cannoli.BL2_ROUNDS - 1
+    assert notes == [ANSWERED, FAILED] * rounds + [ANSWERED]
+    assert real.target == []  # no loader was ever in the Echo's RAM to address
+    assert not cannoli.PROGRESS.open
+
+
+@pytest.mark.usefixtures("rig")
+def test_ram_keeps_a_failed_port_s_name_through_a_round_without_a_port(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    told: list[object] = []
+
+    def listen(_seconds: float = 45, **options: object) -> object:
+        told.append(options["stale"])
+        ready = options["ready"]
+        assert ready is not None
+        ready.set()
+        if len(told) == 2:
+            raise FatalError(message=cannoli.NO_PRELOADER)
+        return Port()
+
+    def upload(_port: object, _data: bytes, **_options: object) -> None:
+        if len(told) == 1:
+            raise OSError(errno.EPROTO, "Protocol error")
+
+    monkeypatch.setattr(cannoli.bl2, "listen", listen)
+    monkeypatch.setattr(cannoli.bl2, "upload", upload)
+    real, _ = ram_rig(
+        monkeypatch, tmp_path, product="cannoli", serialno=SERIAL, tty=False
+    )
+    real.ram(tmp_path / "access.img", "cannoli")
+    assert told == [frozenset(), DEAD, DEAD]
+    assert real.target == ["-s", SERIAL]
+    assert not cannoli.PROGRESS.open
+
+
+@pytest.mark.usefixtures("rig")
 def test_ram_listens_again_when_the_bootloader_does_not_answer(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
@@ -1690,13 +1789,55 @@ def test_ram_listens_again_when_the_bootloader_does_not_answer(
 
 
 @pytest.mark.usefixtures("rig")
+def test_ram_listens_again_when_the_port_fails_before_the_loader_is_sent(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    order, notes = port_that_fails(monkeypatch, failing=1)
+    real, echo = ram_rig(
+        monkeypatch, tmp_path, product="cannoli", serialno=SERIAL, tty=False
+    )
+    real.ram(tmp_path / "access.img", "cannoli")
+    # The port that failed is named to the next round, which leaves it alone until it
+    # has gone, since a node can stay listed for a moment after its device left
+    assert order == [
+        ("listen", frozenset()),
+        "upload",
+        ("listen", DEAD),
+        "upload",
+    ]
+    assert notes == [ANSWERED, FAILED, ANSWERED]
+    assert real.target == ["-s", SERIAL]
+    assert echo.serial == SERIAL
+    assert not cannoli.PROGRESS.open
+
+
+@pytest.mark.usefixtures("rig")
+def test_ram_names_the_port_that_fails_on_its_last_round(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    silent = cannoli.BL2_ROUNDS - 1
+    order, notes = port_that_fails(monkeypatch, failing=1, silent=silent)
+    real, _ = ram_rig(
+        monkeypatch, tmp_path, product="cannoli", serialno=SERIAL, tty=False
+    )
+    with pytest.raises(FatalError) as caught:
+        real.ram(tmp_path / "access.img", "cannoli")
+    assert caught.value.message == cannoli.LOST + again()
+    # No port failed before the last round, so no listener was told to leave one alone
+    assert order == [("listen", frozenset())] * cannoli.BL2_ROUNDS + ["upload"]
+    assert notes[-1] == ANSWERED  # no power is asked for after the last round
+    assert not cannoli.PROGRESS.open
+
+
+@pytest.mark.usefixtures("rig")
 def test_ram_names_the_rules_when_the_bootloader_port_is_denied(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
     order = loader_that(monkeypatch, answers=1)
 
-    def listen(_seconds: float = 45, *, ready: threading.Event | None = None) -> None:
+    def listen(_seconds: float = 45, **options: object) -> None:
         order.append("listen")
+        ready = options["ready"]
         assert ready is not None
         ready.set()
         port = "/dev/ttyACM0"
@@ -1743,6 +1884,30 @@ def test_ram_starts_listening_only_after_the_power_is_cut(
 
 
 @pytest.mark.usefixtures("rig")
+def test_ram_stops_at_a_bootloader_that_answers_what_was_not_expected(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    order = loader_that(monkeypatch, answers=1)
+
+    def upload(_port: object, _data: bytes, **_options: object) -> None:
+        order.append("upload")
+        raise FatalError(
+            message="BL2 response mismatch (expected 5f, got 01); no further"
+            " command sent"
+        )
+
+    monkeypatch.setattr(cannoli.bl2, "upload", upload)
+    real, _ = ram_rig(
+        monkeypatch, tmp_path, product="cannoli", serialno=SERIAL, tty=False
+    )
+    with pytest.raises(FatalError, match="response mismatch"):
+        real.ram(tmp_path / "access.img", "cannoli")
+    assert order == ["listen", "upload"]
+    assert real.target == []
+    assert not cannoli.PROGRESS.open
+
+
+@pytest.mark.usefixtures("rig")
 def test_ram_stops_before_writing_when_another_loader_answers(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
@@ -1779,8 +1944,9 @@ def test_ram_takes_the_checksum_before_it_listens(
         order.append("checksum")
         return real(data)
 
-    def listen(_seconds: float = 45, *, ready: threading.Event | None = None) -> object:
+    def listen(_seconds: float = 45, **options: object) -> object:
         order.append("listen")
+        ready = options["ready"]
         assert ready is not None
         ready.set()
         return Port()
