@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import concurrent.futures
+import contextlib
 import dataclasses
 import os
 import pathlib
@@ -111,6 +112,15 @@ BOOTLOADER = (
 # Each of the four raw bootloader partitions, as large as the erase blocks it takes.
 BOOTLOADER_BYTES = 0x40000
 BRHGPTLK = ("brhgptlk_0", "brhgptlk_1", "brhgptlk_2", "brhgptlk_3")
+CHECKED = (
+    "{title}'s bootloader took the loader, and slot B's partitions are as surveyed."
+    " Nothing was written"
+)
+CHECKING = (
+    "Nothing is written by this check. The Echo's bootloader is asked to take"
+    " firebreak's loader into its RAM, and the loader to say what it is and how large"
+    " slot B's partitions are"
+)
 # What the wait for TWRP says on a Cheesecake, which has a clock display beside its
 # ring: nothing in the recovery drives the display, and the one Cheesecake that has run
 # this recovery showed nothing on it.
@@ -337,8 +347,16 @@ POWER_ON = 0.25
 PREREQUISITES = {
     name: FIRMWARES["8149"][name] for name in ("mcupm_a", "scp_a", "tee1", "tee2")
 }
+# How long the loader is given to answer `reboot` in `--check`, and how long it is
+# then given to leave USB, in seconds.
+REBOOT_SECONDS = 45
 # How long the wait for TWRP's adb lasts, in seconds.
 RECOVERY_WAIT = 180
+RESTARTED = (
+    "The loader has left USB, and the Echo should start as before. Disconnect and"
+    " reconnect its power if it does not"
+)
+RESTART_SECONDS = 20
 RING_FILLED = "TWRP has no screen, and fills its ring in orange once its adb is ready."
 RING_TURNING = (
     "Its ring keeps turning for as long as TWRP runs: that is the kernel's own boot"
@@ -405,6 +423,10 @@ SHIPS = {
     "8888": "8149",
 }
 STALE: dict[str | None, bool] = {}
+STILL_IN_LOADER = (
+    "The loader still holds the Echo in fastboot. Disconnect and reconnect the Echo's"
+    " power, which starts it as before"
+)
 # What each pinned OTA holds, by volume: its firmware, its boot image and its system.
 STOCK = {
     build: {
@@ -462,14 +484,7 @@ class Carrying:
     def load(self, step: LoadRam) -> None:
         self.transport.ram(self.made.image(step.image), step.product)
         if step.image == "access":
-            limits, title = nand().limits, nand().product.title()
-            for name in B_VOLUMES:
-                size = self.transport.variable("partition-size:" + name)
-                require(
-                    bool(re.fullmatch(r"(?:0x)?[0-9a-fA-F]+", size))
-                    and int(size, 16) == limits[name],
-                    f"Unexpected {title} B partition size",
-                )
+            sized(self.transport)
 
     def perform(self, step: Step) -> None:
         if isinstance(step, LoadRam):
@@ -592,6 +607,17 @@ class Transport:
         fastboot_checked(said=text)
         return text
 
+    def in_fastboot(self) -> bool:
+        """Tell whether fastboot lists the loader this transport addresses.
+
+        Returns:
+            Whether that loader is on USB.
+
+        """
+        serial = self.recovery.serial
+        listed = devices(arguments=["fastboot", "devices"]).splitlines()
+        return bool(serial) and any(line.split()[:1] == [serial] for line in listed)
+
     # Starts an image in the bootloader's USB loader, which keeps it in RAM. The loader
     # answers on USB for under a second after power is connected, so the listener has to
     # be running first: the Echo's power is cut, listening begins, and the power is
@@ -649,6 +675,23 @@ class Transport:
         self.recovery.serial = serial
         self.target = ["-s", serial]
         passed(message="RAM fastboot identity verified")
+
+    def restart(self) -> bool:
+        """Start the Echo again from the loader in its RAM, as `--check` ends.
+
+        What the loader answers to `reboot` is not read, since one may hang on it and
+        hold the Echo in fastboot until its power is cut.
+
+        Returns:
+            Whether the loader left USB, so that the Echo started again.
+
+        """
+        with contextlib.suppress(FatalError):
+            self.fastboot("reboot", timeout=REBOOT_SECONDS)
+        deadline = time.monotonic() + RESTART_SECONDS
+        while self.in_fastboot() and time.monotonic() < deadline:
+            time.sleep(1)
+        return not self.in_fastboot()
 
     def variable(self, name: str) -> str:
         text = self.fastboot("getvar", name, timeout=20)
@@ -1109,6 +1152,29 @@ def port_denied(*, port: str) -> str:
     )
 
 
+# What `--check` does on these routes: all an unlock does before its first write, and
+# nothing more. The access loader is started in the Echo's RAM, asked what the route
+# asks it, and sent `reboot`, after which the loader is waited for to leave USB.
+def rehearse() -> None:
+    """Do what `--check` asks, with nothing written."""
+    unlock = LOADER_UNLOCKS[ARGUMENTS.target.device]
+    access = next(
+        step
+        for step in unlock.plan
+        if isinstance(step, LoadRam) and step.image == "access"
+    )
+    say(text=CHECKING)
+    save(loaders_of(extracted(), 0))
+    transport = Transport(Recovery(usb_serial(), product=nand().product))
+    transport.ram(Made(nand().made).image("access"), access.product)
+    sized(transport)
+    passed(message=CHECKED.format(title=nand().product.title()))
+    if transport.restart():
+        say(text=RESTARTED)
+    else:
+        warn(text=STILL_IN_LOADER)
+
+
 def repacked(  # ruff: ignore[too-many-arguments]
     *,
     daemon: pathlib.Path | None,
@@ -1262,6 +1328,18 @@ def save(images: dict[str, bytes]) -> None:
     made.mkdir(exist_ok=True, parents=True)
     for name, data in images.items():
         (made / (name + ".img")).write_bytes(data)
+
+
+def sized(transport: Transport) -> None:
+    """Ask the loader how large slot B's partitions are, stopping where one differs."""
+    limits, title = nand().limits, nand().product.title()
+    for name in B_VOLUMES:
+        size = transport.variable("partition-size:" + name)
+        require(
+            bool(re.fullmatch(r"(?:0x)?[0-9a-fA-F]+", size))
+            and int(size, 16) == limits[name],
+            f"Unexpected {title} B partition size",
+        )
 
 
 def stage_loader() -> None:

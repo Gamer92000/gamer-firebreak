@@ -6,6 +6,15 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ### Added
 
+- `unlock --check` on a Cannoli, Brownie or Cheesecake checks all that an
+  unlock does before its first write, and writes nothing: the access loader
+  is started in the bootloader's RAM, asked what it is and how large slot B's
+  partitions are, and sent `reboot`, where what is read is whether the loader
+  leaves USB, since one may hang on `reboot` and hold the Echo until its
+  power is cut. The check is refused with any other device than those three
+  and the Laser, whose own `--check` is as before. That the access loader
+  restarts the Echo is an inference from the slot-selection loaders, which
+  do. `--check` has run on no Echo of the three.
 - A Cheesecake on firmware no listed build ships is brought up to 8888's
   before `unlock` roots it, and `stock` writes the build's TEE, SCP and
   MCUPM where the Echo's differ, as Cannoli's route does a Dot. A unit on

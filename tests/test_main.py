@@ -303,6 +303,28 @@ def test_a_name_removed_in_1_0_is_refused(
     assert "argument COMMAND: invalid choice" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("device", ["brownie", "cannoli", "cheesecake"])
+def test_a_nand_route_s_check_reaches_its_rehearsal_and_never_the_rescue_or_a_root(
+    *, device: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ran(device=main.DEVICES[device], monkeypatch=monkeypatch)
+    rehearsed: list[bool] = []
+    monkeypatch.setattr(
+        name="rehearse", target=main.cannoli, value=lambda: rehearsed.append(True)
+    )
+    monkeypatch.setattr(
+        name="rescue", target=main.laser, value=lambda **_: pytest.fail("rescued")
+    )
+    monkeypatch.setattr(name="root", target=main, value=lambda: pytest.fail("rooted"))
+    monkeypatch.setattr(
+        name="argv",
+        target=sys,
+        value=["firebreak", "unlock", "--device", device, "--check"],
+    )
+    main.cli()
+    assert rehearsed == [True]
+
+
 def test_a_newer_release_is_named_with_how_to_upgrade(
     *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

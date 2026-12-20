@@ -156,7 +156,7 @@ UNTESTED = {
 WRITE_TEST = "write-test"
 
 
-def add_laser_options(parser: argparse.ArgumentParser) -> None:
+def add_loader_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--serial",
         help="USB serial, to name the Echo when other devices are on USB (Laser)",
@@ -164,7 +164,12 @@ def add_laser_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="read-only checks (Laser)",
+        help="check what an unlock needs of the Echo before its first write, and"
+        " write nothing: the bootloader's USB loader is started in RAM and asked what"
+        " it is and how large slot B's partitions are, and sent `reboot`, after which"
+        " the Echo should start again"
+        " (cannoli, brownie, cheesecake, laser; a Laser's also practises its rescue"
+        " move)",
     )
     parser.add_argument(
         "--select-a",
@@ -348,7 +353,7 @@ other commands:
             ],
         )
         if name == UNLOCK:
-            add_laser_options(made)
+            add_loader_options(made)
             made.add_argument(
                 "--overlay",
                 action="append",
@@ -511,15 +516,7 @@ def cli() -> None:
         return
     name = options.target if options.command == UNLOCK else options.command
     ARGUMENTS.target = chosen(device=options.device, name=name)
-    if options.device == "laser" and (
-        options.check or options.select_a or options.select_b
-    ):
-        laser.rescue(
-            check=options.check,
-            force=options.force,
-            select="b" if options.select_b else "a",
-            serial=options.serial,
-        )
+    if through_loader(options):
         return
     ARGUMENTS.factory_reset = options.factory_reset
     ARGUMENTS.overlays = getattr(options, "overlay", ())
@@ -548,26 +545,6 @@ def fireos_version(*, build: str, name: str) -> str:
     return f"{base}.{patch}" if patch else ".".join(base)
 
 
-def laser_only(
-    parser: argparse.ArgumentParser, options: argparse.Namespace, device: Device | None
-) -> bool:
-    """Refuse what Laser's own options cannot go with, where any was given.
-
-    Returns:
-        Whether one of `--check`, `--select-a`, `--select-b` and `--serial` was given.
-
-    """
-    own = any(
-        getattr(options, name, None)
-        for name in ("check", "select_a", "select_b", "serial")
-    )
-    if own and device is not LASER:
-        parser.error("Laser's options require --device laser")
-    if own and (options.target or (options.select_a and options.select_b)):
-        parser.error("Laser takes one of --select-a and --select-b, and no TARGET")
-    return own
-
-
 def leave(*, status: object) -> None:
     if not SESSION.raw_usb:
         if status:
@@ -594,13 +571,33 @@ def listed(*, label: str, summary: str) -> list[str]:
     ]
 
 
+def loader_options(
+    parser: argparse.ArgumentParser, options: argparse.Namespace, device: Device | None
+) -> None:
+    """Refuse what a loader route's own options cannot go with, where any was given."""
+    laser = any(
+        getattr(options, name, None) for name in ("select_a", "select_b", "serial")
+    )
+    if laser and device is not LASER:
+        parser.error("Laser's options require --device laser")
+    if (laser or options.check) and device not in LOADER_UNLOCKS:
+        parser.error(
+            "--check goes with --device"
+            f" {' or '.join(sorted(each.name for each in LOADER_UNLOCKS))}, and unlock"
+        )
+    if laser and (options.target or (options.select_a and options.select_b)):
+        parser.error("Laser takes one of --select-a and --select-b, and no TARGET")
+    if options.check and options.target:
+        parser.error("--check takes no TARGET")
+
+
 # Applies what an Echo whose unlock starts in a USB loader takes: Cannoli's, Brownie's,
 # Cheesecake's and Laser's. Each goes by `unlock` and `stock` alone, and none is
 # shorted.
 def loader_rules(parser: argparse.ArgumentParser, options: argparse.Namespace) -> bool:
     device = DEVICES.get(options.device)
     given = getattr(options, "overlay", [])
-    laser_only(parser, options, device)
+    loader_options(parser, options, device)
     if device not in LOADER_UNLOCKS:
         if given:
             parser.error(
@@ -893,6 +890,31 @@ def target_help() -> str:
         if device.name in UNTESTED:
             lines.extend(listed(label=COMMUNITY, summary=UNTESTED[device.name]))
     return "\n".join(lines)
+
+
+# What `--check` and Laser's `--select` options ask: each goes through a bootloader's
+# USB loader alone, and no other step of the unlock runs.
+def through_loader(options: argparse.Namespace) -> bool:
+    """Do what a loader route's own options ask, where any was given.
+
+    Returns:
+        Whether anything was asked for, so that the run ends there.
+
+    """
+    if options.device == "laser" and (
+        options.check or options.select_a or options.select_b
+    ):
+        laser.rescue(
+            check=options.check,
+            force=options.force,
+            select="b" if options.select_b else "a",
+            serial=options.serial,
+        )
+        return True
+    if options.check:
+        cannoli.rehearse()
+        return True
+    return False
 
 
 def unlock_targets() -> list[str]:

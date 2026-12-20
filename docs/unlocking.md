@@ -4481,6 +4481,22 @@ Echo started slot A as before; that is read from the plan. The rounds that
 follow a failed port, and the line for an Echo on too early, have run
 on no Echo.
 
+**`--check`.** `unlock --device cannoli --check`, and the same for Brownie
+and Cheesecake, does all that an unlock does before its first write, and
+nothing more. The access loader is read out of the OTA and made, the Echo's
+power is asked for, the loader is sent into its RAM, and it is asked what
+`ram()` asks of it: its product, its serial and the sizes of slot B's
+partitions. Then the loader is sent `reboot`, and what is read is whether
+it left USB within 20 s, not what it answered: a loader may hang on
+`reboot` and hold the Echo in fastboot until its power is cut, as Laser's
+does, and the run then says to cut it. That the access loader restarts the
+Echo is an inference: every unlock's last step sends `reboot` to a
+slot-selection loader and the Echo restarts, and the access loader is the
+same U-Boot under another patch. What the access loader answers to `reboot`
+is read from no Echo, and none of `--check` has run on a Cannoli, Brownie
+or Cheesecake. Laser's `--check` is its own, in its section below, and
+rehearses its rescue move.
+
 The wait for TWRP after the restart into slot B is three minutes, and
 reads what the computer lists on USB meanwhile, at most every ten seconds,
 since a read starts PowerShell on Windows. TWRP is on USB as Google's

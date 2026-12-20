@@ -169,10 +169,18 @@ def test_survey_takes_options_before_it(*, tmp_path: pathlib.Path) -> None:
         ),
         (
             ["unlock", "--device", "donut", "--check"],
+            (
+                "--check goes with --device brownie or cannoli or cheesecake or laser,"
+                " and unlock"
+            ),
+        ),
+        (["unlock", "--check"], "--check goes with --device brownie or cannoli"),
+        (
+            ["unlock", "--device", "brownie", "--select-b"],
             "Laser's options require --device laser",
         ),
         (
-            ["unlock", "--device", "brownie", "--select-b"],
+            ["unlock", "--device", "brownie", "--serial", "TEST1234"],
             "Laser's options require --device laser",
         ),
         (
@@ -181,7 +189,11 @@ def test_survey_takes_options_before_it(*, tmp_path: pathlib.Path) -> None:
         ),
         (
             ["unlock", "--device", "laser", "--check", "fireos6"],
-            "Laser takes one of --select-a and --select-b, and no TARGET",
+            "--check takes no TARGET",
+        ),
+        (
+            ["unlock", "--device", "cannoli", "--check", "fireos6"],
+            "--check takes no TARGET",
         ),
         # stock's parser knows no --check at all, Laser's or another's
         (["stock", "--device", "laser", "--check"], "unrecognized arguments: --check"),

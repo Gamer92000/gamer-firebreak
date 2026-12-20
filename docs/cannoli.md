@@ -110,6 +110,22 @@ build.
 [recovery]: https://github.com/Gamer92000/twrp_device_amazon_cannoli/releases
 [twrp-builder]: https://github.com/Gamer92000/twrp_device_amazon_cannoli
 
+## Check the connection first
+
+```sh
+uv run firebreak unlock --device cannoli --check
+```
+
+This does all that `unlock` does before its first write, and nothing more. It
+reads the access loader out of the OTA, asks for the Dot's power to be cut,
+listens, and sends the loader into the bootloader's RAM. Then it asks the
+loader what it is and how large slot B's partitions are, which is what an
+unlock asks before it writes, and sends it `reboot`, which should start the
+Dot again. Nothing is written, to either slot. Where the loader does not
+leave USB, the run says so: disconnect and reconnect the Dot's power, which
+starts it as before. `--check` has run on no Dot, and what is read of its
+last step is in [unlocking.md](unlocking.md).
+
 ## Unlock and root
 
 ```sh
@@ -536,6 +552,8 @@ edits apply to its system files.
 
 Not yet run on an Echo:
 
+- `--check`, and in it the `reboot` the access loader is sent: the
+  slot-selection loaders restart a Dot, and the access loader is taken to;
 - `stock` writing slot B: slot A's images were compared with the OTA's after
   that run, slot B's not, since `unlock` wrote TWRP there next;
 - `stock` with any build but 8349, 8888 included: every image it writes was

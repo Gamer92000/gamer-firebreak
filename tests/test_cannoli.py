@@ -219,6 +219,10 @@ class Loader:
     def ram(self, image: pathlib.Path, product: str) -> None:
         self.actions.append(("ram", image.stem, product))
 
+    def restart(self) -> bool:
+        self.actions.append("restart")
+        return True
+
 
 class Port:
     port = "/dev/ttyACM0"
@@ -2065,6 +2069,89 @@ def test_ram_takes_the_checksum_before_it_listens(
     assert order == ["checksum", "listen", ("upload", real(b"image"))]
 
 
+@pytest.mark.usefixtures("rig")
+def test_rehearse_asks_the_access_loader_what_an_unlock_asks_and_starts_the_echo_again(
+    *,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    rig: tuple[Echo, Loader],
+) -> None:
+    saved: list[dict[str, bytes]] = []
+    monkeypatch.setattr(cannoli, "extracted", lambda **_: "parts")
+    monkeypatch.setattr(cannoli, "save", saved.append)
+    _, loader = rig
+    cannoli.rehearse()
+    assert loader.actions == [("ram", "access", "cannoli"), "restart"]
+    assert saved == [{"select-a": b""}]
+    said = " ".join(capsys.readouterr().out.split())
+    assert "Nothing is written by this check" in said
+    assert (
+        "Cannoli's bootloader took the loader, and slot B's partitions are as surveyed."
+        " Nothing was written" in said
+    )
+    assert (
+        "The loader has left USB, and the Echo should start as before. Disconnect and"
+        " reconnect its power if it does not" in said
+    )
+
+
+@pytest.mark.usefixtures("rig")
+def test_rehearse_stops_before_the_echo_is_started_again_where_slot_b_differs(
+    *, monkeypatch: pytest.MonkeyPatch, rig: tuple[Echo, Loader]
+) -> None:
+    monkeypatch.setattr(cannoli, "extracted", lambda **_: "parts")
+    monkeypatch.setattr(cannoli, "save", lambda _images: None)
+    monkeypatch.setattr(Loader, "variable", staticmethod(lambda _name: "0x10"))
+    _, loader = rig
+    with pytest.raises(FatalError, match="Unexpected Cannoli B partition size"):
+        cannoli.rehearse()
+    assert loader.actions == [("ram", "access", "cannoli")]
+
+
+def test_restart_gives_up_once_the_loader_stays_on_usb(
+    *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    transport = cannoli.Transport(cannoli.Recovery(SERIAL))
+    monkeypatch.setattr(transport, "fastboot", lambda *_a, **_k: "")
+    monkeypatch.setattr(transport, "in_fastboot", lambda: True)
+    assert transport.restart() is False
+    assert clock.now == cannoli.RESTART_SECONDS
+
+
+@pytest.mark.parametrize("hangs", [False, True])
+def test_restart_reads_whether_the_loader_left_usb_and_not_what_reboot_answered(
+    *, hangs: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    Clock(monkeypatch)
+    transport = cannoli.Transport(cannoli.Recovery(SERIAL))
+    sent: list[tuple[str, ...]] = []
+
+    def reboot(*arguments: str, **_options: int) -> str:
+        sent.append(arguments)
+        if hangs:
+            raise FatalError(
+                message="Cannoli fastboot failed; no further writes attempted"
+            )
+        return ""
+
+    monkeypatch.setattr(transport, "fastboot", reboot)
+    monkeypatch.setattr(transport, "in_fastboot", lambda: False)
+    assert transport.restart() is True
+    assert sent == [("reboot",)]
+
+
+def test_restart_waits_for_a_loader_that_leaves_usb_late(
+    *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch)
+    transport = cannoli.Transport(cannoli.Recovery(SERIAL))
+    monkeypatch.setattr(transport, "fastboot", lambda *_a, **_k: "")
+    monkeypatch.setattr(transport, "in_fastboot", lambda: clock.now < 3)
+    assert transport.restart() is True
+    assert clock.now == 3
+
+
 @pytest.mark.usefixtures("rig", "parts", "newer")
 def test_restore_puts_8888_on_both_slots_from_8888_s_own_images(
     *,
@@ -2770,6 +2857,32 @@ def test_the_tables_of_another_build_are_kept_apart_from_the_unlock_s() -> None:
     assert other.parts == cannoli.PARTS.with_name("cannoli-parts-8888")
     assert other.stock is cannoli.STOCK["8888"]
     assert dataclasses.replace(other, parts=own.parts, stock=own.stock) == own
+
+
+@pytest.mark.parametrize(
+    argnames=("serial", "there"),
+    argvalues=[
+        (SERIAL, True),
+        (OTHER, True),
+        ("UNSEEN", False),
+        (None, False),
+    ],
+    ids=["the stock fastboot", "the RAM loader", "none of these", "no serial yet"],
+)
+def test_the_transport_sees_its_own_loader_in_what_fastboot_lists(
+    *, monkeypatch: pytest.MonkeyPatch, serial: str | None, there: bool
+) -> None:
+    # A loader is matched by its serial whatever its second word, an empty line is no
+    # device, and a transport that addresses no serial sees none
+    monkeypatch.setattr(
+        cannoli,
+        "devices",
+        lambda **_: (
+            f"List of devices attached\n{SERIAL}\tfastboot\n\n"
+            f"{OTHER}\tAndroid Fastboot\n"
+        ),
+    )
+    assert cannoli.Transport(cannoli.Recovery(serial)).in_fastboot() is there
 
 
 @pytest.mark.usefixtures("rig", "parts", "newer")

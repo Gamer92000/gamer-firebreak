@@ -495,6 +495,22 @@ its root adb.
 
 [recovery]: https://github.com/Gamer92000/twrp_device_amazon_brownie/releases
 
+## Check the connection first
+
+```sh
+uv run firebreak unlock --device brownie --check
+```
+
+This does all that `unlock` does before its first write, and nothing more. It
+reads the access loader out of the OTA, asks for the Echo's power to be cut,
+listens, and sends the loader into the bootloader's RAM. Then it asks the
+loader what it is and how large slot B's partitions are, which is what an
+unlock asks before it writes, and sends it `reboot`, which should start the
+Echo again. Nothing is written, to either slot. Where the loader does not
+leave USB, the run says so: disconnect and reconnect the Echo's power, which
+starts it as before. `--check` has run on no Brownie, and what is read of
+its last step is in [unlocking.md](unlocking.md).
+
 ## Unlock and root
 
 ```sh
@@ -729,6 +745,8 @@ Not yet run on an Echo:
 - the image locked to the computer's adb key, `/adb_keys` with
   `ro.adb.secure=1`: the Echo above had no key. The table's adb row is that
   image's, made with `--insecure-adb` today;
+- `--check`, and in it the `reboot` the access loader is sent: the
+  slot-selection loaders restart an Echo, and the access loader is taken to;
 - any Echo but that one.
 
 Until each has, treat a first run as a test: keep the soldered connection,
