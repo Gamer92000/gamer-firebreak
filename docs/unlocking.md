@@ -1511,7 +1511,10 @@ unlock's, not the stock bytes.
   alone refused the very `sg` line it had printed. Found on 2026-11-28 by the
   simulator's tests on GitHub's Ubuntu runners, which ran them under `sg
   plugdev` after adding the runner user to the group.
-- Without the rules adb lists the Echo as `no permissions`. When that lasts 5
+- Without the rules adb lists the Echo as `no permissions`, where it lists
+  it at all: an adb on libusb, as every one read from 31.0.3 to 35.0.2 is,
+  leaves the Echo out of the list, which is why the wait for TWRP reads
+  whether this user may open the usbfs node. When that lasts 5
   seconds and nothing else listed is usable, the run stops and prints
   the same rules and commands. A shorter spell is udev still setting
   permissions. A phone the user cannot open, beside an Echo that answers, does
@@ -4536,9 +4539,24 @@ natively from Windows on the earlier route had TWRP answering adb
 (2026-11-18 and 2026-11-26), by what is not read. Where it has not, the
 warning says what to choose for the device by hand, Android ADB Interface or
 Android Bootloader Interface. No run has yet done so on a Dot. At the end of
-the wait the message goes by the last list and by what the last check said.
+the wait the message goes by a list read as the wait ends, since the last
+one is up to ten seconds old, and by what the last check said.
 TWRP listed, with the last check adb's own failure, is the driver on Windows
-and adb itself elsewhere, to be started again with `adb kill-server`. TWRP
+and adb itself elsewhere, to be started again with `adb kill-server`, but
+for one case on Linux. Where this user cannot open the node usbfs holds TWRP
+at, `/dev/bus/usb/BBB/DDD`, found from the device's `busnum` and `devnum`
+under `/sys/bus/usb/devices`, the Echo is not adb's fault: Linux's adb
+leaves a device it cannot open out of `adb devices` altogether, where that
+list once named it `no permissions`, which is what `host.devices()` keyed
+its advice on. That is read in adb's source, at its tags 31.0.3 to 35.0.2
+and on `main`, and on no Echo. So the wait's warning, which comes with the
+second list that has TWRP, then says why and prints the commands that let
+the user open it, unwrapped, since the run goes on by itself once adb sees
+the Echo; at the end of the wait the message carries them again. The report
+of 2026-12-20 in echo-dot-assist's issue 263, of `adb devices` empty under
+TWRP on Debian 13, is read as this case and was not shown to be. Reading
+the rules for it showed that `contrib/73-laser.rules` named no rule for
+TWRP's `18d1:d001`, as the other three devices' rules do; it does now. TWRP
 listed with adb answering something else quotes that answer: a recovery that
 is not this route's is no missing driver. Another of the Echo's IDs is a
 recovery that did not start, and none is that, or a recovery whose USB did

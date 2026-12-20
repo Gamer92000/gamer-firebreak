@@ -471,6 +471,16 @@ This project adheres to [Semantic Versioning](https://semver.org).
   the run saying that listening failed. That has
   run on no Echo.
   Reported by [peteh](https://github.com/peteh).
+- A Cannoli, Brownie, Cheesecake or Laser on Linux whose TWRP is on USB but
+  which this user cannot open no longer has its wait for TWRP say only to
+  restart adb. Linux's adb leaves a device it cannot open out of `adb
+  devices` altogether, where that list once named it `no permissions`. The
+  wait reads whether this user may open the node usbfs holds TWRP at, says
+  why adb does not see it, and prints the commands that let it while the
+  wait goes on by itself; at its end the message carries them again. That is
+  read in adb's source, and on no Echo. The wait for TWRP now reads the USB
+  list once more as it ends, on every system, so that its message speaks of
+  that moment and not of a list up to ten seconds old.
 - `contrib/73-laser.rules` lets a user open a Laser's TWRP, `18d1:d001`, as
   the other three devices' rules do: the rule named the preloader, the RAM
   loader's fastboot and rooted Fire OS alone. Where the groups and not a

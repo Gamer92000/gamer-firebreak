@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import dataclasses
+import pathlib
 import plistlib
 import re
 import subprocess
@@ -18,8 +19,6 @@ from firebreak.states import State
 from firebreak.ui import FatalError, asked_for
 
 if TYPE_CHECKING:
-    import pathlib
-
     from firebreak.plugin import Device
 
 AEOBC = identify.UsbDevice(
@@ -175,6 +174,17 @@ def test_a_cut_answer_from_a_recovery_names_no_device(
     identity = identify.identify()
     assert identity.device is None
     assert "None" not in identity.how
+
+
+def test_a_device_this_user_cannot_open_is_not_openable_and_one_nowhere_named_is(
+    *, tmp_path: pathlib.Path
+) -> None:
+    # Linux's adb leaves a device it cannot open out of `adb devices` altogether, so
+    # what this user may open is read from usbfs's node rather than from adb
+    shut = dataclasses.replace(AEOBC, node=tmp_path / "no" / "such" / "node")
+    assert shut.openable is False
+    assert AEOBC.openable is True
+    assert dataclasses.replace(AEOBC, node=tmp_path).openable is True
 
 
 @pytest.mark.parametrize("name", [None, "stock"], ids=["default", "stock"])
@@ -618,6 +628,47 @@ def test_each_platform_uses_its_own_reader(
     monkeypatch.setattr(name="platform", target=identify.sys, value=platform)
     monkeypatch.setattr(name=reader, target=identify, value=lambda: [AEOBC])
     assert identify.usb_devices() == [AEOBC]
+
+
+@pytest.mark.parametrize(
+    argnames="numbers",
+    argvalues=[{}, {"busnum": "1\n"}, {"busnum": "x\n", "devnum": "12\n"}],
+    ids=["none", "bus alone", "not a number"],
+)
+def test_linux_names_no_node_where_sysfs_gives_no_bus_and_device_number(
+    *, monkeypatch: pytest.MonkeyPatch, numbers: dict[str, str], tmp_path: pathlib.Path
+) -> None:
+    dot = tmp_path / "1-1"
+    dot.mkdir()
+    for name, text in {"idProduct": "d001\n", "idVendor": "18d1\n", **numbers}.items():
+        (dot / name).write_text(text)
+    monkeypatch.setattr(name="SYSFS_USB", target=identify, value=tmp_path)
+    assert [usb.node for usb in identify.linux_devices()] == [None]
+
+
+def test_linux_names_where_usbfs_holds_a_device_sysfs_lists(
+    *, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    dot = tmp_path / "1-1"
+    dot.mkdir()
+    for name, text in {
+        "busnum": "1\n",
+        "devnum": "12\n",
+        "idProduct": "d001\n",
+        "idVendor": "18d1\n",
+    }.items():
+        (dot / name).write_text(text)
+    monkeypatch.setattr(name="SYSFS_USB", target=identify, value=tmp_path)
+    assert identify.linux_devices() == [
+        identify.UsbDevice(
+            manufacturer="",
+            node=pathlib.Path("/dev/bus/usb/001/012"),
+            product="",
+            product_id=0xD001,
+            serial="",
+            vendor_id=0x18D1,
+        )
+    ]
 
 
 @pytest.mark.skipif(

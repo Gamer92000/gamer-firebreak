@@ -434,7 +434,12 @@ three minutes for TWRP's adb. When it gives up, it says which case this
 computer sees:
 
 - **The Echo is on USB as `18d1:d001`, and adb does not see it.** TWRP is
-  running, and firebreak says so during the wait as well. TWRP takes adb from
+  running, and firebreak says so during the wait as well. On Linux, where
+  this user cannot open the Echo over USB, adb leaves it out of `adb devices`
+  altogether rather than naming it: the wait says so and prints the commands
+  that let it, the udev rules and the group in
+  [the README](../README.md#linux), and goes on by itself once adb sees the
+  Echo. TWRP takes adb from
   any computer, so another computer finishes the install too. Leave the Echo
   as it is and run the same command again: it carries on from TWRP.
 - **The Echo is on USB as `18d1:d001`, and adb answers, but not as the TWRP

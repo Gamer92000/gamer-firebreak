@@ -24,6 +24,9 @@ from firebreak.devices import (
 )
 from firebreak.devices.cannoli import CANNOLI, Backup, LoadRam, Repack, Upgrade
 from firebreak.host import (
+    ADB_DENIED,
+    COMMANDS,
+    NO_ADB_ACCESS,
     access_error,
     adb_shell,
     adb_state,
@@ -62,6 +65,7 @@ from firebreak.ui import (
     confirm,
     passed,
     say,
+    show,
     this_command,
     warn,
 )
@@ -785,7 +789,9 @@ def backup_root() -> pathlib.Path:
 
 # What to do about a TWRP this computer lists on USB and adb does not see. TWRP is
 # 18d1:d001 on USB, and the README's Windows setup binds a driver to 0bb4:0c01 alone.
-def blind() -> str:
+def blind(device: identify.UsbDevice | None) -> str:
+    if device is not None and not device.openable:
+        return access_error(advice=NO_ADB_ACCESS.replace("{node}", str(device.node)))
     if sys.platform != "win32":
         return "Run `adb kill-server`, which starts adb again."
     return (
@@ -1140,6 +1146,23 @@ def nand(*, build: str | None = None, device: Device | None = None) -> Nand:
         stock=STOCK[chosen],
         system_limit=cannoli_repack.SYSTEM_LIMIT,
     )
+
+
+def on_usb() -> tuple[frozenset[tuple[int, int]], identify.UsbDevice | None]:
+    """List what this computer sees of the Echo on USB.
+
+    Returns:
+        The vendor and product ids of the Echo's devices, and the TWRP among them
+        where one is listed, else None.
+
+    """
+    found = identify.echo_devices()
+    ids = frozenset((usb.vendor_id, usb.product_id) for usb in found)
+    twrp = next(
+        (usb for usb in found if (usb.vendor_id, usb.product_id) == identify.TWRP_ID),
+        None,
+    )
+    return ids, twrp
 
 
 def port_denied(*, port: str) -> str:
@@ -1601,14 +1624,23 @@ def twrp() -> State:
 # on USB, and by what the last check said, which is adb's own failure when adb could
 # not run on the Echo at all. Slot A is untouched where the route waits: only TWRP and
 # its bootloader are written before it.
-def unanswered(*, ids: frozenset[tuple[int, int]], last: str) -> str:
+def unanswered(
+    *, device: identify.UsbDevice | None, ids: frozenset[tuple[int, int]], last: str
+) -> str:
     product = nand().product
     title = product.title()
     twrp = f"{title}-TWRP"
     if identify.TWRP_ID in ids and last == f"{title} {FAILED}":
+        if device is not None and not device.openable:
+            return (
+                f"TWRP is running in slot B and is on USB as"
+                f" {usb_id(identify.TWRP_ID)}, {twrp}, but adb does not see it. Nothing"
+                " is written while the Echo waits, so it is safe left as it is, and a"
+                " run carries on from TWRP. " + blind(device)
+            )
         return (
             f"TWRP is running in slot B and is on USB as {usb_id(identify.TWRP_ID)},"
-            f" {twrp}, but adb does not see it. {blind()} Nothing is written"
+            f" {twrp}, but adb does not see it. {blind(device)} Nothing is written"
             " while the Echo waits, so it is safe left as it is. "
             + again()
             + " It carries on from TWRP."
@@ -1654,6 +1686,26 @@ def unknown_build(*, read: tuple[tuple[int, str], ...], used: int) -> str:
             f" {shortest} bytes"
         )
     return UNKNOWN_BUILD.format(guide=nand().product + ".md", read=found)
+
+
+# Said once in the wait, where TWRP is on USB as `device` and adb does not see it.
+def unseen(device: identify.UsbDevice | None, *, title: str) -> None:
+    seen = (
+        f"This computer sees the Echo as {usb_id(identify.TWRP_ID)}, {title}-TWRP, but"
+        " adb does not: "
+    )
+    if device is not None and not device.openable:
+        denied = ADB_DENIED.replace("{node}", str(device.node))
+        warn(
+            text=f"{seen}{denied}TWRP is running. These commands let it. This run goes"
+            " on by itself once adb sees the Echo:"
+        )
+        show(text=COMMANDS)
+        return
+    warn(
+        text=f"{seen}TWRP is running. {blind(device)} This run goes on by itself once"
+        " adb sees the Echo."
+    )
 
 
 def upgrade(*, parts: Parts, recovery: Recovery) -> None:
@@ -1714,6 +1766,7 @@ def wait_recovery(recovery: Recovery) -> None:
         )
     )
     checked, ids, last, listed, warned = float("-inf"), frozenset(), "", 0, False
+    device: identify.UsbDevice | None = None
     deadline = time.monotonic() + RECOVERY_WAIT
     while time.monotonic() < deadline:
         try:
@@ -1727,20 +1780,15 @@ def wait_recovery(recovery: Recovery) -> None:
         now = time.monotonic()
         if now - checked >= USB_CHECK:
             checked = now
-            ids = frozenset(
-                (usb.vendor_id, usb.product_id) for usb in identify.echo_devices()
-            )
-            listed = listed + 1 if identify.TWRP_ID in ids else 0
+            ids, device = on_usb()
+            listed = listed + 1 if device is not None else 0
             if (
                 listed == LISTED
                 and last == f"{product.title()} {FAILED}"
                 and not warned
             ):
                 warned = True
-                warn(
-                    text=f"This computer sees the Echo as {usb_id(identify.TWRP_ID)},"
-                    f" {product.title()}-TWRP, but adb does not: TWRP is running."
-                    f" {blind()} This run goes on by itself once adb sees the Echo."
-                )
+                unseen(device, title=product.title())
         time.sleep(2)
-    raise FatalError(message=unanswered(ids=ids, last=last))
+    ids, device = on_usb()
+    raise FatalError(message=unanswered(device=device, ids=ids, last=last))

@@ -26,24 +26,22 @@ from firebreak.ui import (
     title,
 )
 
+# Why Linux's `adb devices` says nothing of a recovery this user cannot open: its adb
+# leaves a device it cannot open out of the list altogether, where `adb devices` once
+# listed such a device as `no permissions`.
+ADB_DENIED = (
+    "this user cannot open it, at {node}, and Linux's adb leaves a device it cannot"
+    " open out of `adb devices` rather than naming it. "
+)
+AGAIN = "\nThen run it again with the new group, which a new login also has:\n\n"
 ANSWERED = re.compile(r"^(?:(\S.*?)\s+)?(OKAY|FAILED)\b")
 AS_ROOT = (
     "run this as your own user, not as root or with sudo: the downloads would"
     " belong to root, and on Linux udev rules let a user open the Echo"
 )
-DOT_TEMPORARY_DIRECTORY = pathlib.PurePosixPath("/tmp")  # ruff: ignore[hardcoded-temp-file]
-FEED_CHUNK = 1 << 20
-MORE_THAN_ONE = (
-    "more than one Echo on USB: set ANDROID_SERIAL to one's serial (adb"
-    " devices lists them)"
-)
-NEW_GROUP = """this shell predates its user joining plugdev. Log in again, or run:
-
-adb kill-server
-"""
-NO_ACCESS = """this user cannot open the Echo over USB. These commands let it:
-
-sudo groupadd -f plugdev
+# The commands that let this user open an Echo over USB: rules that give it to plugdev
+# and to a user at the machine, the group, and adb started again.
+COMMANDS = """sudo groupadd -f plugdev
 sudo tee /etc/udev/rules.d/51-echo-dot.rules >/dev/null <<'EOF'
 SUBSYSTEM=="usb", ATTR{idVendor}=="1949", MODE="0660", GROUP="plugdev", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTR{idVendor}=="18d1", ATTR{idProduct}=="4ee2", MODE="0660", GROUP="plugdev", TAG+="uaccess"
@@ -58,10 +56,27 @@ sudo udevadm control --reload
 sudo udevadm trigger
 sudo usermod -aG plugdev "$USER"
 adb kill-server
-
-Then run it again with the new group, which a new login also has:
-
 """  # ruff: ignore[line-too-long]
+DOT_TEMPORARY_DIRECTORY = pathlib.PurePosixPath("/tmp")  # ruff: ignore[hardcoded-temp-file]
+FEED_CHUNK = 1 << 20
+MORE_THAN_ONE = (
+    "more than one Echo on USB: set ANDROID_SERIAL to one's serial (adb"
+    " devices lists them)"
+)
+NEW_GROUP = """this shell predates its user joining plugdev. Log in again, or run:
+
+adb kill-server
+"""
+NO_ACCESS = (
+    "this user cannot open the Echo over USB. These commands let it:\n\n"
+    + COMMANDS
+    + AGAIN
+)
+NO_ADB_ACCESS = (
+    "This user cannot open the Echo's recovery over USB, at {node}, and Linux's adb"
+    " leaves a device it cannot open out of `adb devices` rather than naming it."
+    " These commands let it:\n\n" + COMMANDS + AGAIN
+)
 PUSH_TRIES = 3
 RECONNECT_WAIT = 120
 SCRIPT_OK = "script-ok"

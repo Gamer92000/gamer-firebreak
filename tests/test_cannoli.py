@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 import pytest
 from conftest import FASTBOOT_SAID, FitTree
 
-from firebreak import cannoli, fireos, identify, overlay, route, ubi
+from firebreak import cannoli, fireos, host, identify, overlay, route, ubi
 from firebreak.devices import (
     BISCUIT,
     BUILDS,
@@ -3102,7 +3102,7 @@ def test_the_volumes_the_bootloader_checks_are_the_upgrade_s() -> None:
 
 
 @pytest.mark.usefixtures("rig")
-def test_the_wait_reads_the_usb_list_no_oftener_than_every_ten_seconds(
+def test_the_wait_reads_the_usb_list_every_ten_seconds_and_once_at_its_end(
     *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     Clock(monkeypatch)
@@ -3115,7 +3115,8 @@ def test_the_wait_reads_the_usb_list_no_oftener_than_every_ten_seconds(
     echo = deaf(monkeypatch, usb=listed)
     with pytest.raises(FatalError, match="sees nothing from the Echo on USB"):
         REAL_WAIT(echo)
-    assert len(reads) == cannoli.RECOVERY_WAIT // cannoli.USB_CHECK
+    # One read as the wait ends, for a message that speaks of that moment
+    assert len(reads) == cannoli.RECOVERY_WAIT // cannoli.USB_CHECK + 1
 
 
 @pytest.mark.usefixtures("rig")
@@ -3187,6 +3188,57 @@ def test_waiting_for_twrp_names_the_driver_when_windows_lists_it_and_adb_does_no
 
 
 @pytest.mark.usefixtures("rig")
+def test_waiting_for_twrp_names_the_rules_where_linux_adb_cannot_open_it(
+    *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Linux's adb leaves a device it cannot open out of `adb devices` altogether, so
+    # the wait reads whether this user may open the node usbfs holds TWRP at
+    monkeypatch.setattr(cannoli.sys, "platform", "linux")
+    monkeypatch.setattr(cannoli, "access_error", lambda *, advice: advice + "sg again")
+    Clock(monkeypatch)
+    shut = dataclasses.replace(CANNOLI_TWRP, node=pathlib.Path("/no/such/node"))
+    echo = deaf(monkeypatch, usb=lambda: [shut])
+    with pytest.raises(FatalError) as caught:
+        REAL_WAIT(echo)
+    assert caught.value.message == (
+        "TWRP is running in slot B and is on USB as 18d1:d001, Cannoli-TWRP, but adb"
+        " does not see it. Nothing is written while the Echo waits, so it is safe left"
+        " as it is, and a run carries on from TWRP. "
+        + host.NO_ADB_ACCESS.replace("{node}", "/no/such/node")
+        + "sg again"
+    )
+    # Said once while the wait goes on, with the commands, which a fix needs in time
+    said = capsys.readouterr().out
+    assert said.count("This computer sees the Echo as 18d1:d001") == 1
+    unwrapped = " ".join(said.split())
+    assert (
+        "this user cannot open it, at /no/such/node, and Linux's adb leaves"
+        in unwrapped
+    )
+    assert said.count(host.COMMANDS) == 1
+    assert unwrapped.count("This run goes on by itself") == 1
+    assert "sg again" not in said
+
+
+@pytest.mark.usefixtures("rig")
+def test_waiting_for_twrp_says_what_is_on_usb_as_the_wait_ends(
+    *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The last list the wait made is up to ten seconds old by then, and a TWRP that has
+    # left USB is not told of as running
+    clock = Clock(monkeypatch)
+    echo = deaf(
+        monkeypatch,
+        usb=lambda: [CANNOLI_TWRP] if clock.now < cannoli.RECOVERY_WAIT else [],
+    )
+    with pytest.raises(FatalError) as caught:
+        REAL_WAIT(echo)
+    assert "sees nothing from the Echo on USB" in caught.value.message
+    assert "but adb does not see it" not in caught.value.message
+    assert "This computer sees the Echo as" in capsys.readouterr().out
+
+
+@pytest.mark.usefixtures("rig")
 @pytest.mark.parametrize(
     argnames=("platform", "driver"),
     argvalues=[("darwin", False), ("linux", False), ("win32", True)],
@@ -3243,6 +3295,27 @@ def test_waiting_for_twrp_that_is_nowhere_on_usb_says_so_and_to_stay_in_slot_b(
         " restarts into TWRP. If it fails the same way, docs/troubleshooting.md has"
         " more."
     )
+
+
+@pytest.mark.usefixtures("rig")
+def test_waiting_for_twrp_where_linux_adb_may_open_it_names_adb_itself(
+    *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cannoli.sys, "platform", "linux")
+    Clock(monkeypatch)
+    node = pathlib.Path(__file__).resolve()  # a file this user may read and write
+    opened = dataclasses.replace(CANNOLI_TWRP, node=node)
+    echo = deaf(monkeypatch, usb=lambda: [opened])
+    with pytest.raises(FatalError) as caught:
+        REAL_WAIT(echo)
+    assert caught.value.message == (
+        "TWRP is running in slot B and is on USB as 18d1:d001, Cannoli-TWRP, but adb"
+        " does not see it. Run `adb kill-server`, which starts adb again. Nothing is"
+        " written while the Echo waits, so it is safe left as it is. "
+        + again()
+        + " It carries on from TWRP."
+    )
+    assert host.COMMANDS not in capsys.readouterr().out
 
 
 @pytest.mark.usefixtures("rig", "parts")

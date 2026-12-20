@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import dataclasses
+import os
 import pathlib
 import plistlib
 import subprocess
@@ -98,6 +99,19 @@ class UsbDevice:
     product_id: int
     serial: str
     vendor_id: int
+    # Where Linux's usbfs holds the device, /dev/bus/usb/BBB/DDD, where sysfs says so.
+    node: pathlib.Path | None = None
+
+    @property
+    def openable(self) -> bool:
+        """Tell whether this user may open the device, read and write.
+
+        Returns:
+            Whether the device may be opened, or True where no node names it, since
+            nothing else is claimed of it.
+
+        """
+        return self.node is None or os.access(self.node, os.R_OK | os.W_OK)
 
     def __str__(self) -> str:
         serial = self.serial[:SERIAL_SHOWN] or "<none>"
@@ -293,6 +307,7 @@ def linux_devices() -> list[UsbDevice]:
         found.append(
             UsbDevice(
                 manufacturer=sysfs_text(path=node / "manufacturer"),
+                node=usbfs_node(sysfs=node),
                 product=sysfs_text(path=node / "product"),
                 product_id=product_id,
                 serial=sysfs_text(path=node / "serial"),
@@ -413,6 +428,22 @@ def usb_seen() -> list[UsbDevice]:
     found = usb_devices()
     SESSION.usb_read = (now, found)
     return found
+
+
+def usbfs_node(*, sysfs: pathlib.Path) -> pathlib.Path | None:
+    """Name the device node, under Linux's usbfs, of a device sysfs lists.
+
+    Returns:
+        `/dev/bus/usb/BBB/DDD`, read from the device's bus and device numbers, or
+        None where sysfs gives neither.
+
+    """
+    try:
+        bus = int((sysfs / "busnum").read_text(encoding="ascii"))
+        number = int((sysfs / "devnum").read_text(encoding="ascii"))
+    except (OSError, ValueError):
+        return None
+    return pathlib.Path(f"/dev/bus/usb/{bus:03d}/{number:03d}")
 
 
 def walked(*, node: object) -> list[dict]:

@@ -734,7 +734,7 @@ def test_an_echo_nowhere_on_usb_is_asked_to_check_its_cable_not_soldered_wires(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     aimed(monkeypatch, TARGETS[declaration.LASER]["fireos6"])
-    said = cannoli.unanswered(ids=frozenset(), last="")
+    said = cannoli.unanswered(device=None, ids=frozenset(), last="")
     assert "check the USB cable and try another USB port" in said
     assert "soldered" not in said
 
