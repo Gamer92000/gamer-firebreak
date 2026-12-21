@@ -240,7 +240,8 @@ file but for the Echo's name and a second service, [the light
 ring](#the-light-ring)'s. Stock's
 own recovery ramdisk writes `/sys/devices/platform/mt_usb/cmode`, and the
 tree's ramdisk keeps those writes in its `init.recovery.mt8512.rc`, which
-the packer empties as it empties Cannoli's. The Echo needs none of them:
+the packer empties as it does Cheesecake's and, until 2026-12-20, Cannoli's.
+The Echo needs none of them:
 its kernel has no `mt_usb` device, and the first TWRP to start on one
 enumerated as `18d1:d001` with the gadget bound to `11211000.usb`.
 

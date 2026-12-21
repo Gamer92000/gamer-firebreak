@@ -3253,8 +3253,9 @@ def test_waiting_for_twrp_says_what_the_ring_shows_and_what_twrp_is_on_usb(
     monkeypatch.setattr(cannoli.sys, "platform", platform)
     REAL_WAIT(cannoli.Recovery())
     said = " ".join(capsys.readouterr().out.split())
-    assert "Its ring keeps turning for as long as TWRP runs" in said
-    assert "no sign of a boot loop" in said
+    # The recovery of 2026-12-20 carries the ring's script, which its init file starts
+    assert cannoli.RING_FILLED in said
+    assert "keeps turning" not in said
     assert (
         "TWRP is on USB as 18d1:d001, Cannoli-TWRP, which is not an Amazon device"
         in said

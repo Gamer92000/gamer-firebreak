@@ -71,11 +71,12 @@ night showed the same, except that the fastbrick ring read white:
   a minute later, 322 s after `adb reboot`, estimated from the Dot's uptime
   because the step logged no time. That minute held Magisk's first `su`, the
   2-second probes and `hide_updater`'s `dumpsys package`.
-- An Echo Dot (5th Generation), Cannoli, keeps its ring turning in TWRP. The
+- An Echo Dot (5th Generation), Cannoli, kept its ring turning in TWRP
+  until the recovery of 2026-12-20. The
   trigger of each LED in the recovery's device trees is `boot-anim`, the
   kernel's own boot animation, as read from the stock boot image and from
-  the recovery firebreak builds over it, and the published recovery ramdisk
-  has no file that takes a trigger off. Reported 2026-12-04 and 2026-12-08,
+  the recovery firebreak builds over it, and no recovery ramdisk before that
+  had a file that takes a trigger off. Reported 2026-12-04 and 2026-12-08,
   on two Dots on Windows, each after TWRP was written to slot B and the Dot
   restarted into it: a ring that turned and turned, with `adb devices`
   empty. One was read as a boot loop before the kernel and one as a recovery
@@ -83,8 +84,14 @@ night showed the same, except that the fastbrick ring read white:
   finished from a MacBook; what its ring did there was not reported. An Echo
   Dot (4th Generation), Brownie, fills its ring in
   TWRP's orange instead: [brownie.md](brownie.md#the-light-ring) has those
-  readings. An Echo Dot with Clock (5th Generation), Cheesecake, has a clock
-  display beside its ring, which turns as a Cannoli's does, and nothing in
+  readings. A Cannoli's does too since 2026-12-20, whose recovery carries
+  the tree's own script: on one Dot, on 2026-12-21, `/sys/class/leds` held
+  `lp5036:ledmod_0` to `lp5036:ledmod_11`, and each read 255 for its
+  brightness and 252, 115, 0 for its colour where the script wrote 255, 127,
+  0; the ring was orange by the account of the one who ran it
+  ([cannoli.md](cannoli.md#what-has-run-on-an-echo)). An Echo Dot with Clock
+  (5th Generation), Cheesecake, has a clock
+  display beside its ring, which turns as a Cannoli's did, and nothing in
   its recovery drives the display. On
   the one that has run the recovery, on 2026-12-16, the display stayed dark,
   by the tester's account, and showed the time again in rooted Fire OS.

@@ -66,7 +66,7 @@ BUILDS = {
 DEFAULT_BUILD = "8349"
 # The recovery tree's releases hold everything this route downloads but the OTA.
 # One release of the recovery tree holds everything this route downloads but the OTA.
-RELEASE = "recovery-2026-11-30/"
+RELEASE = "recovery-2026-12-20/"
 
 SOLDERED_USB = (
     "This Echo has no button to hold: its bootloader's USB loader is reached over"
@@ -98,12 +98,12 @@ ADBD = Download(
 # Each unpacks into a directory named for its archive, as every download here does: an
 # archive replaced under a new name never meets the unpacked files of the old one.
 RECOVERY = Download(
-    directory="twrp-cannoli-3.7.0_9-0-2026-11-30",
-    name="twrp-cannoli-3.7.0_9-0-2026-11-30.zip",
+    directory="twrp-cannoli-3.7.0_9-0-2026-12-20",
+    name="twrp-cannoli-3.7.0_9-0-2026-12-20.zip",
     root="",
-    sha256="4131662335003d0e8baa578bb56167e59e4666ddf57095215d02f781529ad55f",
-    size=11723898,
-    url=TREE + RELEASE + "twrp-cannoli-3.7.0_9-0-2026-11-30.zip",
+    sha256="a47d6057a3ab2e3ab2ddd44b9bae17864917956072d6c06178214159ecd89c37",
+    size=11730411,
+    url=TREE + RELEASE + "twrp-cannoli-3.7.0_9-0-2026-12-20.zip",
 )
 TOOLS = Download(
     directory="cannoli-tools-0ff82b74",

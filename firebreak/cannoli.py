@@ -1140,8 +1140,11 @@ def nand(*, build: str | None = None, device: Device | None = None) -> Nand:
         parts=PARTS.with_name(f"{PARTS.name}-{chosen}"),
         prerequisites=PREREQUISITES,
         product="cannoli",
-        ramdisk_rc=cannoli_build.RAMDISK_RC,
+        # The tree's init file starts the ring's script, which the tree builds into the
+        # ramdisk, so the packer leaves both as they are.
+        ramdisk_rc=None,
         recovery_config=cannoli_build.RECOVERY,
+        ring=True,
         rollback=ROLLBACK,
         stock=STOCK[chosen],
         system_limit=cannoli_repack.SYSTEM_LIMIT,
@@ -1274,10 +1277,11 @@ def resumable(recovery: Recovery) -> bool:
 # name boot-anim as the trigger of each LED. A recovery whose ramdisk takes the ring
 # over lights it: Laser's, by a script its tree builds into it, and Brownie's, by one
 # under `assets` that firebreak packs in. A ring's script is the recovery tree's to
-# carry and not firebreak's, and the ramdisks Cannoli's and Cheesecake's trees publish
-# have none, so the kernel's animation goes on turning on them. Cheesecake has a clock
-# display beside its ring, and nothing in the recovery drives it: the one Cheesecake
-# that has run this recovery showed nothing on it.
+# carry and not firebreak's. Cannoli's tree builds one in from its build of 2026-12-20,
+# which firebreak pins; the ramdisk Cheesecake's release holds has none, so the kernel's
+# animation goes on turning there. Cheesecake has a clock display beside its ring, and
+# nothing in the recovery drives it: the one Cheesecake that has run this recovery
+# showed nothing on it.
 def ring() -> str:
     table = nand()
     lit = table.ring or (table.assets / "leds.sh").is_file()

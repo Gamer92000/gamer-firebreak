@@ -165,10 +165,11 @@ Then, by itself:
    boot after a new image is slow.
 
 > [!NOTE]
-> A running TWRP keeps this Echo's ring turning: that is the kernel's own
-> boot animation, which nothing in this recovery turns off, and no sign that
-> TWRP failed. TWRP is on USB as `18d1:d001`, `Cannoli-TWRP`, and nothing is
-> written while firebreak waits for it.
+> A running TWRP has no screen, and says it is up on the Echo's light ring,
+> which fills in TWRP's orange once its adb is ready: the recovery's own
+> script takes the ring over from the kernel's boot animation. TWRP is on USB
+> as `18d1:d001`, `Cannoli-TWRP`, and nothing is written while firebreak
+> waits for it.
 
 Every write is read back and compared, and slot B is checked unchanged
 before slot A is ever selected. `--force` skips the questions. With another
@@ -181,8 +182,11 @@ one where there is none. Another computer is refused, and `unlock` from
 there roots the Dot again through the loader, with that computer's key.
 `unlock --device cannoli --insecure-adb` leaves the root shell open to any
 computer, with no key. Either way its network listener stays off. TWRP
-takes adb from any computer. No locked image has run on a Dot yet: if the
-first boot's adb refuses this computer, the run stops and says to run the
+takes adb from any computer. A locked image has run on one Dot, on
+2026-12-21, in both of the runs under
+[What has run on an Echo](#what-has-run-on-an-echo): its adb answered this
+computer after each first boot. If the first boot's adb refuses this
+computer, the run stops and says to run the
 command again with `--insecure-adb`, since a plain run would lock it the
 same way. SELinux stays enforcing, with only the root
 `su` domain permissive. The system starts no updater service and blocks
@@ -555,6 +559,28 @@ edits apply to its system files.
 
 [8888-report]: https://github.com/Gamer92000/echo-dot-assist/issues/355
 
+On 2026-12-21 `unlock` ran on one Dot from end to end with the recovery of
+2026-12-20, the first whose ramdisk carries the light ring's script, taken
+from a computer's cache before its release existed. The Dot restarted into
+TWRP, and its ring filled in TWRP's orange. Read over adb in that TWRP:
+`ro.hardware` was
+`mt8519`, the kernel's log showed init starting the script's service 10.5 s
+after the kernel began, `/sys/class/leds` held `lp5036:ledmod_0` to
+`lp5036:ledmod_11` and nothing else, and each LED read back a brightness of
+255 and the colour 252, 115, 0 where the script wrote 255, 127, 0. The
+computer shows the run backing up slot A, slot B and `misc` and building
+the rooted image twelve minutes after it began, and the Dot came up in
+rooted Fire OS. No layer was given, so its image is plain rooted stock.
+
+Later that day the command ran again on the rooted Dot, with a layer: Echo
+Dot Assist's, packed on this computer from that project's sources of
+2026-12-20, naming build 8349, which the Dot ran. The Dot was taken into
+TWRP through the loader and rooted again with the layer in it, from end to
+end, by the account of the one who ran it, with the layer's mirror script
+run in the recovery. Neither run was given `--insecure-adb`, so both images
+lock adb to this computer's key, and the Dot's adb answered it after each
+first boot.
+
 Not yet run on an Echo:
 
 - `--check`, and in it the `reboot` the access loader is sent: the
@@ -571,17 +597,19 @@ Not yet run on an Echo:
 - a layer putting its build on a Dot: `unlock --overlay` on a Dot that runs
   another build, from stock or from TWRP, which is put on the layer's
   build, has run on a computer and on no Dot;
-- the command run again on a rooted Dot, to put a layer on, 8349 in place
-  of an older build, or another adb;
-- the image locked to the computer's adb key: `/adb_keys` in it, with
-  `ro.adb.secure=1`. Every Dot rooted before it had no key. That adbd reads
+- the command run again on a rooted Dot to put 8349 in place of an older
+  build, or for another adb. To put a layer on it has run, on the Dot of
+  2026-12-21 above;
+- a second computer refused by a Dot locked to this computer's key. The
+  locked image itself, `/adb_keys` in it with `ro.adb.secure=1`, ran on
+  that Dot in both runs; that adbd reads
   `/adb_keys` and asks for a key by `ro.adb.secure` is read from its own
   strings, and the label from the stock policy and `file_contexts.bin`;
 - the reads [the eFuse check](#the-efuse) makes in TWRP, of the version each
   of a Dot's images declares, and its refusal of a build: both have run on
   a computer against the images of all eight OTAs, and on no Dot;
 - the firmware upgrade and the bootloader step, on a unit that needs them;
-- any Dot but those two;
+- any Dot but the ones named above;
 - Windows with this recovery. Two installs ran end to end from native
   Windows on the earlier route, with TWRP answering adb (2026-11-18 and
   2026-11-26). On this one, two Dots on Windows stopped after the restart

@@ -78,19 +78,19 @@ laser` waits for an Echo (4th Generation)'s TWRP the same way, and [the
 Laser guide](laser.md#if-twrp-does-not-answer) has its cases, none of which
 has run on a Laser. What they rest on:
 
-- On Cannoli a running TWRP keeps the ring turning, so a turning ring is no
-  sign that the recovery failed. The trigger of each LED in the recovery's
-  device tree is the kernel's own boot animation, and Cannoli's recovery has
-  nothing that takes the ring over, so the animation goes on for as long as
-  TWRP runs. Two Dots whose ring turned, on 2026-12-04 and 2026-12-08, were
+- On Cannoli a running TWRP fills its ring in orange once its adb is ready,
+  as Brownie's and Laser's do, by a script its own tree carries: there a
+  ring that keeps turning says that the script did not start, and nothing
+  about whether adb will answer. It started on the one Dot to run that
+  recovery, on 2026-12-21. Until the recovery of 2026-12-20, Cannoli's had
+  nothing that takes the ring over, since the trigger of each LED in the
+  recovery's device tree is the kernel's own boot animation, so the ring
+  turned for as long as TWRP ran, which was no sign that the recovery
+  failed: two Dots whose ring turned, on 2026-12-04 and 2026-12-08, were
   taken for a boot loop before the kernel and for a recovery missing its
-  board's device tree; the first finished its install from a MacBook. On
-  Brownie, TWRP fills its ring in orange once its adb is ready, and Laser's
-  recovery does the same, by a script its own tree carries, which lit the
-  ring on the one Laser to run it: there a ring that keeps turning says
-  that the script did not start, and nothing about whether adb will
-  answer. On an
-  Echo Dot with Clock (5th Generation), Cheesecake, nothing in the recovery
+  board's device tree; the first finished its install from a MacBook. On an
+  Echo Dot with Clock (5th Generation), Cheesecake, the recovery pinned
+  keeps its ring turning, and nothing in the recovery
   drives the clock display: on the one that has run it, on 2026-12-16, the
   display stayed dark, by the tester's account.
 - TWRP is not an Amazon or a MediaTek device on USB. It is Google's

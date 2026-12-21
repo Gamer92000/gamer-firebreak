@@ -119,6 +119,20 @@ def table(size: int = 12288) -> dict[str, object]:
     }
 
 
+def test_a_ramdisk_without_its_soc_s_init_file_is_not_packed() -> None:
+    # The packer leaves that file as the tree built it, and it is still what tells a
+    # ramdisk of this SoC from another's
+    graphics = b"ELF headless memory graphics"
+    for packed in (
+        ramdisk(drop="init.recovery.mt8519.rc"),
+        gzip.compress(
+            gzip.decompress(ramdisk()).replace(b"mt8519", b"mt8512"), mtime=0
+        ),
+    ):
+        with pytest.raises(FatalError, match="not one this route packs"):
+            cannoli_build.recovery(boot_image(), packed, graphics)
+
+
 @pytest.mark.usefixtures("recipes")
 def test_loaders_name_the_recovery_image_in_its_boot_command() -> None:
     made = cannoli_build.loaders(fit_image(PAYLOAD), 0xABCDEF)
@@ -302,7 +316,8 @@ def test_recovery_packs_the_ramdisk_into_the_stock_boot_image() -> None:
     ]
     assert {name: data for name, _, data in entries} == {
         "TRAILER!!!": b"",
-        "init.recovery.mt8519.rc": b"\n",
+        # Cannoli's own, left as its tree built it: it starts the ring's script
+        "init.recovery.mt8519.rc": b"on init\n",
         "init.recovery.usb.rc": (cannoli_build.ASSETS / "usb.rc").read_bytes(),
         "prop.default": b"ro.adb.secure=1\n\nro.adb.secure=0\nro.twrp.headless=1\n",
         "sbin/cannoli-usb-bind.sh": (cannoli_build.ASSETS / "bind.sh").read_bytes(),

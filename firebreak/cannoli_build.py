@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 ASSETS = pathlib.Path(__file__).resolve().parent / "assets" / "cannoli"
 BOOT_LIMIT = 0xD0B000
+FSTAB = "fstab.mt8519"
 HEADLESS = b"headless memory graphics"
 KEY = (
     int(
@@ -38,7 +39,6 @@ LOAD = b"ubi read 41000000 boot_b cb6000;"
 MAX_NAME = 4096
 PRODUCT = "cannoli"
 RAMDISK = "/images/ramdisk-1"
-RAMDISK_RC = "init.recovery.mt8519.rc"
 RECIPES = {
     "access": "access",
     "select-a": "select-a",
@@ -177,16 +177,17 @@ def rebuild(image: fit.Fit, edits: list[tuple[int, int, bytes]]) -> bytes:
 def recovery(  # ruff: ignore[complex-structure,too-many-branches,too-many-locals]
     boot: bytes, ramdisk: bytes, graphics: bytes, nand: Nand | None = None
 ) -> bytes:
-    assets, boot_limit, product, ramdisk_rc, recovery_config = (
+    assets, boot_limit, fstab, product, ramdisk_rc, recovery_config = (
         (
             nand.assets,
             nand.boot_limit,
+            nand.fstab,
             nand.product,
             nand.ramdisk_rc,
             nand.recovery_config,
         )
         if nand
-        else (ASSETS, BOOT_LIMIT, PRODUCT, RAMDISK_RC, RECOVERY)
+        else (ASSETS, BOOT_LIMIT, FSTAB, PRODUCT, None, RECOVERY)
     )
     title = product.title()
     try:
@@ -209,10 +210,8 @@ def recovery(  # ruff: ignore[complex-structure,too-many-branches,too-many-local
     # Every ramdisk this route packs holds the init file of the SoC its fstab names.
     # The packer empties it where the tree keeps stock's writes in it, which
     # `ramdisk_rc` names, and leaves it as built where the tree's own starts the light
-    # ring's script, as Laser's does.
-    init_rc = ramdisk_rc or (
-        "init.recovery." + nand.fstab.removeprefix("fstab.") + ".rc" if nand else None
-    )
+    # ring's script, as Laser's and Cannoli's do.
+    init_rc = ramdisk_rc or "init.recovery." + fstab.removeprefix("fstab.") + ".rc"
     require(
         REQUIRED.issubset(headers) and init_rc in headers,
         "The recovery ramdisk is not one this route packs",

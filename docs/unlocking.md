@@ -4292,11 +4292,12 @@ with the bind, once adbd is ready: `leds.sh`, packed as
 `/sbin/brownie-leds.sh`, turns each trigger to `none` and fills the ring
 in TWRP's orange, and takes another look and a colour as its arguments.
 The packer adds it beside the bind script where a device's assets hold
-`leds.sh`, as Brownie's do and Cannoli's do not, so Cannoli's image is as
-it was. Init starts it with its output on `/dev/null` and no `TMPDIR`, so
-what it says is in `/tmp/brownie-leds.log`; adbd gives its shells a
-`TMPDIR` that recovery does not have, so by hand it says it on the shell
-and logs nothing. With the script in the recovery makes 12324864 bytes,
+`leds.sh`, as Brownie's do and Cannoli's do not, so it adds nothing to
+Cannoli's image, whose tree builds its own script in from 2026-12-20, as
+[Cannoli](#cannoli) says. Init starts it with its output on `/dev/null` and
+no `TMPDIR`, so what it says is in `/tmp/brownie-leds.log`; adbd gives its
+shells a `TMPDIR` that recovery does not have, so by hand it says it on the
+shell and logs nothing. With the script in the recovery makes 12324864 bytes,
 still 49 blocks, alike from firebreak's packer and the tree's, and that
 image lit the ring on an Echo started with volume up held.
 
@@ -4433,8 +4434,9 @@ a review of it sent that back. A start that came late, to which a
 `U-Boot 2019.04-gb8c5f60` bootloader answers `01`, still ends the run, now
 with `no handshake reply to a0 in 1 try, the last answering 01`, and on a
 Laser with `in 6 tries`. Nothing after the start is changed: every other
-exchange waits as it did and reads exactly its count. Reading past stray
-bytes has run on no Cannoli, Brownie or Cheesecake.
+exchange waits as it did and reads exactly its count. That start ran on one
+Cannoli on 2026-12-21, in both of that day's runs; whether a byte came ahead
+of `5f` in them is not recorded.
 
 On Linux the window is a `/dev/ttyACM*` node, which a user opens only through
 `contrib/73-<device>.rules`. Laser's node could not be opened for its first
@@ -4505,26 +4507,50 @@ reads what the computer lists on USB meanwhile, at most every ten seconds,
 since a read starts PowerShell on Windows. TWRP is on USB as Google's
 `18d1:d001`, named `Cannoli-TWRP`: `usb.rc` sets its gadget up so, and it is
 neither an Amazon nor a MediaTek device. The wait says both before it
-starts, and what a running TWRP's ring looks like on Cannoli. The
-trigger of each LED in the recovery's device trees is the kernel's own
-`boot-anim`, as it is in the stock boot image the recovery is built over,
-and the published ramdisk has no file that takes the ring, as Brownie's
-does. A script for a ring is the recovery tree's to carry, as Laser's does,
-and not firebreak's. A tree that adds one to Cannoli's or Cheesecake's has
-this to go on: their device trees list three LED controllers where
-Brownie's lists one, `lp5036@31`, `is31fl3246@31` and `aw21036@36`, each
-`disabled` with twelve LEDs under it, and their stock U-Boot holds one
+starts, and what a running TWRP's ring looks like on Cannoli: it fills in
+TWRP's orange, once its adb is ready.
+
+**The light ring is the recovery's own.** The tree's build of 2026-12-20
+carries the script, `/sbin/cannoli-leds.sh`, and its device init file,
+`init.recovery.mt8519.rc`, starts it once adbd is ready; firebreak adds no
+script for the ring. That file is the recovery's own: init imports
+`/init.recovery.${ro.hardware}.rc` after reading the kernel's command
+line, and the stock U-Boot's names `mt8519` there. Until 2026-12-20 the file
+held stock's writes to `mt_usb`'s `cmode`, and the packer emptied it, as it
+empties Brownie's and Cheesecake's, which `Nand.ramdisk_rc` names. For a
+Cannoli that is None now: the packer leaves the file alone, and requires it
+of the ramdisk all the same, as the init file of the SoC the fstab names.
+The release
+`recovery-2026-12-20`, the tree's build of that day, is pinned in
+`RECOVERY`, with the daemon, the policy tool and the UBI helper of the
+release before, byte for byte. It ran on one Dot on 2026-12-21, by this
+route from end to end, from a
+computer's cache before its release existed: the ring filled in TWRP's
+orange, `ro.hardware` read `mt8519`, the kernel's log had init starting the
+service 10.5 s in, and `/sys/class/leds` held `lp5036:ledmod_0` to
+`lp5036:ledmod_11` and nothing else. Each LED read back 255 for its
+brightness and 252, 115, 0 for its colour, where the script wrote 255, 127
+and 0; which side scales the two is not read.
+
+Until then no recovery took the ring: the trigger of each LED in the
+recovery's device trees is the kernel's own `boot-anim`, as it is in the
+stock boot image the recovery is built over, and the ring turned for as long
+as TWRP ran. A script for a ring is the recovery tree's to carry, as Laser's
+does, and not firebreak's. Their device trees list three LED controllers
+where Brownie's lists one, `lp5036@31`, `is31fl3246@31` and `aw21036@36`,
+each `disabled` with twelve LEDs under it, and their stock U-Boot holds one
 routine that names all three, by its strings, and is taken to enable the
 board's own before it starts a kernel. So the kernel may name the LEDs after
-any of the three under `/sys/class/leds`, and which one a Cannoli carries is
-not read; the tester of the one Cheesecake read its ring as a TI LP5036.
-Two Dots whose ring turned after that restart, on Windows, were reported on
-2026-12-04 and 2026-12-08, the one as restarting before the kernel and the
-other as a recovery missing its board's device tree; the first finished its
-install from a MacBook on 2026-12-08. What Windows
-had listed was reported neither time. The slot B loader's boot command ends
-in `fastboot usb 0`, so one that failed to read TWRP's image or to start the
-kernel comes up in fastboot, `1949:0660`, and not with a turning ring. That
+any of the three under `/sys/class/leds`: the Dot above named the first, the
+tester of the one Cheesecake read its ring as a TI LP5036, and a Dot with
+either of the others is not read. Two Dots whose ring turned after that
+restart, on Windows, were reported on 2026-12-04 and 2026-12-08, the one as
+restarting before the kernel and the other as a recovery missing its board's
+device tree; the first finished its install from a MacBook on 2026-12-08.
+What Windows had listed was reported neither time. The slot B loader's boot
+command ends in `fastboot usb 0`, so one that failed to read TWRP's image or
+to start the kernel comes up in fastboot, `1949:0660`, and not with the ring
+TWRP shows, filled or, before 2026-12-20, turning. That
 is read from the command, and has not been seen on an Echo.
 
 Where two lists in a row have TWRP and the last check failed in adb itself,
@@ -4644,10 +4670,11 @@ for a key where `ro.adb.secure` is 1; its strings carry both. With
 `--insecure-adb` the image is made as before, `ro.adb.secure=0` and no
 `/adb_keys`. `service.adb.tcp.port` is -1 either way, so adb listens on USB
 alone. TWRP stays open: its recovery sets `ro.adb.secure=0`, and it is what
-a Dot that refuses the computer's key is taken into. No image with a key
-has run on an Echo, so a first boot whose adb refuses the computer stops
-the run with `--insecure-adb` named: a plain run would lock the Dot to the
-same key again, and fail the same way.
+a Dot that refuses the computer's key is taken into. An image with a key
+ran on a Cheesecake on 2026-12-16 and on a Cannoli on 2026-12-21, its adb
+answering the computer that holds the key. A first boot whose adb refuses
+the computer stops the run with `--insecure-adb` named: a plain run would
+lock the Dot to the same key again, and fail the same way.
 
 A run that finds the Dot in rooted Fire OS takes it as rooted by its
 product and its root shell, whatever `ro.adb.secure` says. A Dot locked to
@@ -4734,7 +4761,8 @@ putting Git's `usr\bin` on PATH, the other running it through WSL. The Echo
 is where such a script was written to run: Echo Dot Assist runs its own on
 the Echo under Fire OS's toybox, and TWRP's shell is mksh with toybox 0.7.6's
 `sed` and `tr` and a `grep` of its own, in each of the four recoveries. In
-recovery it has run on no Echo.
+recovery it ran on one Dot on 2026-12-21, in a run with Echo Dot Assist's
+layer, at both of its mirror steps.
 The manifest is checked as it is read: paths relative and inside the image,
 modes, members present, at most so many of each, no carriage return in a
 mirror script, such as a Windows checkout gives its text files and a shell
@@ -5065,14 +5093,20 @@ it. So `Nand.rollback` names the volumes of all four kinds and
 over, as Brownie's tree was: the same sources pinned, the same scripts, over
 the 8888 OTA's `boot.img`, whose kernel is Linux 5.4.86 and whose ramdisk
 has the same 152 entries as Cannoli's. Its `init.recovery.mt8519.rc` is
-emptied as Cannoli's is, and `usb.rc` is Cannoli's but for its names,
+emptied, as Cannoli's was until 2026-12-20, and `usb.rc` is Cannoli's but
+for its names,
 `Cheesecake-TWRP` and `cheesecake-usb-bind`. The Echo has a clock display
 beside the ring a Cannoli has, and nothing in the recovery drives the
-display: there is no `leds.sh`, so the ring turns as a Cannoli's does, and
-the wait for TWRP says both. The image firebreak's
+display. The release pinned, `recovery-2026-12-14`, has no file that takes
+the ring, so the ring turns as a Cannoli's did until 2026-12-20, and the
+wait for TWRP says both. The tree's build of 2026-12-20 carries the ring's
+script, as Cannoli's does, and the same script filled a Cannoli's ring on
+2026-12-21; it is not published, and on a Cheesecake it has run on none. The
+image firebreak's
 packer makes from the tree's ramdisk is the one the tree's own packer makes,
-13127680 bytes, under the 13676544 that Cannoli's units report for a boot
-volume, which the one Cheesecake that has run the unlock reported too.
+13127680 bytes from either ramdisk, under the 13676544 that Cannoli's units
+report for a boot volume, which the one Cheesecake that has run the unlock
+reported too.
 
 **Cannoli's patches at Cheesecake's addresses.** Cheesecake's U-Boot payload
 is 990008 bytes of AArch64, loaded at `0x44e00000` as Cannoli's is.
@@ -5204,10 +5238,11 @@ adbd is ready; firebreak adds no script for the ring. That file,
 `/init.recovery.${ro.hardware}.rc` after reading the kernel's command
 line, and the stock U-Boot's names `mt8512` there. Until 2026-12-17 the
 file held stock's writes to `mt_usb`'s `cmode`, and the packer emptied it,
-as it empties Brownie's, which `Nand.ramdisk_rc` names. For Laser that is
-None: the packer leaves the file alone, and requires it of every ramdisk all
-the same, as the init file of the SoC the fstab names. The release
-`recovery-2026-12-18`,
+as it empties Brownie's and Cheesecake's, which `Nand.ramdisk_rc` names. For
+Laser that is None: the packer leaves the file alone, as for a Cannoli since
+its tree's build of 2026-12-20, and requires the file of every ramdisk all
+the same, as the init file of the SoC the fstab names.
+The release `recovery-2026-12-18`,
 the tree's build of that day, is published and pinned
 in `RECOVERY`, with the daemon and the tool of 2026-12-16 in `ADBD` and
 `TOOLS`: [the Laser guide](laser.md) says how a run takes each from the

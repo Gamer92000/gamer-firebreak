@@ -60,9 +60,9 @@ This project adheres to [Semantic Versioning](https://semver.org).
   `ro.adb.secure=1`. `--insecure-adb`, which these routes refused, leaves it
   open to any computer, as every rooted Dot was before. adb listens on USB
   alone either way, and TWRP stays open. `squashfs.Node.put` takes a
-  `label`, and `cannoli_repack.repack` a `key`. No image with a key has run
-  on a Cannoli or a Brownie; one has on a Cheesecake, its rooted 8349
-  answering adb on 2026-12-16.
+  `label`, and `cannoli_repack.repack` a `key`. One ran on a Cheesecake,
+  its rooted 8349 answering adb on 2026-12-16, and on a Cannoli on
+  2026-12-21, in both of that day's runs; on a Brownie none has.
 - `unlock` on a Cannoli or Brownie in rooted Fire OS roots it again,
   through the bootloader's USB loader and TWRP, where the image in slot A
   is not what the run asks for: layers given go on with their build; a
@@ -75,7 +75,10 @@ This project adheres to [Semantic Versioning](https://semver.org).
   was nothing to restore. The rooted state no longer needs
   `ro.adb.secure` to be 0. A first boot whose adb refuses this computer's
   key stops the run with `--insecure-adb` named, since a plain run would
-  lock the Dot to the same key again. Run on a computer and on no Echo.
+  lock the Dot to the same key again. That ran on one Cannoli on 2026-12-21,
+  with a layer and from end to end, on a Dot the first run of that day had
+  rooted; a build put in place of an older one, and another adb, have run on
+  no Echo.
 - `unlock --device laser` locks adb to this computer's key the same way,
   and takes `--insecure-adb` to leave it open. A Laser rooted by the OS
   builder's bundle has open adb, since the builder makes no keyed image:
@@ -391,17 +394,20 @@ This project adheres to [Semantic Versioning](https://semver.org).
   too, which a review found would have cut what a slow bootloader's answer
   is waited for to about 3.3 s and dropped an answer that came between
   tries. A start nobody answers ends the run with `no handshake reply to a0
-  in 1 try, the last answering ...`, naming what came instead. Reading past
-  stray bytes has run on no Echo of the three.
+  in 1 try, the last answering ...`, naming what came instead. That start
+  ran on one Cannoli on 2026-12-21, in both of that day's runs; whether a
+  byte came ahead of `5f` in them is not recorded.
 - A round whose port was listed under 0.25 s after its listener began, an Echo
   on before the power was cut, now says so where the port fails, where it named
   the wires, and the round that ends the run says so too; the line alone is
   chosen by that time. That has run on no Echo.
 - The wait for TWRP on a Cheesecake says that its ring keeps turning, the
-  kernel's own boot animation, as it says of a Cannoli, and not only that
-  nothing in the recovery drives the clock display. The recovery carries no
-  script for the ring: that is the recovery tree's to carry, as Laser's
-  does, and the ramdisks Cannoli's and Cheesecake's trees publish have none.
+  kernel's own boot animation, and not only that
+  nothing in the recovery drives the clock display; of a Cannoli it said
+  the same while no recovery of its tree took the ring. The recovery carries
+  no script for the ring: that is the recovery tree's to carry, as Laser's
+  does, and the ramdisks Cannoli's and Cheesecake's trees published before
+  2026-12-20 have none.
 - Laser's recovery is the tree's build of 2026-12-18, published as
   `recovery-2026-12-18` and pinned in `RECOVERY`, with the daemon and the
   tool of the release before, byte for byte. That recovery's fstab names
@@ -419,14 +425,33 @@ This project adheres to [Semantic Versioning](https://semver.org).
   `_b` and all four partitions mounted with their sizes. On the rooted
   system's first boot after it the ring stood in a dim teal until a
   reboot, which the guide records. The release's files hash to their pins.
+- Cannoli's recovery is the tree's build of 2026-12-20, published as
+  `recovery-2026-12-20` and pinned in `RECOVERY`, with the daemon, the
+  policy tool and the UBI helper of the release before, byte for byte. That
+  ramdisk carries the light ring's script, `/sbin/cannoli-leds.sh`, and its
+  device init file starts it once adbd is ready, which fills the ring in
+  TWRP's orange and takes it over from the kernel's boot animation. So
+  `Nand.ramdisk_rc` is None for a Cannoli, as for a Laser, and the packer
+  leaves that init file as the tree built it, where it emptied the one
+  before, which held stock's writes to `mt_usb`'s `cmode`. The wait for
+  TWRP on a Cannoli says the ring fills in orange. The recovery ran on one
+  Cannoli on 2026-12-21, from a computer's cache before its release
+  existed: the Dot restarted into TWRP, whose ring filled in TWRP's orange;
+  `ro.hardware` read `mt8519`, the kernel's log had init starting the
+  service 10.5 s in, `/sys/class/leds` held `lp5036:ledmod_0` to
+  `lp5036:ledmod_11`, and each LED read back 252, 115, 0 where the script
+  wrote 255, 127, 0. The run went on from end to end: the Dot came up in
+  rooted Fire OS, with plain rooted stock on it, no layer given.
 - A layer's mirror script runs in the Echo's recovery, where `magiskpolicy`
   runs, and on no computer. It was run on the computer with `sh`, which a
   Windows desktop has none of on its PATH, so an `unlock` given a layer whose
   policy named one stopped while patching the policy in TWRP, with nothing
   written to slot A, at `a mirror script of the layer did not run`.
   Recovery's shell is mksh with toybox 0.7.6's `sed` and `tr` and a `grep`
-  of its own: what Echo Dot Assist's script needs. In recovery it has run on
-  no Echo. A mirror script with a carriage return is refused as its layer is
+  of its own: what Echo Dot Assist's script needs. In recovery it ran on
+  one Dot on 2026-12-21, in the run with a layer, at both of Echo Dot
+  Assist's mirror steps. A mirror script with a carriage return is refused
+  as its layer is
   read. Reported by [Jonas Wolf](https://github.com/jwtue), who put Git's
   `usr\bin` on PATH
   ([#12](https://github.com/Gamer92000/gamer-firebreak/issues/12)), and by
@@ -654,12 +679,6 @@ This project adheres to [Semantic Versioning](https://semver.org).
   read back whole, where `dd` refused `conv=notrunc` with
   `dd: conv option disabled`, so none is given; no piece has been written on
   an Echo yet.
-- The packer required a device init file of a ramdisk only where it emptied
-  it. Where it leaves that file as the tree built it, as for a Laser since
-  that recovery took its light ring over, it required none, so a ramdisk
-  built for another SoC would have been packed. It now requires of every
-  ramdisk the init file of the SoC the fstab names, and still empties it
-  only where a tree keeps stock's writes in it.
 
 ## 1.11.1 - 2026-12-13
 

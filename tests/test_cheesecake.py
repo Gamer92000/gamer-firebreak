@@ -2272,9 +2272,12 @@ def test_the_tables_differ_from_cannoli_s_and_brownie_s_where_the_echos_do() -> 
             value=TARGETS[BROWNIE]["fireos6"],
         )
         browns = cannoli.nand()
-    # Cannoli's SoC, and so its fstab and its init file; Brownie's are another SoC's
+    # Cannoli's SoC, and so its fstab; Brownie's are another SoC's. Cheesecake's init
+    # file still holds stock's writes, which the packer empties. Cannoli's is its
+    # tree's own, starts the ring's script, and is left as built
     assert mine.fstab == cannolis.fstab == "fstab.mt8519" != browns.fstab
-    assert mine.ramdisk_rc == cannolis.ramdisk_rc == "init.recovery.mt8519.rc"
+    assert mine.ramdisk_rc == "init.recovery.mt8519.rc"
+    assert cannolis.ramdisk_rc is None
     assert mine.recovery_config == b"cheesecake-pvt-recovery\0"
     assert cannolis.recovery_config != mine.recovery_config
     # An upgrade, as Cannoli's, from the same four volumes: a unit on older firmware is
