@@ -791,7 +791,9 @@ def backup_root() -> pathlib.Path:
 # 18d1:d001 on USB, and the README's Windows setup binds a driver to 0bb4:0c01 alone.
 def blind(device: identify.UsbDevice | None) -> str:
     if device is not None and not device.openable:
-        return access_error(advice=NO_ADB_ACCESS.replace("{node}", str(device.node)))
+        return access_error(
+            advice=NO_ADB_ACCESS.replace("{node}", device.node.as_posix())
+        )
     if sys.platform != "win32":
         return "Run `adb kill-server`, which starts adb again."
     return (
@@ -1698,7 +1700,7 @@ def unseen(device: identify.UsbDevice | None, *, title: str) -> None:
         " adb does not: "
     )
     if device is not None and not device.openable:
-        denied = ADB_DENIED.replace("{node}", str(device.node))
+        denied = ADB_DENIED.replace("{node}", device.node.as_posix())
         warn(
             text=f"{seen}{denied}TWRP is running. These commands let it. This run goes"
             " on by itself once adb sees the Echo:"

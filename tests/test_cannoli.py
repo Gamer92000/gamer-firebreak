@@ -2594,6 +2594,21 @@ def test_the_loader_stage_writes_slot_b_up_to_its_reboot_and_waits_for_twrp(
     assert echo.actions == []
 
 
+def test_the_node_is_named_as_linux_names_it_whatever_this_python_s_paths_do(
+    *, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The node is Linux's, /dev/bus/usb/BBB/DDD, printed in commands for Linux. A
+    # Windows Python's str of such a path gives backslashes, and the tests run there too
+    shut = dataclasses.replace(
+        CANNOLI_TWRP, node=pathlib.PureWindowsPath("/no/such/node")
+    )
+    assert "at /no/such/node, and Linux's adb" in cannoli.blind(shut)
+    cannoli.unseen(shut, title="Cannoli")
+    said = " ".join(capsys.readouterr().out.split())
+    assert "at /no/such/node, and Linux's adb leaves" in said
+    assert "\\no\\such\\node" not in said
+
+
 def test_the_plan_names_what_is_written_in_the_order_it_is_written() -> None:
     plan = declaration.BL2_CANNOLI_V1_0_0.plan
     kinds = [type(step).__name__ for step in plan]
