@@ -734,12 +734,13 @@ def test_a_changed_slot_b_is_never_left_for_rooted_fire_os(
 def test_a_cheesecake_whose_recovery_lights_its_ring_is_told_of_the_display_too(
     *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # For when Cheesecake's tree packs a script for the ring, as Laser's does: the
-    # display is said of either way
+    # The recovery of 2026-12-20 carries the ring's script, which its init file starts:
+    # the display is said of either way
     aimed(cannoli, monkeypatch, "fireos6")
-    table = dataclasses.replace(cannoli.nand(), ring=True)
-    monkeypatch.setattr(cannoli, "nand", lambda **_: table)
     assert cannoli.ring() == cannoli.CLOCK_LIT
+    unlit = dataclasses.replace(cannoli.nand(), ring=False)
+    monkeypatch.setattr(cannoli, "nand", lambda **_: unlit)
+    assert cannoli.ring() == cannoli.CLOCK
 
 
 def test_a_layer_made_for_another_build_is_put_on_the_echo(
@@ -1237,11 +1238,11 @@ def test_recovery_is_packed_with_lzma_however_stock_labels_its_own_ramdisk(
             lzma.decompress(compressed, format=lzma.FORMAT_ALONE)
         )
     }
-    assert entries["init.recovery.mt8519.rc"] == b"\n"
+    # The tree's own, left as built: it starts the ring's script, which the ramdisk
+    # carries, so firebreak packs none for this Echo, and nothing drives the display
+    assert entries["init.recovery.mt8519.rc"] == b"on init\n"
     assert entries["init.recovery.usb.rc"] == (assets / "usb.rc").read_bytes()
     assert entries["sbin/cheesecake-usb-bind.sh"] == (assets / "bind.sh").read_bytes()
-    # Nothing takes the clock display or the ring over: a ring's script is the
-    # recovery tree's to carry, and firebreak packs none for this Echo
     assert not (assets / "leds.sh").exists()
     assert entries["sbin/libminuitwrp.so"] == GRAPHICS
     assert entries["prop.default"] == (
@@ -2273,11 +2274,11 @@ def test_the_tables_differ_from_cannoli_s_and_brownie_s_where_the_echos_do() -> 
         )
         browns = cannoli.nand()
     # Cannoli's SoC, and so its fstab; Brownie's are another SoC's. Cheesecake's init
-    # file still holds stock's writes, which the packer empties. Cannoli's is its
-    # tree's own, starts the ring's script, and is left as built
+    # file and Cannoli's are their trees' own, start the ring's script, and are left
+    # as built; Brownie's still holds stock's writes, which the packer empties
     assert mine.fstab == cannolis.fstab == "fstab.mt8519" != browns.fstab
-    assert mine.ramdisk_rc == "init.recovery.mt8519.rc"
-    assert cannolis.ramdisk_rc is None
+    assert mine.ramdisk_rc is cannolis.ramdisk_rc is None
+    assert browns.ramdisk_rc == "init.recovery.mt8512.rc"
     assert mine.recovery_config == b"cheesecake-pvt-recovery\0"
     assert cannolis.recovery_config != mine.recovery_config
     # An upgrade, as Cannoli's, from the same four volumes: a unit on older firmware is
@@ -2590,14 +2591,15 @@ def test_waiting_for_twrp_says_what_the_display_and_the_ring_do_and_what_twrp_is
     monkeypatch: pytest.MonkeyPatch,
     platform: str,
 ) -> None:
-    # Cheesecake has a clock display beside a ring, and the one that has run this
-    # recovery showed nothing on the display. Nothing takes its ring over either, any
-    # more than Cannoli's: the wait says what is known of both.
+    # Cheesecake has a clock display beside a ring, and the one that has run a
+    # recovery of this tree showed nothing on the display. The recovery of 2026-12-20
+    # carries the ring's script, as Cannoli's does: the wait says both.
     monkeypatch.setattr(cannoli.sys, "platform", platform)
     REAL_WAIT(cannoli.Recovery())
     said = " ".join(capsys.readouterr().out.split())
-    assert cannoli.CLOCK in said
-    assert cannoli.CLOCK_LIT not in said
+    assert cannoli.CLOCK_LIT in said
+    assert cannoli.CLOCK not in said
+    assert "keeps turning" not in said
     assert (
         "TWRP is on USB as 18d1:d001, Cheesecake-TWRP, which is not an Amazon device"
         in said

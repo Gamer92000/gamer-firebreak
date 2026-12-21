@@ -1277,11 +1277,10 @@ def resumable(recovery: Recovery) -> bool:
 # name boot-anim as the trigger of each LED. A recovery whose ramdisk takes the ring
 # over lights it: Laser's, by a script its tree builds into it, and Brownie's, by one
 # under `assets` that firebreak packs in. A ring's script is the recovery tree's to
-# carry and not firebreak's. Cannoli's tree builds one in from its build of 2026-12-20,
-# which firebreak pins; the ramdisk Cheesecake's release holds has none, so the kernel's
-# animation goes on turning there. Cheesecake has a clock display beside its ring, and
-# nothing in the recovery drives it: the one Cheesecake that has run this recovery
-# showed nothing on it.
+# carry and not firebreak's. Cannoli's and Cheesecake's trees build one in from their
+# builds of 2026-12-20, which firebreak pins; on no Cheesecake has it run. Cheesecake
+# has a clock display beside its ring, and nothing in the recovery drives it: the one
+# Cheesecake that has run this recovery showed nothing on it.
 def ring() -> str:
     table = nand()
     lit = table.ring or (table.assets / "leds.sh").is_file()

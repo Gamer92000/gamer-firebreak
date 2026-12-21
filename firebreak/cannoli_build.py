@@ -210,7 +210,7 @@ def recovery(  # ruff: ignore[complex-structure,too-many-branches,too-many-local
     # Every ramdisk this route packs holds the init file of the SoC its fstab names.
     # The packer empties it where the tree keeps stock's writes in it, which
     # `ramdisk_rc` names, and leaves it as built where the tree's own starts the light
-    # ring's script, as Laser's and Cannoli's do.
+    # ring's script, as Laser's, Cannoli's and Cheesecake's do.
     init_rc = ramdisk_rc or "init.recovery." + fstab.removeprefix("fstab.") + ".rc"
     require(
         REQUIRED.issubset(headers) and init_rc in headers,

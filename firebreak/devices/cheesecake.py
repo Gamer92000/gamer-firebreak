@@ -163,7 +163,7 @@ ORDER = (
 # The sha256 of the U-Boot payload inside every OTA's uboot.img, which each patch table
 # under assets/cheesecake names as the stock it was made for.
 PAYLOAD = "ea6cec642de027f0b6e6fce7d5c609825ddedfb2aa00426194c930f35d327bb6"
-RELEASE = "recovery-2026-12-14/"
+RELEASE = "recovery-2026-12-20/"
 # What the bootloader checks against the eFuse before it starts an image, by what holds
 # it: the volumes of each kind on the Echo. It refuses an image whose version is below
 # the eFuse's, and raises the eFuse's to any image's that is higher, so an image of a
@@ -249,10 +249,13 @@ NAND = Nand(
     parts=CACHE / f"cheesecake-parts-{BUILD}",
     prerequisites=FIRMWARE,
     product="cheesecake",
-    ramdisk_rc="init.recovery.mt8519.rc",
+    # The tree's init file starts the ring's script, which the tree builds into the
+    # ramdisk, so the packer leaves both as they are.
+    ramdisk_rc=None,
     recipes=TABLES,
     # The recovery boots the PVT configuration, whose device tree is the DVT's too.
     recovery_config=b"cheesecake-pvt-recovery\0",
+    ring=True,
     rollback=ROLLBACK,
     stock={
         **FIRMWARE,
@@ -287,12 +290,12 @@ ADBD = Download(
     url=TREE + RELEASE + "cheesecake-adbd-8c38b2eb.zip",
 )
 RECOVERY = Download(
-    directory="twrp-cheesecake-3.7.0_9-0-2026-12-14",
-    name="twrp-cheesecake-3.7.0_9-0-2026-12-14.zip",
+    directory="twrp-cheesecake-3.7.0_9-0-2026-12-20",
+    name="twrp-cheesecake-3.7.0_9-0-2026-12-20.zip",
     root="",
-    sha256="cc52f48de782cd8d5fbd072031fe6db8ff328390818c9adfa68d4fad4440b630",
-    size=11724340,
-    url=TREE + RELEASE + "twrp-cheesecake-3.7.0_9-0-2026-12-14.zip",
+    sha256="8b16b65a01012c5ec7c6330801453353ade92403d51b3a496084fba461a880b8",
+    size=11729211,
+    url=TREE + RELEASE + "twrp-cheesecake-3.7.0_9-0-2026-12-20.zip",
 )
 TOOLS = Download(
     directory="cheesecake-tools-0ff82b74",

@@ -12,7 +12,9 @@ has no Cheesecake.
 
 > [!IMPORTANT]
 > **This route has run on one Cheesecake**, on 2026-12-16: `unlock` from end
-> to end, on 8349. `stock` has run on none, nor has any other build, nor has
+> to end, on 8349, with the recovery of 2026-12-14. The recovery pinned since,
+> that of 2026-12-20, has run on none: it fills the light ring, as Cannoli's
+> does, where it ran. `stock` has run on none, nor has any other build, nor has
 > the read of the bootloader's four partitions that every run makes before
 > it writes. The
 > route is Cannoli's, over Cheesecake's own images; what was assumed rather
@@ -128,8 +130,10 @@ size before anything is written. None of it is Amazon's except the OTA.
 All four come from Cheesecake's own release and none from Cannoli's or
 Brownie's. The daemon, the policy tool and the UBI helper hold Cannoli's
 programs byte for byte, in archives that name Cheesecake; the recovery is
-built from Cannoli's tree over Cheesecake's own stock boot image, and booted
-on the one Cheesecake that has run the unlock. The pieces live in firebreak's
+built from Cannoli's tree over Cheesecake's own stock boot image. The
+release's recovery has run on no Cheesecake, and the one before it, of
+2026-12-14, booted on the one that has run the unlock. The pieces live in
+firebreak's
 cache, so a second run downloads nothing. [The recovery tree][twrp-builder]
 builds the four archives from pinned sources; a maintainer publishes them,
 and nobody who roots an Echo needs that repository.
@@ -191,10 +195,13 @@ Then, by itself:
    boot after a new image is slow.
 
 > [!NOTE]
-> A running TWRP keeps this Echo's ring turning, the kernel's own boot
-> animation, and drives nothing of the clock display: what it shows is the
-> kernel's own doing, and neither is a sign that TWRP failed or of a boot
-> loop. TWRP
+> A running TWRP has no screen, and says it is up on the Echo's light ring,
+> which fills in TWRP's orange once its adb is ready: the recovery's own
+> script takes the ring over from the kernel's boot animation. That script
+> has run on no Cheesecake yet. Should the ring keep turning instead, that
+> is the kernel's own boot animation, and no sign that TWRP failed or of a
+> boot loop. Nothing drives the clock display: what it shows is the kernel's
+> own doing. TWRP
 > is on USB as `18d1:d001`, `Cheesecake-TWRP`, and nothing is written while
 > firebreak waits for it.
 
@@ -486,8 +493,12 @@ stopped:
 5. Rooted Fire OS answered adb 33 s after its restart: `uid=0(root)` in
    `u:r:su:s0`, with `ro.adb.secure` 1, from this computer's key alone.
 
-So each of the four files of the recovery's release has run on a Cheesecake:
-the recovery, the adb daemon, the policy tool and the UBI helper.
+So each of the four files of the release of 2026-12-14 ran on a Cheesecake:
+the recovery, the adb daemon, the policy tool and the UBI helper. The
+release firebreak pins is `recovery-2026-12-20`: its recovery carries the
+light ring's script, as Cannoli's does, and has run on no Cheesecake; the
+same script filled a Cannoli's ring on 2026-12-21. Its other three files
+are those of 2026-12-14, byte for byte.
 
 **What that showed of what had been assumed from Cannoli:**
 
@@ -516,6 +527,8 @@ bootloader 1, which is what every OTA declares.
 
 **Not yet run on a Cheesecake:**
 
+- the recovery of 2026-12-20, whose ring's script filled a Cannoli's ring on
+  2026-12-21;
 - `stock`, with any build, and its write of a bootloader, a TEE, an SCP or
   an MCU firmware;
 - `--check`, which has run on no Echo of the three;

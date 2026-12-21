@@ -91,9 +91,11 @@ night showed the same, except that the fastbrick ring read white:
   0; the ring was orange by the account of the one who ran it
   ([cannoli.md](cannoli.md#what-has-run-on-an-echo)). An Echo Dot with Clock
   (5th Generation), Cheesecake, has a clock
-  display beside its ring, which turns as a Cannoli's did, and nothing in
-  its recovery drives the display. On
-  the one that has run the recovery, on 2026-12-16, the display stayed dark,
+  display beside its ring, and nothing in its recovery drives the display.
+  Its recovery of 2026-12-20 carries the same ring's script; on no
+  Cheesecake has it run, and the recovery of 2026-12-14, which ran there,
+  left the ring turning. On
+  the one that has run a recovery, on 2026-12-16, the display stayed dark,
   by the tester's account, and showed the time again in rooted Fire OS.
 
 ## Whole-run timings

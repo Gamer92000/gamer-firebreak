@@ -177,9 +177,9 @@ class Nand:
     prerequisites: dict[str, tuple[int, str]]
     product: str
     # The ramdisk's device init file, which the packer empties where the tree keeps
-    # stock's writes in it. None where that file is the recovery's own, as Laser's and
-    # Cannoli's are, and stays as its tree built it. The packer requires it of every
-    # ramdisk, by the SoC its fstab names.
+    # stock's writes in it. None where that file is the recovery's own, as Laser's,
+    # Cannoli's and Cheesecake's are, and stays as its tree built it. The packer
+    # requires it of every ramdisk, by the SoC its fstab names.
     ramdisk_rc: str | None
     recovery_config: bytes
     stock: dict[str, tuple[int, str]]

@@ -90,7 +90,10 @@ has run on a Laser. What they rest on:
   taken for a boot loop before the kernel and for a recovery missing its
   board's device tree; the first finished its install from a MacBook. On an
   Echo Dot with Clock (5th Generation), Cheesecake, the recovery pinned
-  keeps its ring turning, and nothing in the recovery
+  since 2026-12-20 carries the same ring's script, which has run on no
+  Cheesecake: should its ring keep turning, that is the kernel's own boot
+  animation, as it was through the recovery of 2026-12-14, the one that has
+  run. Nothing in the recovery
   drives the clock display: on the one that has run it, on 2026-12-16, the
   display stayed dark, by the tester's account.
 - TWRP is not an Amazon or a MediaTek device on USB. It is Google's

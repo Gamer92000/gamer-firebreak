@@ -401,13 +401,14 @@ This project adheres to [Semantic Versioning](https://semver.org).
   on before the power was cut, now says so where the port fails, where it named
   the wires, and the round that ends the run says so too; the line alone is
   chosen by that time. That has run on no Echo.
-- The wait for TWRP on a Cheesecake says that its ring keeps turning, the
-  kernel's own boot animation, and not only that
-  nothing in the recovery drives the clock display; of a Cannoli it said
-  the same while no recovery of its tree took the ring. The recovery carries
-  no script for the ring: that is the recovery tree's to carry, as Laser's
-  does, and the ramdisks Cannoli's and Cheesecake's trees published before
-  2026-12-20 have none.
+- The wait for TWRP on a Cheesecake says what its recovery does: from the
+  recovery of 2026-12-20 that the ring fills in orange once its adb is
+  ready, and always that nothing in the recovery drives the clock display.
+  Before, it said that the ring keeps turning, the kernel's own boot
+  animation, and of a Cannoli the same. The recovery carries no script for
+  the ring: that is the recovery tree's to carry, as Laser's does, and the
+  ramdisks Cannoli's and Cheesecake's trees published before 2026-12-20
+  have none.
 - Laser's recovery is the tree's build of 2026-12-18, published as
   `recovery-2026-12-18` and pinned in `RECOVERY`, with the daemon and the
   tool of the release before, byte for byte. That recovery's fstab names
@@ -442,6 +443,13 @@ This project adheres to [Semantic Versioning](https://semver.org).
   `lp5036:ledmod_11`, and each LED read back 252, 115, 0 where the script
   wrote 255, 127, 0. The run went on from end to end: the Dot came up in
   rooted Fire OS, with plain rooted stock on it, no layer given.
+- Cheesecake's recovery is its tree's build of 2026-12-20 too, published as
+  `recovery-2026-12-20` and pinned the same way, with the daemon, the
+  policy tool and the UBI helper of 2026-12-14, byte for byte. It carries
+  the same ring's script and its init file starts it, so the wait for TWRP
+  says the ring fills in orange. It has run on no Cheesecake: the same
+  script filled a Cannoli's ring on 2026-12-21. The recovery of 2026-12-14
+  ran on the one Cheesecake, from end to end.
 - A layer's mirror script runs in the Echo's recovery, where `magiskpolicy`
   runs, and on no computer. It was run on the computer with `sh`, which a
   Windows desktop has none of on its PATH, so an `unlock` given a layer whose

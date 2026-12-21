@@ -4517,7 +4517,7 @@ script for the ring. That file is the recovery's own: init imports
 `/init.recovery.${ro.hardware}.rc` after reading the kernel's command
 line, and the stock U-Boot's names `mt8519` there. Until 2026-12-20 the file
 held stock's writes to `mt_usb`'s `cmode`, and the packer emptied it, as it
-empties Brownie's and Cheesecake's, which `Nand.ramdisk_rc` names. For a
+empties Brownie's, which `Nand.ramdisk_rc` names. For a
 Cannoli that is None now: the packer leaves the file alone, and requires it
 of the ramdisk all the same, as the init file of the SoC the fstab names.
 The release
@@ -5093,15 +5093,17 @@ it. So `Nand.rollback` names the volumes of all four kinds and
 over, as Brownie's tree was: the same sources pinned, the same scripts, over
 the 8888 OTA's `boot.img`, whose kernel is Linux 5.4.86 and whose ramdisk
 has the same 152 entries as Cannoli's. Its `init.recovery.mt8519.rc` is
-emptied, as Cannoli's was until 2026-12-20, and `usb.rc` is Cannoli's but
-for its names,
+its tree's own since 2026-12-20 and is left as built, as Cannoli's is;
+until then it held stock's writes and was emptied. `usb.rc` is Cannoli's
+but for its names,
 `Cheesecake-TWRP` and `cheesecake-usb-bind`. The Echo has a clock display
 beside the ring a Cannoli has, and nothing in the recovery drives the
-display. The release pinned, `recovery-2026-12-14`, has no file that takes
-the ring, so the ring turns as a Cannoli's did until 2026-12-20, and the
-wait for TWRP says both. The tree's build of 2026-12-20 carries the ring's
-script, as Cannoli's does, and the same script filled a Cannoli's ring on
-2026-12-21; it is not published, and on a Cheesecake it has run on none. The
+display. The release `recovery-2026-12-20`, the tree's build of that day,
+is pinned in `RECOVERY`, with the daemon, the policy tool and the UBI
+helper of the release before, byte for byte. Its recovery carries the ring's
+script, as Cannoli's does, and has run on no Cheesecake, though the same
+script filled a Cannoli's ring on 2026-12-21; the wait for TWRP says the
+ring fills and that nothing drives the display. The
 image firebreak's
 packer makes from the tree's ramdisk is the one the tree's own packer makes,
 13127680 bytes from either ramdisk, under the 13676544 that Cannoli's units
@@ -5238,10 +5240,10 @@ adbd is ready; firebreak adds no script for the ring. That file,
 `/init.recovery.${ro.hardware}.rc` after reading the kernel's command
 line, and the stock U-Boot's names `mt8512` there. Until 2026-12-17 the
 file held stock's writes to `mt_usb`'s `cmode`, and the packer emptied it,
-as it empties Brownie's and Cheesecake's, which `Nand.ramdisk_rc` names. For
-Laser that is None: the packer leaves the file alone, as for a Cannoli since
-its tree's build of 2026-12-20, and requires the file of every ramdisk all
-the same, as the init file of the SoC the fstab names.
+as it empties Brownie's, which `Nand.ramdisk_rc` names. For
+Laser that is None: the packer leaves the file alone, as for a Cannoli and a
+Cheesecake since their trees' builds of 2026-12-20, and requires the file of
+every ramdisk all the same, as the init file of the SoC the fstab names.
 The release `recovery-2026-12-18`,
 the tree's build of that day, is published and pinned
 in `RECOVERY`, with the daemon and the tool of 2026-12-16 in `ADBD` and
