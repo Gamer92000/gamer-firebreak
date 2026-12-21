@@ -603,6 +603,17 @@ def test_a_power_cycle_under_a_spinning_step_asks_on_a_line_of_its_own(
     assert laser.PROGRESS.ticker is None
 
 
+def test_a_ramdisk_of_another_soc_is_not_packed() -> None:
+    # Laser's init file is its tree's own, left as built, and still what tells a ramdisk
+    # of this SoC from another's
+    another = gzip.compress(
+        gzip.decompress(ramdisk()).replace(b"mt8512", b"mt8519"),
+        mtime=0,
+    )
+    with pytest.raises(FatalError, match="not one this route packs"):
+        cannoli_build.recovery(boot_image(), another, GRAPHICS, declaration.NAND)
+
+
 def test_a_slot_a_whose_boot_image_no_listed_build_names_stops_the_run(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

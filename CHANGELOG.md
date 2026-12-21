@@ -654,6 +654,12 @@ This project adheres to [Semantic Versioning](https://semver.org).
   read back whole, where `dd` refused `conv=notrunc` with
   `dd: conv option disabled`, so none is given; no piece has been written on
   an Echo yet.
+- The packer required a device init file of a ramdisk only where it emptied
+  it. Where it leaves that file as the tree built it, as for a Laser since
+  that recovery took its light ring over, it required none, so a ramdisk
+  built for another SoC would have been packed. It now requires of every
+  ramdisk the init file of the SoC the fstab names, and still empties it
+  only where a tree keeps stock's writes in it.
 
 ## 1.11.1 - 2026-12-13
 

@@ -206,8 +206,15 @@ def recovery(  # ruff: ignore[complex-structure,too-many-branches,too-many-local
         ) from error
     entries = read_cpio(unpacked)
     headers = {name: header for name, header, _ in entries}
+    # Every ramdisk this route packs holds the init file of the SoC its fstab names.
+    # The packer empties it where the tree keeps stock's writes in it, which
+    # `ramdisk_rc` names, and leaves it as built where the tree's own starts the light
+    # ring's script, as Laser's does.
+    init_rc = ramdisk_rc or (
+        "init.recovery." + nand.fstab.removeprefix("fstab.") + ".rc" if nand else None
+    )
     require(
-        REQUIRED.issubset(headers) and (ramdisk_rc is None or ramdisk_rc in headers),
+        REQUIRED.issubset(headers) and init_rc in headers,
         "The recovery ramdisk is not one this route packs",
     )
     changed = []

@@ -5205,7 +5205,9 @@ adbd is ready; firebreak adds no script for the ring. That file,
 line, and the stock U-Boot's names `mt8512` there. Until 2026-12-17 the
 file held stock's writes to `mt_usb`'s `cmode`, and the packer emptied it,
 as it empties Brownie's, which `Nand.ramdisk_rc` names. For Laser that is
-None: the packer leaves the file alone. The release `recovery-2026-12-18`,
+None: the packer leaves the file alone, and requires it of every ramdisk all
+the same, as the init file of the SoC the fstab names. The release
+`recovery-2026-12-18`,
 the tree's build of that day, is published and pinned
 in `RECOVERY`, with the daemon and the tool of 2026-12-16 in `ADBD` and
 `TOOLS`: [the Laser guide](laser.md) says how a run takes each from the
