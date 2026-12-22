@@ -126,6 +126,10 @@ CHECKING = (
     " firebreak's loader into its RAM, and the loader to say what it is and how large"
     " slot B's partitions are"
 )
+RESIDENT = (
+    "The access loader is already in the Echo's RAM; firebreak asks it in place,"
+    " without uploading it again"
+)
 # What the wait for TWRP says on a Cheesecake, which has a clock display beside its
 # ring: nothing in the recovery drives the display, and the one Cheesecake that has run
 # this recovery showed nothing on it.
@@ -663,6 +667,16 @@ class Transport:
                 note, stale = missed
                 PROGRESS.note(message=note)
         PROGRESS.end()
+        self.identify(product)
+        passed(message="RAM fastboot identity verified")
+
+    def identify(self, product: str) -> None:
+        """Check the loader in RAM is the one expected and address it by its serial.
+
+        Args:
+            product: The USB product name the loader in RAM must answer.
+
+        """
         require(
             self.variable("product") == product,
             "Unexpected RAM loader; stop before writing flash",
@@ -679,7 +693,6 @@ class Transport:
             )
         self.recovery.serial = serial
         self.target = ["-s", serial]
-        passed(message="RAM fastboot identity verified")
 
     def restart(self) -> bool:
         """Start the Echo again from the loader in its RAM, as `--check` ends.
@@ -1197,7 +1210,14 @@ def rehearse() -> None:
     say(text=CHECKING)
     save(loaders_of(extracted(), 0))
     transport = Transport(Recovery(usb_serial(), product=nand().product))
-    transport.ram(Made(nand().made).image("access"), access.product)
+    if in_fastboot():
+        # The access loader an earlier run or another tool started is still in the
+        # Echo's RAM (the Windows capture attaches it there): ask it in place rather
+        # than catch the preloader window to upload it again.
+        say(text=RESIDENT)
+        transport.identify(access.product)
+    else:
+        transport.ram(Made(nand().made).image("access"), access.product)
     sized(transport)
     passed(message=CHECKED.format(title=nand().product.title()))
     if transport.restart():

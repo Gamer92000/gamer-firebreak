@@ -205,12 +205,17 @@ class Echo:
 class Loader:
     """The Echo's bootloader, holding whatever image firebreak started in its RAM."""
 
-    @staticmethod
-    def variable(name: str) -> str:
+    def variable(self, name: str) -> str:
+        if name == "product":
+            return "cannoli"
+        if name == "serialno":
+            return SERIAL
         return hex(cannoli.LIMITS[name.partition(":")[2]])
 
     def __init__(self) -> None:
         self.actions: list[object] = []
+        self.recovery = types.SimpleNamespace(serial=None)
+        self.target: list[str] = []
 
     def fastboot(self, *arguments: str, **_kwargs: int) -> str:
         self.actions.append(("fastboot", *arguments))
@@ -218,6 +223,9 @@ class Loader:
 
     def ram(self, image: pathlib.Path, product: str) -> None:
         self.actions.append(("ram", image.stem, product))
+
+    def identify(self, product: str) -> None:
+        REAL_TRANSPORT.identify(self, product)
 
     def restart(self) -> bool:
         self.actions.append("restart")
@@ -2101,6 +2109,41 @@ def test_rehearse_asks_the_access_loader_what_an_unlock_asks_and_starts_the_echo
         "The loader has left USB, and the Echo should start as before. Disconnect and"
         " reconnect its power if it does not" in said
     )
+
+
+@pytest.mark.usefixtures("rig")
+def test_rehearse_asks_a_loader_left_in_ram_in_place_without_uploading_it_again(
+    *,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    rig: tuple[Echo, Loader],
+) -> None:
+    monkeypatch.setattr(cannoli, "extracted", lambda **_: "parts")
+    monkeypatch.setattr(cannoli, "save", lambda _images: None)
+    monkeypatch.setattr(cannoli, "in_fastboot", lambda: True)
+    _, loader = rig
+    cannoli.rehearse()
+    assert loader.actions == ["restart"]
+    assert loader.target == ["-s", SERIAL]
+    said = " ".join(capsys.readouterr().out.split())
+    assert "already in the Echo's RAM" in said
+    assert "Nothing was written" in said
+
+
+@pytest.mark.usefixtures("rig")
+def test_rehearse_stops_before_restarting_a_resident_loader_that_is_not_the_access_one(
+    *, monkeypatch: pytest.MonkeyPatch, rig: tuple[Echo, Loader]
+) -> None:
+    monkeypatch.setattr(cannoli, "extracted", lambda **_: "parts")
+    monkeypatch.setattr(cannoli, "save", lambda _images: None)
+    monkeypatch.setattr(cannoli, "in_fastboot", lambda: True)
+    monkeypatch.setattr(
+        Loader, "variable", lambda _self, name: "other" if name == "product" else SERIAL
+    )
+    _, loader = rig
+    with pytest.raises(FatalError, match="Unexpected RAM loader"):
+        cannoli.rehearse()
+    assert loader.actions == []
 
 
 @pytest.mark.usefixtures("rig")
