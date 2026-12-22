@@ -1309,6 +1309,14 @@ def test_both_nand_routes_are_made_from_the_build_their_unlock_installs() -> Non
         assert unlocked.installs.build == DEFAULT_BUILDS[device]
 
 
+def test_each_loader_route_gets_its_own_nand_table() -> None:
+    # cannoli.nand() is the shared table getter for every loader route. Each device
+    # must get its own Nand -- its assets, its key, its builds -- never another's:
+    # ganache once fell through to cannoli's table here.
+    for device in LOADER_UNLOCKS:
+        assert cannoli.nand(device=device).product == device.name
+
+
 @pytest.mark.usefixtures("rig")
 def test_building_the_rooted_system_image_is_a_step_of_its_own(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch

@@ -1611,7 +1611,7 @@ def test_the_loaders_are_cannoli_s_five_and_the_recovery_one_names_the_image(
             ["unlock", "--overlay", "anywhere.zip"],
             (
                 "--overlay goes with --device brownie or cannoli or cheesecake"
-                " or laser, and unlock"
+                " or ganache or laser, and unlock"
             ),
         ),
     ],

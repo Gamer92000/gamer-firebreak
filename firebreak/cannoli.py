@@ -20,6 +20,7 @@ from firebreak.devices import (
     LOADER_UNLOCKS,
     brownie,
     cheesecake,
+    ganache,
     laser,
 )
 from firebreak.devices.cannoli import CANNOLI, Backup, LoadRam, Repack, Upgrade
@@ -1121,6 +1122,8 @@ def nand(*, build: str | None = None, device: Device | None = None) -> Nand:
         return brownie.nand(build=build or DEFAULT_BUILDS[device])
     if device is cheesecake.CHEESECAKE:
         return cheesecake.nand(build=build or DEFAULT_BUILDS[device])
+    if device is ganache.GANACHE:
+        return ganache.nand(build=build or DEFAULT_BUILDS[device])
     if device is laser.LASER:
         return laser.NAND
     chosen = build or DEFAULT_BUILDS[CANNOLI]

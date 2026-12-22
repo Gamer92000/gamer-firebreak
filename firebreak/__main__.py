@@ -145,6 +145,13 @@ UNTESTED = {
         " connection, and its TWRP takes adb from any computer, with no key. See"
         " docs/cheesecake.md."
     ),
+    "ganache": (
+        "kept by its author, not by firebreak's maintainer, who has not tested it."
+        " The route has not run on an Echo yet; only its two loaders have, by"
+        " TECHO5. It needs a soldered USB connection, one of whose pads carries"
+        " 12 V, and no Ganache TWRP is published: the route uses Brownie's,"
+        " unconfirmed. See docs/ganache.md."
+    ),
     "laser": (
         "kept by its author, not by firebreak's maintainer, who has not tested it."
         " Its loader route, with TWRP, has run on three Lasers, on 8349, the second"
@@ -168,8 +175,8 @@ def add_loader_options(parser: argparse.ArgumentParser) -> None:
         " write nothing: the bootloader's USB loader is started in RAM and asked what"
         " it is and how large slot B's partitions are, and sent `reboot`, after which"
         " the Echo should start again"
-        " (cannoli, brownie, cheesecake, laser; a Laser's also practises its rescue"
-        " move)",
+        " (cannoli, brownie, cheesecake, ganache, laser; a Laser's also practises its"
+        " rescue move)",
     )
     parser.add_argument(
         "--select-a",
@@ -360,7 +367,7 @@ other commands:
                 default=[],
                 help="a layer to bake into the rooted system image, as a port ships"
                 " beside its update bundle (with --device cannoli, brownie,"
-                " cheesecake or laser); the Echo"
+                " cheesecake, ganache or laser); the Echo"
                 " is put on the Fire OS build the layer names first; may be given more"
                 " than once",
                 metavar="LAYER",

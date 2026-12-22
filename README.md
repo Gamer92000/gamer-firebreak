@@ -279,6 +279,23 @@ commands for the Echo Dot (3rd Generation):
         Fire OS 6 if need be, which keeps the Echo's setup; with
         --factory-reset, Fire OS 6 8888, with the Echo erased.
 
+commands for the Echo Dot (4th Generation) with clock:
+  stock [BUILD]
+      Amazon's Fire OS BUILD, 8349 when left out, put back on both slots,
+      TWRP gone, keeping userdata, as Brownie's route does; needs the
+      soldered USB connection.
+  unlock [TARGET], where TARGET is one of:
+    fireos6, the default
+        root adb on the Fire OS 6 an Echo holds, in place where firebreak
+        lists it, keeping its setup; firebreak makes the rooted system image
+        itself, with TWRP in slot B, as it does for Brownie.
+  community supported
+      kept by its author, not by firebreak's maintainer, who has not
+      tested it. The route has not run on an Echo yet; only its two
+      loaders have, by TECHO5. It needs a soldered USB connection, one of
+      whose pads carries 12 V, and no Ganache TWRP is published: the route
+      uses Brownie's, unconfirmed. See docs/ganache.md.
+
 commands for the Amazon Echo (4th Generation):
   stock [BUILD]
       Amazon's Fire OS BUILD, 8349 when left out, put back on both slots,
