@@ -6,20 +6,21 @@ uboot.img is TECHO5's pinned image, byte for byte the one the hardware-verified
 `access` and `techo5b` loaders were made for. What ganache adds over Brownie is the
 four-digit clock driven by a TI LP5036 (`displayd`), a separate chip from the ring.
 
-The route below is DERIVED, NOT TESTED ON A UNIT. The `access` and `techo5b` patches
-are TECHO5's, which three units ran on 2026-12-21; the `select-a`, `recovery-b` and
-`root-a` tables were derived from the payload diff between Brownie's and ganache's
-U-Boot (the offsets, the re-encoded injected code and the device-name strings), and
-their patched-payload hashes reproduce TECHO5's expected `access`/`techo5b` hashes
-exactly. But no ganache has run this route. Read docs/ganache.md before flashing.
+The route below ran end to end on one ganache on 2026-12-22 (Fire OS 6.5.7.5/8349,
+slot A): `access`, `select-a`, `recovery-b`, Brownie's TWRP in slot B, the rooted
+system image and `root-a` all worked, and the Echo restarted into rooted Fire OS with
+the layer. `stock` has not run on a ganache, and neither have the other five builds.
+The clock display is lost for now: it no longer shows the time after the install, and
+why is not yet known. Read docs/ganache.md before flashing.
 
 Two things are still open and are marked where they stand:
 
-* No TWRP for ganache has been published. The recovery source below is Brownie's, on
-  the assumption (unconfirmed) that its ramdisk and recovery image are compatible with
-  ganache's boot.img; that has to be checked on a unit, or a ganache TWRP built.
+* No TWRP for ganache has been published. The recovery source below is Brownie's; it
+  booted on the 8349 unit that ran the route with `recovery_product="brownie"`, but it
+  has not run on another build or board revision, and a ganache TWRP would be better.
 * The volume-up GPIO the button hook reads is assumed to be Brownie's pin 40 (KPROW0).
-  It was never probed on a ganache.
+  The route that ran restarted through the loader, so the hook has not been tried on a
+  ganache.
 """
 
 from __future__ import annotations
@@ -79,14 +80,13 @@ BOOT = {
 # Stock U-Boot resizes both boot volumes to 50 erase blocks at every boot, and attaches
 # UBI with 4 KiB pages, so a block holds 253952 bytes: read from Brownie's 8349 U-Boot's
 # code (the same U-Boot), and what the Echo's access loader reported for boot_a and
-# boot_b. NOT RE-CONFIRMED on a ganache.
+# boot_b. Confirmed on the unit that ran the route (2026-12-22): boot_a and boot_b were
+# written and read back within it.
 BOOT_VOLUME = 50 * 0x3E000
 BUILD = "8349"
-# No ganache build is marked verified: the route below has not completed a restore and
-# an unlock on a unit. TECHO5's access and techo5b loaders did run on one on 2026-12-21,
-# and the access table here hashes to the very image they ran, but that is the loader
-# stage only; the recovery, the rooted system and the stock write-back have not run. So
-# every build reads "not yet verified on hardware" and the first run asks to confirm.
+# No ganache build is marked verified: `stock` has not put a build back on a ganache
+# yet, and the unlock has run on 8349 only (2026-12-22). So every build reads "not yet
+# verified on hardware" and the first run asks to confirm.
 BUILDS = {
     "6562": cdn_ota(
         path="2026/5/22/7c0dc126-dfd6-467d-adfe-59ccc44db28f/"
@@ -182,8 +182,9 @@ GANACHE = Device(
     product="ganache",
     short_gesture=SOLDERED_USB,
     title="Echo Dot (4th Generation) with clock",
-    # No TWRP for ganache has been published. The recovery source below is Brownie's,
-    # on the unconfirmed assumption that it is compatible with ganache's boot.img.
+    # No TWRP for ganache has been published. The recovery source below is Brownie's;
+    # it booted on the 8349 unit that ran the route, but has not run on another build
+    # or board revision.
     twrp_models=frozenset(),
     unlock_keeps_misc=True,
 )
@@ -191,8 +192,8 @@ GANACHE = Device(
 # `assets/ganache`. The recovery loader is started in the RAM, as the slot loaders are:
 # nothing of this route goes into `uboot_b`. `root-a` carries a button hook,
 # `uboot_button.S` beside its table: a held volume up button makes stock U-Boot answer
-# its own boot mode 8, in which it boots slot B's recovery. ALL DERIVED, NOT TESTED ON
-# A UNIT; the access and techo5b hashes reproduce TECHO5's expected ones.
+# its own boot mode 8, in which it boots slot B's recovery. All ran on one unit on
+# 2026-12-22 (Fire OS 6.5.7.5/8349); the button hook itself has not been tried.
 TABLES = {
     "access": "access",
     "recovery-b": "recovery-b",
@@ -236,12 +237,17 @@ NAND = Nand(
     parts=CACHE / f"ganache-parts-{BUILD}",
     prerequisites={},
     product="ganache",
+    # Brownie's TWRP, the stand-in recovery, reports Brownie's product in
+    # `ro.product.device`; confirmed on the unit that ran the route, which needed
+    # this to pass.
+    recovery_product="brownie",
     ramdisk_rc="init.recovery.mt8512.rc",
     recipes=TABLES,
-    # ASSUMPTION, NOT CONFIRMED on a unit: the recovery configuration this Echo's boot.img
-    # FIT carries depends on its board revision (pvt/dvt/evt/hvt/mp all appear in the
-    # ganache FIT). Brownie is a PVT board and boots its -pvt-recovery; ganache's default
-    # configuration is `ganache-mt8512-nand`. Read the unit's FIT and set this to the
+    # The recovery configuration this Echo's boot.img FIT carries depends on its board
+    # revision (pvt/dvt/evt/hvt/mp all appear in the ganache FIT). Brownie is a PVT board
+    # and boots its -pvt-recovery; ganache's default configuration is
+    # `ganache-mt8512-nand`. `ganache-mt8512-nand-pvt-recovery` booted on the PVT unit
+    # that ran the route (2026-12-22); read another unit's FIT and set this to the
     # configuration its stock tree boots before flashing.
     recovery_config=b"ganache-mt8512-nand-pvt-recovery\0",
     rollback=ROLLBACK,
@@ -260,8 +266,8 @@ NAND = Nand(
 # All four come from Brownie's own release, none from a ganache one (there is none):
 # the daemon, the policy tool and the UBI helper hold Cannoli's programs byte for byte,
 # packed again by Brownie's tree under names of their own. USED AS A STAND-IN for the
-# ganache recovery until a ganache TWRP is published; its compatibility with ganache's
-# boot.img is the open question this route has to answer on a unit.
+# ganache recovery until a ganache TWRP is published; it booted on the 8349 unit that
+# ran the route on 2026-12-22, but has not run on another build or board revision.
 TREE = "https://github.com/Gamer92000/twrp_device_amazon_brownie/releases/download/"
 ADBD = Download(
     directory="brownie-adbd-8c38b2eb",

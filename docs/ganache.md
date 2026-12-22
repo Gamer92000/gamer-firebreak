@@ -15,20 +15,23 @@ The route is the one written for Brownie, so **[the Brownie
 guide](brownie.md) is the detailed reference** for the soldered USB
 connection, the host preparation, what firebreak downloads, the connection
 check and the step-by-step unlock. This page says what is different about
-Ganache and, above all, what has not been checked.
+Ganache and what has and has not been checked.
 
 > [!WARNING]
-> **This route has not been run on a unit.** It is derived, not
-> hardware-verified end to end. Its two loaders are TECHO5's, which ran on
-> Ganache units; the rest of the route was derived from the payload diff
-> between Brownie's and Ganache's U-Boot and has never run. No Ganache TWRP
-> is published, so the route uses Brownie's recovery as a stand-in on the
-> **unconfirmed** assumption that it is compatible with Ganache's `boot.img`.
-> Read [What has not been checked](#what-has-not-been-checked) before you
-> flash anything. Community supported: kept by its author, Gamer92000, not by
-> firebreak's maintainer, who has not tested it. It needs a soldered USB
-> connection, and one of the pads carries 12 V — read
-> [Connect USB](brownie.md#connect-usb) in the Brownie guide first.
+> **This route has run on one Ganache (2026-12-22, Fire OS 6.5.7.5/8349,
+> slot A)**, end to end: `unlock --device ganache --overlay
+> hassmic-ganache-overlay.zip` rooted it, keeping userdata. No Ganache TWRP
+> is published, so the route uses Brownie's recovery as a stand-in; it booted
+> on that unit with `recovery_product="brownie"` (Brownie's TWRP reports
+> `ro.product.device=brownie`) and the `ganache-mt8512-nand-pvt-recovery`
+> configuration. **The clock display is lost for now**: it no longer shows
+> the time after the install, and why is not yet known. `stock` has not run
+> on a Ganache, and neither have the other five builds. Read [What has not
+> been checked](#what-has-not-been-checked) before you flash anything.
+> Community supported: kept by its author, Gamer92000, not by firebreak's
+> maintainer, who has not tested it. It needs a soldered USB connection, and
+> one of the pads carries 12 V — read [Connect USB](brownie.md#connect-usb)
+> in the Brownie guide first.
 
 ## What was read from the OTAs
 
@@ -63,6 +66,21 @@ Ganache OTA names itself `ganache_mt8512_nand`, as Brownie's do.
 
 ## What has been verified
 
+- **The route ran on one Ganache on 2026-12-22.** On a unit on Fire OS
+  6.5.7.5 (8349, slot A), `unlock --device ganache --overlay
+  hassmic-ganache-overlay.zip` went through all twelve steps: `access`,
+  `select-a` and `recovery-b` started in RAM, Brownie's TWRP booted in slot B
+  and backed up slot A, slot B and misc, the rooted system image was built
+  with the layer, `system_a`, `boot_a` and `uboot_a` were written and read
+  back, and the Echo restarted into rooted Fire OS 6.5.7.5 with root adb.
+  The layer was mounted on `/system` and hassmic ran from `/system/hassmic` in
+  `u:r:hassmic:s0`; Home Assistant connected and the wake word "Alexa" and a
+  voice turn worked. After a full reboot the layer was still mounted, hassmic
+  was running and Home Assistant reconnected. **The clock display is lost for
+  now** (see [The clock](#the-clock)).
+- **The other three loaders ran on that unit.** `select-a`, `recovery-b` and
+  `root-a` started and completed their stages, and the fastboot product names
+  `ganache-bcb-1` and `ganache-rec-11` were accepted.
 - **The U-Boot is TECHO5's pinned image.** Ganache's `uboot.img` is byte for
   byte the image the hardware-verified `access` and `techo5b` loaders were
   made for; its hash above is the one TECHO5's installer checks.
@@ -80,33 +98,30 @@ Ganache OTA names itself `ganache_mt8512_nand`, as Brownie's do.
 
 ## What has not been checked
 
-These are the open questions a unit has to answer. None has been probed on a
-Ganache.
+These are the open questions left after the one run on 2026-12-22.
 
-- **The recovery.** No Ganache TWRP is published. The route downloads
-  **Brownie's** recovery tree (daemon, policy tool, UBI helper and the
-  recovery itself) and writes it to slot B, on the assumption — never
-  confirmed — that Brownie's ramdisk and recovery image boot on Ganache's
-  `boot.img`. If they do not, slot B will not start TWRP and the route stops
-  there. A Ganache TWRP would have to be built instead.
-- **The other three loaders.** `select-a`, `recovery-b` and `root-a` were
-  derived from the Brownie-to-Ganache payload diff (offsets, re-encoded
-  injected code, device-name strings). Their patched-payload hashes are
-  recorded, but they have never run on a unit.
-- **The device-name strings.** The fastboot product names `ganache-bcb-1` and
-  `ganache-rec-11` were derived from Brownie's (same seven characters,
-  `ganache-` in place of `brownie-`). The recovery loader's product answer has
-  to confirm them on a unit.
-- **The recovery configuration.** A Ganache `boot.img` FIT carries a different
-  configuration per board revision (pvt, dvt, evt, hvt, mp). The route is set
-  provisionally to `ganache-mt8512-nand-pvt-recovery`; read the unit's FIT and
-  set it to the configuration the unit's stock tree boots before flashing.
+- **The recovery on other units and builds.** Brownie's TWRP booted on the
+  8349 PVT unit that ran the route and backed up slot A, slot B and misc; the
+  route needed `recovery_product="brownie"` because Brownie's TWRP reports
+  `ro.product.device=brownie`. It has not run on the other five builds or on
+  another board revision, and no Ganache TWRP is published. If Brownie's TWRP
+  does not boot on another unit, slot B will not start TWRP and the route
+  stops there.
+- **The recovery configuration on other board revisions.** The route is set to
+  `ganache-mt8512-nand-pvt-recovery` and booted on the PVT unit that ran it.
+  A Ganache `boot.img` FIT carries a different configuration per board
+  revision (pvt, dvt, evt, hvt, mp); read another unit's FIT and set it to the
+  configuration the unit's stock tree boots before flashing.
 - **The volume-up GPIO.** The button hook in `root-a` reads the volume-up key
-  on the GPIO Brownie uses, pin 40 (`KPROW0`). It was never probed on a
-  Ganache; if Ganache wires it elsewhere, the hook will not see the button.
+  on the GPIO Brownie uses, pin 40 (`KPROW0`). The route that ran restarted
+  through the loader, so the hook has not been tried on a Ganache; if Ganache
+  wires the key elsewhere, the hook will not see the button.
+- **`stock` and the other builds.** `stock` has not put a build back on a
+  Ganache, and only 8349 has run `unlock`; the other five builds have not.
 - **The eFuse and the volume limits.** Ganache's eFuse values were not read,
   so the anti-rollback check and the slot-B size limits the route trusts are
-  Brownie's, not re-confirmed on a Ganache.
+  Brownie's; the route wrote `boot_b`, `system_a`, `boot_a` and `uboot_a`
+  within them on the unit that ran.
 
 ## The route
 
@@ -129,7 +144,7 @@ userdata, as Brownie's does.
 **The button hook needs the soldered connection and a power cycle**, and
 afterwards Volume Up is held from before the power goes on until TWRP answers
 to enter the recovery. [The Brownie guide](brownie.md#the-button-hook) has the
-details; treat them as unconfirmed for Ganache until a unit confirms the GPIO.
+details; treat them as unconfirmed for Ganache until a unit tries the hook.
 
 ## The clock
 
@@ -146,6 +161,11 @@ knowing only because it is what makes Ganache a device of its own, and because
 anything that later drives the LEDs on this Echo has to leave the clock chip
 `0x30` to `displayd` alone.
 
+**On the unit that ran the route (2026-12-22), the clock display is lost for
+now**: it no longer shows the time after the install. Why is not yet known —
+whether `displayd` stopped, or stopping `sntpd`/`time_update` (which hassmic's
+lockdown does) left it without a time.
+
 ## Before you flash
 
 - [ ] Read [the Brownie guide](brownie.md), especially
@@ -153,16 +173,19 @@ anything that later drives the LEDs on this Echo has to leave the clock chip
       and will destroy the Echo if it is mistaken for data.
 - [ ] Confirm the unit's board revision and read its `boot.img` FIT, so the
       `recovery_config` is set to the configuration that unit's stock tree
-      boots.
+      boots (the PVT configuration booted on the unit that ran the route).
 - [ ] Back the Echo up. The route writes slot A's system, boot and bootloader;
       `unlock` keeps userdata, but a wrong recovery configuration or an
       incompatible Brownie TWRP can leave the Echo without a working recovery.
-- [ ] Accept that the recovery stage is unconfirmed: if Brownie's TWRP does not
-      boot on this unit, the route stops at slot B and nothing after it runs.
+- [ ] Accept that the recovery stage is confirmed only on one PVT unit on
+      8349: Brownie's TWRP is a stand-in, and if it does not boot on another
+      unit, the route stops at slot B and nothing after it runs.
 - [ ] Have the serial to hand (`--serial`), as the loader stage watches for the
       preloader window.
 
 [What has run on an Echo](brownie.md#what-has-run-on-an-echo) in the Brownie
 guide is the reference for what the same shape of route does when it works.
-For Ganache, nothing past the two loaders has run yet; this page will be
-updated as a unit confirms each stage.
+For Ganache, the whole route has run on one unit on 2026-12-22 (Fire OS
+6.5.7.5/8349, slot A); `stock` and the other five builds have not, and the
+clock display is lost for now. This page will be updated as more units confirm
+each stage.

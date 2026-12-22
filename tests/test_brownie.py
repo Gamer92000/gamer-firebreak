@@ -265,6 +265,7 @@ def rig(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Echo, 
     monkeypatch.setattr(cannoli, "Transport", lambda _recovery: loader)
     monkeypatch.setattr(cannoli, "usb_serial", lambda: SERIAL)
     monkeypatch.setattr(cannoli, "in_fastboot", lambda: False)
+    monkeypatch.setattr(cannoli, "loader_listed", lambda _serial: False)
     monkeypatch.setattr(cannoli, "STALE", {})
     made = tmp_path / "made"
     made.mkdir()

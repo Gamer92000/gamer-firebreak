@@ -804,9 +804,8 @@ def test_the_builds_list_gives_each_device_a_block_newest_first() -> None:
     donut = blocks[5].split("\n")[1:]
     assert donut[0] == "  8888          Fire OS 6575.1"
     assert donut[-1] == "  1895          Fire OS 6.5.2.9"
-    # Ganache's route is derived, not run on a unit, so none of its six is verified
-    # either, 8349 included: the access loader hashes to the image TECHO5 ran, but the
-    # recovery, the rooted system and the stock write-back have not
+    # Ganache's unlock ran on one unit on 8349 on 2026-12-22, but `stock` has not put
+    # a build back on a ganache, so none of its six is verified either, 8349 included
     assert blocks[6].split("\n")[1:] == [
         "  8888          Fire OS 6575.1, not yet verified on hardware",
         "  8349          Fire OS 6.5.7.5, not yet verified on hardware",

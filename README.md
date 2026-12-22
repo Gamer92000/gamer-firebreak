@@ -291,10 +291,11 @@ commands for the Echo Dot (4th Generation) with clock:
         itself, with TWRP in slot B, as it does for Brownie.
   community supported
       kept by its author, not by firebreak's maintainer, who has not
-      tested it. The route has not run on an Echo yet; only its two
-      loaders have, by TECHO5. It needs a soldered USB connection, one of
-      whose pads carries 12 V, and no Ganache TWRP is published: the route
-      uses Brownie's, unconfirmed. See docs/ganache.md.
+      tested it. It has run on one Ganache, on 8349, on 2026-12-22; the
+      clock display is lost for now. It needs a soldered USB connection,
+      one of whose pads carries 12 V, and no Ganache TWRP is published:
+      the route uses Brownie's as a stand-in, which booted on that unit.
+      See docs/ganache.md.
 
 commands for the Amazon Echo (4th Generation):
   stock [BUILD]
