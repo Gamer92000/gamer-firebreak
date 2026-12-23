@@ -112,6 +112,11 @@ from AOSP, TWRP and Magisk.
   https://github.com/Gamer92000/twrp_device_amazon_brownie
   https://github.com/Gamer92000/twrp_device_amazon_cheesecake
   https://github.com/Gamer92000/twrp_device_amazon_laser
+TECHO5 Dot unlocks the Echo Dot (4th Generation) with clock, ganache, over its
+test pads, with loaders verified on three units; it pins ganache's U-Boot
+image, and firebreak's ganache access and slot loaders are derived from
+TECHO5's hardware-verified patches against that image.
+  https://github.com/HuskerMinion/techo5-dot
 topjohnwu wrote Magisk, which roots Fire OS 5.
   https://github.com/topjohnwu/Magisk
 Andy Goetz described how to short the eMMC bus at the passives beside R60.

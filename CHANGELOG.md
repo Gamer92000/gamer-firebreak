@@ -6,6 +6,31 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ### Added
 
+- `unlock --device ganache` and its `stock` declare Brownie's route for the
+  Echo Dot (4th Generation) with clock (model AEOGN, `ganache`), over its own
+  images: the six builds ftvdb lists (6562, 8149, 8338, 8344, 8349, 8888),
+  8349 the default, each rooted where it stands since all six ship one
+  bootloader, U-Boot and TEE. ganache's `uboot.img` is TECHO5's pinned image,
+  so the `access` and the slot loaders are derived from TECHO5's
+  hardware-verified `access` and `techo5b` patches against that same U-Boot,
+  under ganache's own key, and the derivation reproduces TECHO5's expected
+  patched-payload hashes exactly. No ganache TWRP is published, so the route
+  uses Brownie's recovery as a stand-in (`recovery_product="brownie"`, since
+  that TWRP reports `ro.product.device=brownie`), and the adb daemon, the
+  policy tool and the UBI helper are Brownie's; a layer may name any of the
+  six builds. The unlock ran from end to end on one ganache on 2026-12-22, on
+  8349, with the layer, and no build is marked verified since `stock` has run
+  on none. The clock display is lost for now: it no longer shows the time
+  after the install, and why is not yet known. See the
+  [ganache guide](docs/ganache.md). Built on the work of
+  [TECHO5 Dot](https://github.com/HuskerMinion/techo5-dot), whose loaders are
+  verified on three units.
+- `--check` and the loader stages recognise an access loader already in the
+  Echo's RAM, left by an earlier run or by the Windows preloader capture, and
+  address it where it sits instead of catching the preloader window to upload
+  it again. With `FIREBREAK_RAM_EXTERNAL=1`, where the preloader window is
+  caught on another system (Windows), firebreak waits for that capture to
+  upload the loader and attach it rather than listening for the window itself.
 - `unlock --check` on a Cannoli, Brownie or Cheesecake checks all that an
   unlock does before its first write, and writes nothing: the access loader
   is started in the bootloader's RAM, asked what it is and how large slot B's

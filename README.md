@@ -497,6 +497,11 @@ firebreak automates work that other people did first.
   [Brownie's](https://github.com/Gamer92000/twrp_device_amazon_brownie),
   [Cheesecake's](https://github.com/Gamer92000/twrp_device_amazon_cheesecake)
   and [Laser's](https://github.com/Gamer92000/twrp_device_amazon_laser).
+- [TECHO5 Dot](https://github.com/HuskerMinion/techo5-dot) unlocks the Echo Dot
+  (4th Generation) with clock, `ganache`, over its test pads, with loaders
+  verified on three units; it pins ganache's U-Boot image, and firebreak's
+  ganache `access` and slot loaders are derived from TECHO5's
+  hardware-verified patches against that image.
 - [topjohnwu](https://github.com/topjohnwu/Magisk) wrote Magisk, which roots
   Fire OS 5.
 - [Andy Goetz](https://andygoetz.org/blog/2022/05/echo-dot-v2-dumping-emmc/)
