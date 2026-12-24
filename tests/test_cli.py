@@ -171,7 +171,7 @@ def test_survey_takes_options_before_it(*, tmp_path: pathlib.Path) -> None:
             ["unlock", "--device", "donut", "--check"],
             (
                 "--check goes with --device brownie or cannoli or cheesecake or"
-                " ganache or laser, and unlock"
+                " churro or ganache or laser, and unlock"
             ),
         ),
         (["unlock", "--check"], "--check goes with --device brownie or cannoli"),
@@ -201,7 +201,7 @@ def test_survey_takes_options_before_it(*, tmp_path: pathlib.Path) -> None:
             ["unlock", "--overlay", "anywhere.zip"],
             (
                 "--overlay goes with --device brownie or cannoli or cheesecake"
-                " or ganache or laser, and unlock"
+                " or churro or ganache or laser, and unlock"
             ),
         ),
         # stock takes no layer: its parser knows no --overlay at all

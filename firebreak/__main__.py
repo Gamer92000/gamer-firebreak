@@ -115,7 +115,9 @@ from AOSP, TWRP and Magisk.
 TECHO5 Dot unlocks the Echo Dot (4th Generation) with clock, ganache, over its
 test pads, with loaders verified on three units; it pins ganache's U-Boot
 image, and firebreak's ganache access and slot loaders are derived from
-TECHO5's hardware-verified patches against that image.
+TECHO5's hardware-verified patches against that image. Its install-churro
+guide describes the Echo Pop's bootloader download window, and firebreak's
+churro access recipe follows it.
   https://github.com/HuskerMinion/techo5-dot
 topjohnwu wrote Magisk, which roots Fire OS 5.
   https://github.com/topjohnwu/Magisk
@@ -150,6 +152,13 @@ UNTESTED = {
         " connection, and its TWRP takes adb from any computer, with no key. See"
         " docs/cheesecake.md."
     ),
+    "churro": (
+        "kept by its author, not by firebreak's maintainer, who has not tested it."
+        " Only its access loader has run on an Echo, read-only, on 2026-12-24; the"
+        " rest of the route has not run on any unit. It needs the debug pads"
+        " connected, and no Churro TWRP is published: the route uses Cannoli's as a"
+        " stand-in. See docs/churro.md."
+    ),
     "ganache": (
         "kept by its author, not by firebreak's maintainer, who has not tested it."
         " It has run on one Ganache, on 8349, on 2026-12-22; the clock display"
@@ -180,8 +189,8 @@ def add_loader_options(parser: argparse.ArgumentParser) -> None:
         " write nothing: the bootloader's USB loader is started in RAM and asked what"
         " it is and how large slot B's partitions are, and sent `reboot`, after which"
         " the Echo should start again"
-        " (cannoli, brownie, cheesecake, ganache, laser; a Laser's also practises its"
-        " rescue move)",
+        " (cannoli, brownie, cheesecake, churro, ganache, laser; a Laser's also"
+        " practises its rescue move)",
     )
     parser.add_argument(
         "--select-a",
@@ -372,7 +381,7 @@ other commands:
                 default=[],
                 help="a layer to bake into the rooted system image, as a port ships"
                 " beside its update bundle (with --device cannoli, brownie,"
-                " cheesecake, ganache or laser); the Echo"
+                " cheesecake, churro, ganache or laser); the Echo"
                 " is put on the Fire OS build the layer names first; may be given more"
                 " than once",
                 metavar="LAYER",

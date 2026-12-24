@@ -20,6 +20,7 @@ from firebreak.devices import (
     LOADER_UNLOCKS,
     brownie,
     cheesecake,
+    churro,
     ganache,
     laser,
 )
@@ -1202,6 +1203,8 @@ def nand(*, build: str | None = None, device: Device | None = None) -> Nand:
         return brownie.nand(build=build or DEFAULT_BUILDS[device])
     if device is cheesecake.CHEESECAKE:
         return cheesecake.nand(build=build or DEFAULT_BUILDS[device])
+    if device is churro.CHURRO:
+        return churro.nand(build=build or DEFAULT_BUILDS[device])
     if device is ganache.GANACHE:
         return ganache.nand(build=build or DEFAULT_BUILDS[device])
     if device is laser.LASER:
@@ -1457,6 +1460,12 @@ def save(images: dict[str, bytes]) -> None:
 def sized(transport: Transport) -> None:
     """Ask the loader how large slot B's partitions are, stopping where one differs."""
     limits, title = nand().limits, nand().product.title()
+    # The loaders made by TECHO5's recipe stamp their version with this marker, and
+    # answer no `partition-size:*`: churro's access loader ran on a unit and gave no
+    # sizes, so there is none to check against. Any other loader is asked as before.
+    with contextlib.suppress(FatalError):
+        if transport.variable("version-bootloader").startswith("U-Boot 2019.04-t"):
+            return
     for name in B_VOLUMES:
         size = transport.variable("partition-size:" + name)
         require(

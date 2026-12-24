@@ -211,7 +211,10 @@ class Loader:
             return "cannoli"
         if name == "serialno":
             return SERIAL
-        return hex(cannoli.LIMITS[name.partition(":")[2]])
+        key = name.partition(":")[2]
+        if key not in cannoli.LIMITS:
+            raise FatalError(message="Fastboot variable response was incomplete")
+        return hex(cannoli.LIMITS[key])
 
     def __init__(self) -> None:
         self.actions: list[object] = []
@@ -1423,7 +1426,9 @@ def test_each_loader_route_gets_its_own_nand_table() -> None:
         assert cannoli.nand(device=device).product == device.name
 
 
-@pytest.mark.parametrize("device", ["brownie", "cannoli", "cheesecake", "laser"])
+@pytest.mark.parametrize(
+    "device", ["brownie", "cannoli", "cheesecake", "churro", "laser"]
+)
 def test_each_loader_route_s_rule_lets_its_user_open_the_twrp_it_starts(
     device: str,
 ) -> None:

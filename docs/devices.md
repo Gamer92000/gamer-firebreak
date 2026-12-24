@@ -21,10 +21,14 @@ and `unlock` ran on one cheesecake on 8349 on 2026-12-16. ganache, the Echo
 Dot (4th Generation) with clock, declares Brownie's route over its own images,
 `unlock --device ganache`; the [ganache guide](ganache.md) covers it, and
 `unlock` ran on one ganache on 8349 on 2026-12-22, while `stock` has not run
-on either. The other thirty devices here declare nothing at all, and are here
-because their OTAs are read the same way:
+on either. churro, the Echo Pop (1st Generation), declares a route of Ganache's
+shape over its own images, `unlock --device churro`; the [churro
+guide](churro.md) covers it, and no stage of it has been written on an Echo
+yet: its access loader ran read-only on 2026-12-24. The other twenty-nine
+devices here declare nothing at all, and are here because their OTAs are read
+the same way:
 crumpet, doebrite, pascal,
-sonar, lidar, churro, checkers,
+sonar, lidar, checkers,
 croissant, cupcake, octave, pablo, sapphire, kyanite, cronos, rook, bishop,
 knight, athena, theia, cypress, hoya, rhodes, sycamore, and the seven
 [Vega](#vega) devices, galileo, hypnos, baklava, macaroon, electra, madeleine
@@ -1353,8 +1357,12 @@ read as biscuit's are.
 
 The Echo Pop (1st Generation) of 2023, model `AEOCO`. Read on 2026-11-23, and on
 2026-11-26 for 8888, from all 6 OTAs ftvdb lists: Fire OS 6 6562, 8149, 8338,
-8344, 8349 and 8888. ftvdb has no other churro OTA, and none is Fire OS 5. No
-kit here unlocks it, and no route reaches it.
+8344, 8349 and 8888. ftvdb has no other churro OTA, and none is Fire OS 5.
+`unlock --device churro` declares a route of Ganache's shape over churro's
+own images and TECHO5's access recipe, and `stock --device churro BUILD` puts
+back any of the six; the [churro guide](churro.md) covers both. No stage of
+the route has been written on an Echo yet: the access loader ran read-only on
+2026-12-24, and no other stage has run on any unit.
 
 ### Builds
 

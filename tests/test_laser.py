@@ -29,6 +29,7 @@ from firebreak import cannoli, cannoli_build, laser, probe, route
 from firebreak.devices import DEFAULT_BUILDS, LOADER_UNLOCKS, TARGETS
 from firebreak.devices import laser as declaration
 from firebreak.devices.cannoli import CANNOLI, Backup, LoadRam, Repack
+from firebreak.devices.churro import CHURRO
 from firebreak.devices.ganache import GANACHE
 from firebreak.mediatek import bl2, fit
 from firebreak.plugin import FastbootFlash, Reboot, Write, ZeroRpmb
@@ -918,6 +919,13 @@ def test_every_loader_echo_is_shipped_the_same_adb_daemon_and_policy_tool() -> N
             # names, until a ganache tree is published
             assert unlock.files["adbd"].name == "brownie-adbd-8c38b2eb.zip"
             assert unlock.files["tools"].name == "brownie-tools-0ff82b74.zip"
+            continue
+        if device is CHURRO:
+            # Churro has no TWRP tree of its own yet, so it ships Cannoli's adb daemon
+            # and policy tool -- the same 8c38b2eb and 0ff82b74 builds -- under its
+            # names, until a churro tree is published
+            assert unlock.files["adbd"].name == "adbd-8c38b2eb.zip"
+            assert unlock.files["tools"].name == "cannoli-tools-0ff82b74.zip"
             continue
         first = "" if device is CANNOLI else device.name + "-"
         assert unlock.files["adbd"].name == first + "adbd-8c38b2eb.zip"
