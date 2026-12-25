@@ -118,7 +118,10 @@ loader has run:
 - **The recovery on any unit.** Cannoli's TWRP is a stand-in and has not run
   on a Churro; the route needs `recovery_product="cannoli"` because it reports
   `ro.product.device=cannoli`. If it does not boot on a Churro, slot B will not
-  start TWRP and the route stops there.
+  start TWRP and the route stops there. Churro's U-Boot sets `bootimage_size`
+  to 0xc1c000 (12697600 bytes), less than the boot volume, so the packer leaves
+  out the TWRP ramdisk's optional tools (Python stdlib, bash, nano and its
+  terminfo) named by `ramdisk_drop` to keep the image under that read limit.
 - **The recovery configuration on other board revisions.** The route is set to
   `churro-pvt-recovery`, read from the 8349 OTA's `boot.img` FIT. Another
   unit's board revision may carry another; read its FIT and set the route to
@@ -129,8 +132,7 @@ loader has run:
   anti-rollback check trusts the FIT's declarations (version 2, in the U-Boot
   all six builds ship), and the slot-B sizes the route trusts — 13676544 for
   `boot_b`, 1032192 for `uboot_b` — are read from Churro's U-Boot volume
-  table: its access loader answers no `partition-size:*`, so there is no
-  loader report to confirm them.
+  table; the access loader also reports them through `partition-size:*`.
 
 ## The route
 

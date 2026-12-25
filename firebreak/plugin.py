@@ -194,6 +194,10 @@ class Nand:
     # holds. Empty where no builds were surveyed: every Echo then gets the unlock's
     # own build.
     boot: dict[str, tuple[int, str]] = dataclasses.field(default_factory=dict)
+    # Path prefixes the packer leaves out of the recovery ramdisk, for an Echo whose
+    # bootloader reads less of the boot volume than the volume holds, as churro's
+    # does. Empty where the whole ramdisk fits.
+    ramdisk_drop: tuple[str, ...] = ()
     # What the bootloader checks against the eFuse before it starts an image, by what
     # holds it: the volumes of each kind. Before firmware is written, the version each
     # of the Echo's images declares is read, and an image of a kind is refused whose is

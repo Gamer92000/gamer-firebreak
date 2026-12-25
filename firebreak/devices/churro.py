@@ -102,10 +102,15 @@ BOOT = {
 }
 # The boot volume of both slots, 13676544 bytes (0xD0B000), and the U-Boot
 # volume's, 1032192 (0xFC000): read from churro's U-Boot volume table, as
-# TECHO5's install-churro analysis reads them, and not from an Echo's access
-# loader — churro's loader answers no `partition-size:*`, which is why the
-# engine's size check skips the loaders that carry the TECHO5 version marker.
+# TECHO5's install-churro analysis reads them, and confirmed by the access
+# loader's `partition-size:boot_b` and `partition-size:uboot_b` answers.
 BOOT_VOLUME = 13676544
+# What churro's U-Boot reads of the boot volume into RAM: its initcall sets
+# `bootimage_size` to 0xc1c000 (12697600 bytes), 983040 less than the volume, and
+# `boot_rd_img` reads only that many bytes before `bootm` parses the FIT. A recovery
+# image larger than this is cut short, its ramdisk hash fails, and the slot is
+# abandoned after its tries.
+BOOT_READ = 0xC1C000
 BUILD = "8349"
 # No churro build is marked verified: nothing has been written on a churro yet,
 # the `access` loader having run read-only on 2026-12-24. So every build reads
@@ -232,7 +237,7 @@ TABLES = {
 NAND = Nand(
     assets=pathlib.Path(__file__).resolve().parents[1] / "assets" / "churro",
     boot=BOOT,
-    boot_limit=BOOT_VOLUME,
+    boot_limit=BOOT_READ,
     bootloader=(),
     bootloader_ask="",
     efuse_ask="",
@@ -267,6 +272,17 @@ NAND = Nand(
     # Cannoli's TWRP, the stand-in recovery, reports Cannoli's product in
     # `ro.product.device`; confirmed on no churro yet.
     recovery_product="cannoli",
+    # The optional tools the TWRP ramdisk carries bring it over BOOT_READ; none is
+    # needed to boot, reach adb or run the backup and repack. The Python stdlib has
+    # no interpreter beside it, and nano's terminfo is only nano's.
+    ramdisk_drop=(
+        "etc/python/",
+        "sbin/bash",
+        "sbin/etc/bash/",
+        "sbin/nano",
+        "sbin/etc/nano/",
+        "sbin/etc/terminfo/",
+    ),
     # Cannoli's tree starts its light ring's script from this file. churro has no
     # ring, so the packer empties it and churro's own USB init takes the ramdisk's
     # USB start, as Ganache's empties Brownie's.

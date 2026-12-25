@@ -177,7 +177,7 @@ def rebuild(image: fit.Fit, edits: list[tuple[int, int, bytes]]) -> bytes:
 def recovery(  # ruff: ignore[complex-structure,too-many-branches,too-many-locals]
     boot: bytes, ramdisk: bytes, graphics: bytes, nand: Nand | None = None
 ) -> bytes:
-    assets, boot_limit, fstab, product, ramdisk_rc, recovery_config = (
+    assets, boot_limit, fstab, product, ramdisk_rc, recovery_config, drop = (
         (
             nand.assets,
             nand.boot_limit,
@@ -185,9 +185,10 @@ def recovery(  # ruff: ignore[complex-structure,too-many-branches,too-many-local
             nand.product,
             nand.ramdisk_rc,
             nand.recovery_config,
+            nand.ramdisk_drop,
         )
         if nand
-        else (ASSETS, BOOT_LIMIT, FSTAB, PRODUCT, None, RECOVERY)
+        else (ASSETS, BOOT_LIMIT, FSTAB, PRODUCT, None, RECOVERY, ())
     )
     title = product.title()
     try:
@@ -219,6 +220,8 @@ def recovery(  # ruff: ignore[complex-structure,too-many-branches,too-many-local
     changed = []
     for name, header, original in entries:
         if name == "sbin/libclang_rt.ubsan_standalone-arm-android.so":
+            continue
+        if any(name.startswith(prefix) for prefix in drop):
             continue
         data = original
         if name == "init.recovery.usb.rc":
