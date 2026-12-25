@@ -14,11 +14,17 @@ yet. brownie, the Echo Dot (4th Generation), declares the same route,
 laser, the Echo (4th Generation), declares it too over eMMC,
 `unlock --device laser`, which the
 [laser guide](laser.md) covers; `unlock` has run on three Lasers, on 8349,
-and `stock` on two of them, by their testers' accounts. The other
-thirty-two devices here declare
-nothing at all, and are here because their OTAs are read the same way:
+and `stock` on two of them, by their testers' accounts. cheesecake, the Echo
+Dot with Clock (5th Generation), declares Cannoli's route over its own images,
+`unlock --device cheesecake`; the [cheesecake guide](cheesecake.md) covers it,
+and `unlock` ran on one cheesecake on 8349 on 2026-12-16. ganache, the Echo
+Dot (4th Generation) with clock, declares Brownie's route over its own images,
+`unlock --device ganache`; the [ganache guide](ganache.md) covers it, and
+`unlock` ran on one ganache on 8349 on 2026-12-22, while `stock` has not run
+on either. The other thirty devices here declare nothing at all, and are here
+because their OTAs are read the same way:
 crumpet, doebrite, pascal,
-sonar, lidar, ganache, cheesecake, churro, checkers,
+sonar, lidar, churro, checkers,
 croissant, cupcake, octave, pablo, sapphire, kyanite, cronos, rook, bishop,
 knight, athena, theia, cypress, hoya, rhodes, sycamore, and the seven
 [Vega](#vega) devices, galileo, hypnos, baklava, macaroon, electra, madeleine
@@ -1096,8 +1102,13 @@ read as biscuit's are.
 The Echo Dot with Clock (4th Generation) of 2020, model `AEOGN`. Read on
 2026-11-23, and on 2026-11-26 for 8888, from all 6 OTAs ftvdb lists: Fire OS 6
 6562, 8149, 8338, 8344, 8349 and 8888. ftvdb has no other ganache OTA, and none
-is Fire OS 5. No kit here unlocks it, and no route reaches it. Its OTAs name
-themselves `ganache_mt8512_nand`, as brownie's do.
+is Fire OS 5. `unlock --device ganache` declares Brownie's route over its own
+images, and `stock --device ganache BUILD` puts back any of the six; the
+[ganache guide](ganache.md) covers both. The unlock ran from end to end on one
+ganache on 2026-12-22, on 8349, with the layer; `stock` has run on none, nor
+has any other build. The clock display shows the time only with
+a layer that drives it. Its OTAs name themselves
+`ganache_mt8512_nand`, as brownie's do.
 
 ### Builds
 
@@ -1130,7 +1141,9 @@ read as biscuit's are.
 
 - Every ganache OTA is an A/B payload OTA, so every hash is the one in its
   `payload.bin` manifest, and none carries the erased-block caveat.
-- Nothing here has looked inside a ganache, and none has been seen here.
+- One ganache has been seen here: it ran `unlock --device ganache` on
+  2026-12-22 (Fire OS 6.5.7.5, 8349), and its clock display shows the
+  time again with echo-dot-assist's layer of 2026-12-25.
 
 ## cannoli
 

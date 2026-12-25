@@ -31,7 +31,13 @@ class Recovery:
     backed_up: tuple[str, ...] = BACKUP_VOLUMES
     most = MAX_VOLUME
 
-    def __init__(self, serial: str | None, *, product: str = "cannoli") -> None:
+    def __init__(
+        self,
+        serial: str | None,
+        *,
+        product: str = "cannoli",
+        recovery_product: str | None = None,
+    ) -> None:
         require(
             serial is None or bool(re.fullmatch(r"[A-Za-z0-9_-]{4,64}", serial)),
             "Use the Echo's USB serial",
@@ -39,6 +45,7 @@ class Recovery:
         self.serial = serial
         self.adb = ["adb", *(["-s", serial] if serial else [])]
         self.product = product
+        self.recovery_product = recovery_product or product
         self.title = product.title()
 
     def backup(
@@ -110,7 +117,7 @@ class Recovery:
             f"Boot {self.title} slot B TWRP first",
         )
         require(
-            self.shell("getprop ro.product.device") == self.product,
+            self.shell("getprop ro.product.device") == self.recovery_product,
             f"Recovery is not {self.title}",
         )
         require(self.shell("id -u") == "0", "Recovery ADB is not root")

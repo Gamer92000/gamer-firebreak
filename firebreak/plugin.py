@@ -216,6 +216,9 @@ class Nand:
     mounts: tuple[bytes, bytes] = (STOCK_MOUNT, ROOT_MOUNT)
     # The SELinux statements magiskpolicy applies to the stock policy before a layer's.
     rules: bytes = ROOT_RULES
+    # What the recovery's own `ro.product.device` says where it differs from the Echo's
+    # product, as ganache's does: it boots Brownie's TWRP, which reports `brownie`.
+    recovery_product: str | None = None
 
 
 @dataclasses.dataclass(frozen=True)

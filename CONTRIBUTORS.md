@@ -66,6 +66,11 @@ These people reported, tested or changed firebreak. The README's
   #14 and had TWRP answer without #4's changes, and reported that a layer's
   mirror script found no `sh` there
   ([#4](https://github.com/Gamer92000/gamer-firebreak/pull/4)).
+- [TECHO5 Dot](https://github.com/HuskerMinion/techo5-dot) verified on three
+  units the `access` and `techo5b` loader patches for the Echo Dot (4th
+  Generation) with clock (`ganache`) and pinned its U-Boot image, which
+  firebreak's ganache route is derived from
+  ([techo5-dot#112](https://github.com/HuskerMinion/techo5-dot/issues/112)).
 - [Th0masMa](https://github.com/Th0masMa) reported an Echo Dot (2nd
   Generation) that `twrp` left on amonet v2's bootloader over amonet v1.1.0's
   partition table

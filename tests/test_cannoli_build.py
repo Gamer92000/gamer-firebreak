@@ -401,6 +401,8 @@ def test_the_packed_scripts_hold_no_carriage_return() -> None:
         "cannoli/usb.rc",
         "cheesecake/bind.sh",
         "cheesecake/usb.rc",
+        "ganache/bind.sh",
+        "ganache/usb.rc",
         "laser/bind.sh",
         "laser/usb.rc",
     ]

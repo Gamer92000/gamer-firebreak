@@ -265,6 +265,7 @@ def rig(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Echo, 
     monkeypatch.setattr(cannoli, "Transport", lambda _recovery: loader)
     monkeypatch.setattr(cannoli, "usb_serial", lambda: SERIAL)
     monkeypatch.setattr(cannoli, "in_fastboot", lambda: False)
+    monkeypatch.setattr(cannoli, "loader_listed", lambda _serial: False)
     monkeypatch.setattr(cannoli, "STALE", {})
     made = tmp_path / "made"
     made.mkdir()
@@ -1335,7 +1336,7 @@ def test_the_loaders_are_brownie_s_four_and_none_is_written_to_uboot_b(
             ["unlock", "--overlay", "anywhere.zip"],
             (
                 "--overlay goes with --device brownie or cannoli or cheesecake"
-                " or laser, and unlock"
+                " or ganache or laser, and unlock"
             ),
         ),
     ],

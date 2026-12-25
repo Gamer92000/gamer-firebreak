@@ -20,12 +20,14 @@ from firebreak.devices import (
     LOADER_UNLOCKS,
     brownie,
     cheesecake,
+    ganache,
     laser,
 )
 from firebreak.devices.cannoli import CANNOLI, Backup, LoadRam, Repack, Upgrade
 from firebreak.host import (
     ADB_DENIED,
     COMMANDS,
+    MORE_THAN_ONE,
     NO_ADB_ACCESS,
     access_error,
     adb_shell,
@@ -145,6 +147,18 @@ EFUSE = (
     "upgrade nine Cannoli volumes to stock 8349, which is one-way: the first"
     " 8349 TEE boot burns the anti-rollback eFuse"
 )
+EXTERNAL_LEFT = (
+    "The loader already in the Echo's RAM stayed on USB; cut its power and connect it"
+    " again; nothing was written"
+)
+# Where the preloader's window is caught on another system (Windows, here), firebreak
+# waits for that capture to upload the image and attach the loader instead of listening.
+EXTERNAL_RAM = "FIREBREAK_RAM_EXTERNAL"
+EXTERNAL_TIMEOUT = (
+    "No loader answered fastboot after the Echo's power was connected again;"
+    " nothing was written"
+)
+EXTERNAL_WAIT = 3600
 # What the firmware volumes hold in the OTA of each build that changes them, and so in
 # every later build until the next of these: the size and the SHA-256 of each image. The
 # four brhgptlk partitions take one bootloader image, which starts with MediaTek's
@@ -356,6 +370,10 @@ PREREQUISITES = {
 REBOOT_SECONDS = 45
 # How long the wait for TWRP's adb lasts, in seconds.
 RECOVERY_WAIT = 180
+RESIDENT = (
+    "The access loader is already in the Echo's RAM; firebreak asks it in place,"
+    " without uploading it again"
+)
 RESTARTED = (
     "The loader has left USB, and the Echo should start as before. Disconnect and"
     " reconnect its power if it does not"
@@ -468,6 +486,7 @@ UPGRADE_PARTS = {
 USB_CHECK = 10
 # The bytes an `anti-rollback-version` property takes, where an image declares one.
 VERSION_BYTES = 4
+WAITING_RAM = "waiting for the loader in RAM"
 
 
 # Carries this unlock's plan out, one step at a time, on the Echo in front of it.
@@ -611,6 +630,30 @@ class Transport:
         fastboot_checked(said=text)
         return text
 
+    def identify(self, product: str) -> None:
+        """Check the loader in RAM is the one expected and address it by its serial.
+
+        Args:
+            product: The USB product name the loader in RAM must answer.
+
+        """
+        require(
+            self.variable("product") == product,
+            "Unexpected RAM loader; stop before writing flash",
+        )
+        serial = self.variable("serialno")
+        require(
+            bool(re.fullmatch(r"[A-Za-z0-9_-]{4,64}", serial)),
+            "RAM loader gave no USB serial",
+        )
+        if self.recovery.serial not in {None, serial}:
+            say(
+                text=f"The bootloader names this Echo {serial}; firebreak addresses"
+                " it so from here."
+            )
+        self.recovery.serial = serial
+        self.target = ["-s", serial]
+
     def in_fastboot(self) -> bool:
         """Tell whether fastboot lists the loader this transport addresses.
 
@@ -630,6 +673,9 @@ class Transport:
     # line that ticks, the prompt was overwritten before it was read, and the screen
     # showed a step ticking by while it waited for an Enter nothing showed (2026-12-01).
     def ram(self, image: pathlib.Path, product: str) -> None:
+        if os.environ.get(EXTERNAL_RAM) == "1":
+            self.ram_external(image=image, product=product)
+            return
         data = image.read_bytes()
         expected = bl2.checksum(data)
         PROGRESS.end()
@@ -662,22 +708,32 @@ class Transport:
                 note, stale = missed
                 PROGRESS.note(message=note)
         PROGRESS.end()
-        require(
-            self.variable("product") == product,
-            "Unexpected RAM loader; stop before writing flash",
+        self.identify(product)
+        passed(message="RAM fastboot identity verified")
+
+    def ram_external(self, *, image: pathlib.Path, product: str) -> None:
+        """Wait for a loader another system sent to the Echo's RAM, then address it.
+
+        Raises:
+            FatalError: The old loader stayed, or no new one came, within the hour.
+
+        """
+        PROGRESS.end()
+        say(
+            text=f"To start {image.stem} in the bootloader's USB loader, run"
+            f" C:\\tmp\\catch-{image.stem}.bat on Windows, cut the Echo's power,"
+            " wait 5 s, then connect it again. Keep the USB cable plugged in."
         )
-        serial = self.variable("serialno")
-        require(
-            bool(re.fullmatch(r"[A-Za-z0-9_-]{4,64}", serial)),
-            "RAM loader gave no USB serial",
-        )
-        if self.recovery.serial not in {None, serial}:
-            say(
-                text=f"The bootloader names this Echo {serial}; firebreak addresses"
-                " it so from here."
-            )
-        self.recovery.serial = serial
-        self.target = ["-s", serial]
+        deadline = time.monotonic() + EXTERNAL_WAIT
+        PROGRESS.begin(label=WAITING_RAM)
+        try:
+            self.settle(deadline=deadline, listed=False, message=EXTERNAL_LEFT)
+            self.settle(deadline=deadline, listed=True, message=EXTERNAL_TIMEOUT)
+        except FatalError:
+            PROGRESS.end(failed=True)
+            raise
+        PROGRESS.end()
+        self.identify(product)
         passed(message="RAM fastboot identity verified")
 
     def restart(self) -> bool:
@@ -696,6 +752,18 @@ class Transport:
         while self.in_fastboot() and time.monotonic() < deadline:
             time.sleep(1)
         return not self.in_fastboot()
+
+    def settle(self, *, deadline: float, listed: bool, message: str) -> None:
+        """Wait until the loader is on USB, or off it, as `listed` says.
+
+        Raises:
+            FatalError: It was not so by the deadline.
+
+        """
+        while loader_listed(self.recovery.serial) != listed:
+            if time.monotonic() >= deadline:
+                raise FatalError(message=message)
+            time.sleep(0.5)
 
     def variable(self, name: str) -> str:
         text = self.fastboot("getvar", name, timeout=20)
@@ -1075,6 +1143,19 @@ def listen_once(
     return None
 
 
+# The access loader is listed by its USB interface's name, `Android Fastboot`, where
+# a stock fastboot is listed as `fastboot`.
+def loader_listed(serial: str | None) -> bool:
+    lines = devices(arguments=["fastboot", "devices"]).splitlines()
+    found = [
+        words[0]
+        for words in map(str.split, lines)
+        if words[1:] == ["Android", "Fastboot"] and serial in {None, words[0]}
+    ]
+    require(len(found) <= 1, MORE_THAN_ONE)
+    return bool(found)
+
+
 def loader_version(data: bytes) -> int | None:
     r"""Read the anti-rollback version a bootloader declares in its own header.
 
@@ -1121,6 +1202,8 @@ def nand(*, build: str | None = None, device: Device | None = None) -> Nand:
         return brownie.nand(build=build or DEFAULT_BUILDS[device])
     if device is cheesecake.CHEESECAKE:
         return cheesecake.nand(build=build or DEFAULT_BUILDS[device])
+    if device is ganache.GANACHE:
+        return ganache.nand(build=build or DEFAULT_BUILDS[device])
     if device is laser.LASER:
         return laser.NAND
     chosen = build or DEFAULT_BUILDS[CANNOLI]
@@ -1193,8 +1276,21 @@ def rehearse() -> None:
     )
     say(text=CHECKING)
     save(loaders_of(extracted(), 0))
-    transport = Transport(Recovery(usb_serial(), product=nand().product))
-    transport.ram(Made(nand().made).image("access"), access.product)
+    transport = Transport(
+        Recovery(
+            usb_serial(),
+            product=nand().product,
+            recovery_product=nand().recovery_product,
+        )
+    )
+    if in_fastboot() or loader_listed(transport.recovery.serial):
+        # The access loader an earlier run or another tool started is still in the
+        # Echo's RAM (the Windows capture attaches it there): ask it in place rather
+        # than catch the preloader window to upload it again.
+        say(text=RESIDENT)
+        transport.identify(access.product)
+    else:
+        transport.ram(Made(nand().made).image("access"), access.product)
     sized(transport)
     passed(message=CHECKED.format(title=nand().product.title()))
     if transport.restart():
@@ -1378,7 +1474,11 @@ def stage_loader() -> None:
         confirm(force=SESSION.no_wait, what=stock_write(build=ARGUMENTS.build))
     elif not SESSION.upgrade_confirmed:
         confirm(force=SESSION.no_wait, what=first_write())
-    recovery = Recovery(usb_serial(), product=nand().product)
+    recovery = Recovery(
+        usb_serial(),
+        product=nand().product,
+        recovery_product=nand().recovery_product,
+    )
     carrying = Carrying(
         made=made(unlock=unlock),
         parts=Parts(nand().parts, nand().images),
@@ -1387,11 +1487,15 @@ def stage_loader() -> None:
         transport=Transport(recovery),
     )
     first = next(i for i, step in enumerate(unlock.plan) if isinstance(step, Reboot))
-    resident = in_fastboot()
+    resident = in_fastboot() or loader_listed(recovery.serial)
     for step in unlock.plan[: first + 1]:
         if isinstance(step, LoadRam) and resident:
-            # A loader an earlier run started is still in the Echo's RAM.
+            # A loader an earlier run started is still in the Echo's RAM: ask it in
+            # place rather than catch the preloader window to upload it again.
             resident = False
+            carrying.transport.identify(step.product)
+            if step.image == "access":
+                sized(carrying.transport)
             continue
         carrying.perform(step)
     wait_recovery(recovery)
@@ -1413,7 +1517,11 @@ def stage_restore() -> None:
         for step in loader.plan
         if isinstance(step, LoadRam) and step.image == "select-a"
     )
-    recovery = Recovery(usb_serial(), product=nand().product)
+    recovery = Recovery(
+        usb_serial(),
+        product=nand().product,
+        recovery_product=nand().recovery_product,
+    )
     recovery.check()
     volumes = recovery.volumes()
     require("system_b" in volumes, "This Dot has no system_b volume")
@@ -1491,7 +1599,11 @@ def stage_root() -> None:
         layers()
     )  # read first: one that cannot be read stops before the Echo is touched
     key = fireos.lock_key()
-    recovery = Recovery(usb_serial(), product=nand().product)
+    recovery = Recovery(
+        usb_serial(),
+        product=nand().product,
+        recovery_product=nand().recovery_product,
+    )
     recovery.check()
     require(
         not stale(recovery),
@@ -1535,7 +1647,11 @@ def stage_root() -> None:
 def stage_upgrade() -> None:
     """Bring a unit on older firmware up to the default build's, asking first."""
     build = DEFAULT_BUILDS[ARGUMENTS.target.device]
-    recovery = Recovery(usb_serial(), product=nand().product)
+    recovery = Recovery(
+        usb_serial(),
+        product=nand().product,
+        recovery_product=nand().recovery_product,
+    )
     recovery.check()
     volumes = recovery.volumes()
     images = nand().images
@@ -1617,7 +1733,11 @@ def stock_write(
 
 
 def twrp() -> State:
-    recovery = Recovery(usb_serial(), product=nand().product)
+    recovery = Recovery(
+        usb_serial(),
+        product=nand().product,
+        recovery_product=nand().recovery_product,
+    )
     try:
         recovery.check()
     except FatalError:

@@ -112,6 +112,11 @@ from AOSP, TWRP and Magisk.
   https://github.com/Gamer92000/twrp_device_amazon_brownie
   https://github.com/Gamer92000/twrp_device_amazon_cheesecake
   https://github.com/Gamer92000/twrp_device_amazon_laser
+TECHO5 Dot unlocks the Echo Dot (4th Generation) with clock, ganache, over its
+test pads, with loaders verified on three units; it pins ganache's U-Boot
+image, and firebreak's ganache access and slot loaders are derived from
+TECHO5's hardware-verified patches against that image.
+  https://github.com/HuskerMinion/techo5-dot
 topjohnwu wrote Magisk, which roots Fire OS 5.
   https://github.com/topjohnwu/Magisk
 Andy Goetz described how to short the eMMC bus at the passives beside R60.
@@ -145,6 +150,13 @@ UNTESTED = {
         " connection, and its TWRP takes adb from any computer, with no key. See"
         " docs/cheesecake.md."
     ),
+    "ganache": (
+        "kept by its author, not by firebreak's maintainer, who has not tested it."
+        " It has run on one Ganache, on 8349, on 2026-12-22; the clock display"
+        " needs a layer that drives it. It needs a soldered USB connection, one of"
+        " whose pads carries 12 V, and no Ganache TWRP is published: the route"
+        " uses Brownie's as a stand-in, which booted on that unit. See docs/ganache.md."
+    ),
     "laser": (
         "kept by its author, not by firebreak's maintainer, who has not tested it."
         " Its loader route, with TWRP, has run on three Lasers, on 8349, the second"
@@ -168,8 +180,8 @@ def add_loader_options(parser: argparse.ArgumentParser) -> None:
         " write nothing: the bootloader's USB loader is started in RAM and asked what"
         " it is and how large slot B's partitions are, and sent `reboot`, after which"
         " the Echo should start again"
-        " (cannoli, brownie, cheesecake, laser; a Laser's also practises its rescue"
-        " move)",
+        " (cannoli, brownie, cheesecake, ganache, laser; a Laser's also practises its"
+        " rescue move)",
     )
     parser.add_argument(
         "--select-a",
@@ -360,7 +372,7 @@ other commands:
                 default=[],
                 help="a layer to bake into the rooted system image, as a port ships"
                 " beside its update bundle (with --device cannoli, brownie,"
-                " cheesecake or laser); the Echo"
+                " cheesecake, ganache or laser); the Echo"
                 " is put on the Fire OS build the layer names first; may be given more"
                 " than once",
                 metavar="LAYER",
