@@ -75,19 +75,6 @@ from firebreak.ui import (
 ADB_FAILED = "Cannoli " + FAILED
 ANSWERED = "The Echo's bootloader answered."
 BL2_ROUNDS = 4
-# Where the preloader's window is caught on another system (Windows, here), firebreak
-# waits for that capture to upload the image and attach the loader instead of listening.
-EXTERNAL_RAM = "FIREBREAK_RAM_EXTERNAL"
-EXTERNAL_WAIT = 3600
-WAITING_RAM = "waiting for the loader in RAM"
-EXTERNAL_LEFT = (
-    "The loader already in the Echo's RAM stayed on USB; cut its power and connect it"
-    " again; nothing was written"
-)
-EXTERNAL_TIMEOUT = (
-    "No loader answered fastboot after the Echo's power was connected again;"
-    " nothing was written"
-)
 # The boot image of every surveyed stock build, by build number: the size and the
 # SHA-256 of each, as docs/devices.md read them. Hashing slot A's boot image against
 # these tells what a Dot holds.
@@ -140,10 +127,6 @@ CHECKING = (
     " firebreak's loader into its RAM, and the loader to say what it is and how large"
     " slot B's partitions are"
 )
-RESIDENT = (
-    "The access loader is already in the Echo's RAM; firebreak asks it in place,"
-    " without uploading it again"
-)
 # What the wait for TWRP says on a Cheesecake, which has a clock display beside its
 # ring: nothing in the recovery drives the display, and the one Cheesecake that has run
 # this recovery showed nothing on it.
@@ -164,6 +147,18 @@ EFUSE = (
     "upgrade nine Cannoli volumes to stock 8349, which is one-way: the first"
     " 8349 TEE boot burns the anti-rollback eFuse"
 )
+EXTERNAL_LEFT = (
+    "The loader already in the Echo's RAM stayed on USB; cut its power and connect it"
+    " again; nothing was written"
+)
+# Where the preloader's window is caught on another system (Windows, here), firebreak
+# waits for that capture to upload the image and attach the loader instead of listening.
+EXTERNAL_RAM = "FIREBREAK_RAM_EXTERNAL"
+EXTERNAL_TIMEOUT = (
+    "No loader answered fastboot after the Echo's power was connected again;"
+    " nothing was written"
+)
+EXTERNAL_WAIT = 3600
 # What the firmware volumes hold in the OTA of each build that changes them, and so in
 # every later build until the next of these: the size and the SHA-256 of each image. The
 # four brhgptlk partitions take one bootloader image, which starts with MediaTek's
@@ -375,6 +370,10 @@ PREREQUISITES = {
 REBOOT_SECONDS = 45
 # How long the wait for TWRP's adb lasts, in seconds.
 RECOVERY_WAIT = 180
+RESIDENT = (
+    "The access loader is already in the Echo's RAM; firebreak asks it in place,"
+    " without uploading it again"
+)
 RESTARTED = (
     "The loader has left USB, and the Echo should start as before. Disconnect and"
     " reconnect its power if it does not"
@@ -487,6 +486,7 @@ UPGRADE_PARTS = {
 USB_CHECK = 10
 # The bytes an `anti-rollback-version` property takes, where an image declares one.
 VERSION_BYTES = 4
+WAITING_RAM = "waiting for the loader in RAM"
 
 
 # Carries this unlock's plan out, one step at a time, on the Echo in front of it.
@@ -630,6 +630,30 @@ class Transport:
         fastboot_checked(said=text)
         return text
 
+    def identify(self, product: str) -> None:
+        """Check the loader in RAM is the one expected and address it by its serial.
+
+        Args:
+            product: The USB product name the loader in RAM must answer.
+
+        """
+        require(
+            self.variable("product") == product,
+            "Unexpected RAM loader; stop before writing flash",
+        )
+        serial = self.variable("serialno")
+        require(
+            bool(re.fullmatch(r"[A-Za-z0-9_-]{4,64}", serial)),
+            "RAM loader gave no USB serial",
+        )
+        if self.recovery.serial not in {None, serial}:
+            say(
+                text=f"The bootloader names this Echo {serial}; firebreak addresses"
+                " it so from here."
+            )
+        self.recovery.serial = serial
+        self.target = ["-s", serial]
+
     def in_fastboot(self) -> bool:
         """Tell whether fastboot lists the loader this transport addresses.
 
@@ -688,7 +712,12 @@ class Transport:
         passed(message="RAM fastboot identity verified")
 
     def ram_external(self, *, image: pathlib.Path, product: str) -> None:
-        """Wait for a loader another system sent to the Echo's RAM, then address it."""
+        """Wait for a loader another system sent to the Echo's RAM, then address it.
+
+        Raises:
+            FatalError: The old loader stayed, or no new one came, within the hour.
+
+        """
         PROGRESS.end()
         say(
             text=f"To start {image.stem} in the bootloader's USB loader, run"
@@ -698,44 +727,14 @@ class Transport:
         deadline = time.monotonic() + EXTERNAL_WAIT
         PROGRESS.begin(label=WAITING_RAM)
         try:
-            while loader_listed(self.recovery.serial):
-                if time.monotonic() >= deadline:
-                    raise FatalError(message=EXTERNAL_LEFT)
-                time.sleep(0.5)
-            while not loader_listed(self.recovery.serial):
-                if time.monotonic() >= deadline:
-                    raise FatalError(message=EXTERNAL_TIMEOUT)
-                time.sleep(0.5)
+            self.settle(deadline=deadline, listed=False, message=EXTERNAL_LEFT)
+            self.settle(deadline=deadline, listed=True, message=EXTERNAL_TIMEOUT)
         except FatalError:
             PROGRESS.end(failed=True)
             raise
         PROGRESS.end()
         self.identify(product)
         passed(message="RAM fastboot identity verified")
-
-    def identify(self, product: str) -> None:
-        """Check the loader in RAM is the one expected and address it by its serial.
-
-        Args:
-            product: The USB product name the loader in RAM must answer.
-
-        """
-        require(
-            self.variable("product") == product,
-            "Unexpected RAM loader; stop before writing flash",
-        )
-        serial = self.variable("serialno")
-        require(
-            bool(re.fullmatch(r"[A-Za-z0-9_-]{4,64}", serial)),
-            "RAM loader gave no USB serial",
-        )
-        if self.recovery.serial not in {None, serial}:
-            say(
-                text=f"The bootloader names this Echo {serial}; firebreak addresses"
-                " it so from here."
-            )
-        self.recovery.serial = serial
-        self.target = ["-s", serial]
 
     def restart(self) -> bool:
         """Start the Echo again from the loader in its RAM, as `--check` ends.
@@ -753,6 +752,18 @@ class Transport:
         while self.in_fastboot() and time.monotonic() < deadline:
             time.sleep(1)
         return not self.in_fastboot()
+
+    def settle(self, *, deadline: float, listed: bool, message: str) -> None:
+        """Wait until the loader is on USB, or off it, as `listed` says.
+
+        Raises:
+            FatalError: It was not so by the deadline.
+
+        """
+        while loader_listed(self.recovery.serial) != listed:
+            if time.monotonic() >= deadline:
+                raise FatalError(message=message)
+            time.sleep(0.5)
 
     def variable(self, name: str) -> str:
         text = self.fastboot("getvar", name, timeout=20)
@@ -1141,7 +1152,7 @@ def loader_listed(serial: str | None) -> bool:
         for words in map(str.split, lines)
         if words[1:] == ["Android", "Fastboot"] and serial in {None, words[0]}
     ]
-    require(len(found) < 2, MORE_THAN_ONE)
+    require(len(found) <= 1, MORE_THAN_ONE)
     return bool(found)
 
 

@@ -1106,8 +1106,8 @@ is Fire OS 5. `unlock --device ganache` declares Brownie's route over its own
 images, and `stock --device ganache BUILD` puts back any of the six; the
 [ganache guide](ganache.md) covers both. The unlock ran from end to end on one
 ganache on 2026-12-22, on 8349, with the layer; `stock` has run on none, nor
-has any other build. The clock display is lost for now: it no longer shows the
-time after the install, and why is not yet known. Its OTAs name themselves
+has any other build. The clock display shows the time only with
+a layer that drives it. Its OTAs name themselves
 `ganache_mt8512_nand`, as brownie's do.
 
 ### Builds
@@ -1142,7 +1142,8 @@ read as biscuit's are.
 - Every ganache OTA is an A/B payload OTA, so every hash is the one in its
   `payload.bin` manifest, and none carries the erased-block caveat.
 - One ganache has been seen here: it ran `unlock --device ganache` on
-  2026-12-22 (Fire OS 6.5.7.5, 8349), and its clock display is lost for now.
+  2026-12-22 (Fire OS 6.5.7.5, 8349), and its clock display shows the
+  time again with echo-dot-assist's layer of 2026-12-25.
 
 ## cannoli
 

@@ -914,7 +914,7 @@ def test_every_loader_echo_is_shipped_the_same_adb_daemon_and_policy_tool() -> N
     for device, unlock in LOADER_UNLOCKS.items():
         if device is GANACHE:
             # Ganache has no TWRP tree of its own yet, so it ships Brownie's adb daemon
-            # and policy tool -- the same 8c38b2eb and 0ff82b74 builds -- under Brownie's
+            # and policy tool -- the same 8c38b2eb and 0ff82b74 builds -- under its
             # names, until a ganache tree is published
             assert unlock.files["adbd"].name == "brownie-adbd-8c38b2eb.zip"
             assert unlock.files["tools"].name == "brownie-tools-0ff82b74.zip"

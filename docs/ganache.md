@@ -24,8 +24,9 @@ Ganache and what has and has not been checked.
 > is published, so the route uses Brownie's recovery as a stand-in; it booted
 > on that unit with `recovery_product="brownie"` (Brownie's TWRP reports
 > `ro.product.device=brownie`) and the `ganache-mt8512-nand-pvt-recovery`
-> configuration. **The clock display is lost for now**: it no longer shows
-> the time after the install, and why is not yet known. `stock` has not run
+> configuration. **The clock display** stopped showing
+> the time after the install; echo-dot-assist's layer drives it itself since
+> 2026-12-25 (see [The clock](#the-clock)). `stock` has not run
 > on a Ganache, and neither have the other five builds. Read [What has not
 > been checked](#what-has-not-been-checked) before you flash anything.
 > Community supported: kept by its author, Gamer92000, not by firebreak's
@@ -76,8 +77,8 @@ Ganache OTA names itself `ganache_mt8512_nand`, as Brownie's do.
   The layer was mounted on `/system` and hassmic ran from `/system/hassmic` in
   `u:r:hassmic:s0`; Home Assistant connected and the wake word "Alexa" and a
   voice turn worked. After a full reboot the layer was still mounted, hassmic
-  was running and Home Assistant reconnected. **The clock display is lost for
-  now** (see [The clock](#the-clock)).
+  was running and Home Assistant reconnected. The clock display stopped
+  showing the time (see [The clock](#the-clock)).
 - **The other three loaders ran on that unit.** `select-a`, `recovery-b` and
   `root-a` started and completed their stages, and the fastboot product names
   `ganache-bcb-1` and `ganache-rec-11` were accepted.
@@ -158,13 +159,15 @@ and marquee text.
 This is a hardware difference, not a route difference: rooting does not touch
 the clock, and `stock` puts the stock software back as it was. It is worth
 knowing only because it is what makes Ganache a device of its own, and because
-anything that later drives the LEDs on this Echo has to leave the clock chip
-`0x30` to `displayd` alone.
+only one program may drive the clock chip `0x30`: `displayd`, or a layer that
+stops `displayd` first.
 
-**On the unit that ran the route (2026-12-22), the clock display is lost for
-now**: it no longer shows the time after the install. Why is not yet known —
-whether `displayd` stopped, or stopping `sntpd`/`time_update` (which hassmic's
-lockdown does) left it without a time.
+**On the unit that ran the route, the clock display stopped showing the time
+after the install on 2026-12-22.** `displayd` was still running, while `sntpd`,
+`puffin` and `time_update` were stopped. Since 2026-12-25 echo-dot-assist's
+layer stops `displayd` and drives the clock itself; on that unit it shows the
+time again, also after a restart. A layer without that change leaves the clock
+without the time.
 
 ## Before you flash
 
@@ -184,8 +187,7 @@ lockdown does) left it without a time.
       preloader window.
 
 [What has run on an Echo](brownie.md#what-has-run-on-an-echo) in the Brownie
-guide is the reference for what the same shape of route does when it works.
-For Ganache, the whole route has run on one unit on 2026-12-22 (Fire OS
-6.5.7.5/8349, slot A); `stock` and the other five builds have not, and the
-clock display is lost for now. This page will be updated as more units confirm
-each stage.
+guide is the reference for what the same shape of route does when it works. For
+Ganache, the whole route has run on one unit on 2026-12-22 (Fire OS
+6.5.7.5/8349, slot A); `stock` and the other five builds have not. This page
+will be updated as more units confirm each stage.

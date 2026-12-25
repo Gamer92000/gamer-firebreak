@@ -10,8 +10,7 @@ The route below ran end to end on one ganache on 2026-12-22 (Fire OS 6.5.7.5/834
 slot A): `access`, `select-a`, `recovery-b`, Brownie's TWRP in slot B, the rooted
 system image and `root-a` all worked, and the Echo restarted into rooted Fire OS with
 the layer. `stock` has not run on a ganache, and neither have the other five builds.
-The clock display is lost for now: it no longer shows the time after the install, and
-why is not yet known. Read docs/ganache.md before flashing.
+The clock display needs a layer that drives it. Read docs/ganache.md before flashing.
 
 Two things are still open and are marked where they stand:
 
@@ -171,9 +170,9 @@ ROOTFS = {
 }
 SOLDERED_USB = (
     "This Echo's bootloader has its USB loader reached over wires soldered to its"
-    " board, as Brownie's does. Its pads carry 12 V on one of them: read docs/ganache.md"
-    " before soldering. A step that needs the loader asks for the Echo's power to be cut"
-    " and connected again while firebreak listens for it."
+    " board, as Brownie's does. Its pads carry 12 V on one of them: read"
+    " docs/ganache.md before soldering. A step that needs the loader asks for the"
+    " Echo's power to be cut and connected again while firebreak listens for it."
 )
 GANACHE = Device(
     features=frozenset({Feature.AB_SLOTS, Feature.UBI}),
@@ -213,7 +212,7 @@ NAND = Nand(
     fstab="fstab.mt8512",
     images={"boot_a": "boot.img", "system_a": "system.img", "uboot_a": "uboot.img"},
     # ganache's Nand.key is the `key-dev` of its brhgptlk FIT (the same key whose
-    # signature the uboot.img checks against); read from firmware/ganache, not Brownie's.
+    # signature the uboot.img checks against); read from ganache's own, not Brownie's.
     key=(
         int(
             "b5d992f33245fdad535371f72ee96b0bae8c7f70898d6153e98206989c53ec717b"
@@ -240,16 +239,16 @@ NAND = Nand(
     # Brownie's TWRP, the stand-in recovery, reports Brownie's product in
     # `ro.product.device`; confirmed on the unit that ran the route, which needed
     # this to pass.
-    recovery_product="brownie",
     ramdisk_rc="init.recovery.mt8512.rc",
     recipes=TABLES,
+    recovery_config=b"ganache-mt8512-nand-pvt-recovery\0",
     # The recovery configuration this Echo's boot.img FIT carries depends on its board
-    # revision (pvt/dvt/evt/hvt/mp all appear in the ganache FIT). Brownie is a PVT board
-    # and boots its -pvt-recovery; ganache's default configuration is
+    # revision (pvt/dvt/evt/hvt/mp all appear in the ganache FIT). Brownie is a PVT
+    # board and boots its -pvt-recovery; ganache's default configuration is
     # `ganache-mt8512-nand`. `ganache-mt8512-nand-pvt-recovery` booted on the PVT unit
     # that ran the route (2026-12-22); read another unit's FIT and set this to the
     # configuration its stock tree boots before flashing.
-    recovery_config=b"ganache-mt8512-nand-pvt-recovery\0",
+    recovery_product="brownie",
     rollback=ROLLBACK,
     stock={
         "boot_a": BOOT[BUILD],

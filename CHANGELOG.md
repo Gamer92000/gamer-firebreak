@@ -20,8 +20,8 @@ This project adheres to [Semantic Versioning](https://semver.org).
   policy tool and the UBI helper are Brownie's; a layer may name any of the
   six builds. The unlock ran from end to end on one ganache on 2026-12-22, on
   8349, with the layer, and no build is marked verified since `stock` has run
-  on none. The clock display is lost for now: it no longer shows the time
-  after the install, and why is not yet known. See the
+  on none. The clock display shows the time only with a layer that
+  drives it, as echo-dot-assist's does since 2026-12-25. See the
   [ganache guide](docs/ganache.md). Built on the work of
   [TECHO5 Dot](https://github.com/HuskerMinion/techo5-dot), whose loaders are
   verified on three units.
