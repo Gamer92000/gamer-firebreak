@@ -18,17 +18,18 @@ page says what is different about Churro and what has and has not been
 checked.
 
 > [!WARNING]
-> **Nothing has been written on a Churro.** The `access` loader ran on one
-> Churro on 2026-12-24, read-only: uploaded through the bootloader's download
-> window, it answered fastboot and nothing was flashed. Every other stage —
-> `select-a`, `recovery-b`, the TWRP install, `root-a` and the final boot —
-> has not run on any unit. No Churro TWRP is published, so the route uses
-> Cannoli's recovery as a stand-in, repacked with Churro's own USB init; it
-> reports `ro.product.device=cannoli`. `root-a` carries no button hook. Read
-> [What has not been checked](#what-has-not-been-checked) before you flash
-> anything. Community supported: kept by its author, Gamer92000, not by
-> firebreak's maintainer, who has not tested it. It needs the debug pads
-> connected — read [The pads](#the-pads) below first.
+> **This route has run on one Churro (2026-12-25, Fire OS 6.5.7.5/8349,
+> slot A)**, end to end: `unlock --device churro --overlay
+> hassmic-churro-overlay.zip` rooted it, keeping userdata. No Churro TWRP is
+> published, so the route uses Cannoli's recovery as a stand-in; it booted on
+> that unit, repacked with Churro's own USB init and fitted under U-Boot's
+> `bootimage_size` read limit (`BOOT_READ=0xC1C000`), and reports
+> `ro.product.device=cannoli`. `root-a` carries no button hook. `stock` has
+> not run on a Churro, and neither have the other five builds. Read [What has
+> not been checked](#what-has-not-been-checked) before you flash anything.
+> Community supported: kept by its author, Gamer92000, not by firebreak's
+> maintainer, who has not tested it. It needs the debug pads connected — read
+> [The pads](#the-pads) below first.
 
 ## What was read from the OTAs
 
@@ -64,70 +65,74 @@ Churro OTA names itself `churro`.
 
 ## What has been verified
 
-- **The `access` loader ran on one Churro on 2026-12-24, read-only.** It was
-  uploaded through the bootloader's download window — 0e8d:2000, about a
-  second at power-on, with no button held — started in RAM and answered
-  fastboot (1949:0690): `product=churro`, `version=0.4`, `current-slot=_a`,
+- **The route ran on one Churro on 2026-12-25.** On a unit on Fire OS
+  6.5.7.5 (8349, slot A), `unlock --device churro --overlay
+  hassmic-churro-overlay.zip` went through all twelve steps: `access`,
+  `select-a` and `recovery-b` started in RAM, Cannoli's TWRP repacked for
+  Churro booted in slot B and backed up slot A, slot B and misc, the rooted
+  system image was built with the layer, `system_a`, `boot_a` and `uboot_a`
+  were written and read back, and the Echo restarted into rooted Fire OS
+  6.5.7.5 with root adb. The layer was mounted on `/system` and hassmic ran
+  from `/system/hassmic` in `u:r:hassmic:s0` under SELinux Enforcing, passed
+  its self test and captured audio; Home Assistant was not connected yet.
+- **The `access` loader ran read-only on 2026-12-24 first.** It was uploaded
+  through the bootloader's download window — 0e8d:2000, about a second at
+  power-on, with no button held — started in RAM and answered fastboot
+  (1949:0690): `product=churro`, `version=0.4`, `current-slot=_a`,
   `slot-count=2`, `secure=yes`, `fastboot_locked=yes`,
   `serialno=SERIAL`, and `version-bootloader=U-Boot
-  2019.04-tfffffff`, the marker the recipe stamps. Nothing was written, and
-  the Echo restarted into Fire OS afterwards.
+  2019.04-tfffffff`, the marker the recipe stamps.
 - **The recipe is TECHO5's, and those sites ran.** Seven of the nine patched
   sites of the `access` table follow TECHO5's install-churro recipe; the
-  loader built from exactly those seven was the one uploaded that day (image
-  SHA-256
+  loader built from exactly those seven was the one uploaded read-only on
+  2026-12-24 (image SHA-256
   `0517275340c14945e03da28e61d82801298badd773daaf9e5cbc15a2b35abd1a`). The
   other two are firebreak's own: the flash-lock bypasses the flash stages need
-  on a locked device, derived from the same U-Boot disassembly but not yet run
-  — the read-only session needed no flash. The table's patched payload hashes
-  to `c1d8fac770623de16e6806095b496ff76813b130036d88df02897b9ff9b65c5a`, and
+  on a locked device, derived from the same U-Boot disassembly; the full run
+  on 2026-12-25 used the nine-site image and flashed without meeting "command
+  restricted". The table's patched payload hashes to
+  `c1d8fac770623de16e6806095b496ff76813b130036d88df02897b9ff9b65c5a`, and
   its signed loader image verifies under the key-fit of Churro's own
   `brhgptlk`.
-- **The slot loaders are Ganache's, re-derived site by site.** The injected
-  code, the redirected call and the product hook were re-encoded for Churro's
-  U-Boot and checked by disassembly against the Ganache tables that ran on a
-  unit on 2026-12-22; every preimage was verified byte for byte before the
-  patch was written.
+- **The slot loaders are Ganache's, re-derived site by site, and ran on that
+  unit.** The injected code, the redirected call and the product hook were
+  re-encoded for Churro's U-Boot and checked by disassembly against the
+  Ganache tables that ran on a unit on 2026-12-22; every preimage was verified
+  byte for byte before the patch was written. `select-a`, `recovery-b` and
+  `root-a` started and completed their stages, and the fastboot product names
+  `churro-bcb-1` and `churro-rec-11` were accepted.
 - **`root-a` is two patches on stock.** It disables the SELinux enforcement
   call and the verified-boot command line, both read from Churro's own U-Boot;
   the patched payload hashes to
   `ec81be7e1b04c7a35e1409b9b422420db60b855ef715f0cf0cdd1d310a7ba8c6`. It
   carries no button hook — see below.
+- **The recovery configuration on the unit was `churro-pvt-recovery`.** It
+  booted on that 8349 unit; the `recovery_product="cannoli"` wrapper was
+  needed because the stand-in TWRP reports `ro.product.device=cannoli`.
 
 ## What has not been checked
 
-These are the open questions, most of them because nothing past the `access`
-loader has run:
+These are the open questions left after the one run on 2026-12-25:
 
-- **`select-a`, `recovery-b` and `root-a` have not run on any unit.** Their
-  fastboot product names, `churro-bcb-1` and `churro-rec-11`, are assumptions
-  the loaders' product answers have to confirm on a first run.
-- **The BCB and `idme` command strings are Ganache's verbatim** (`bcb write
-  15 7 1 14 7 1`, `bcb write 14 7 1 15 7 0`, `idme bootmode 3`): their meaning
-  on Churro's U-Boot is assumed, not read.
 - **No button hook.** Ganache's `root-a` lets a held volume-up make stock
   U-Boot answer its boot mode 8; Churro's volume-up key sits behind a CPLD on
   I²C, not on a GPIO stock U-Boot reads, so its `root-a` carries no hook, and
-  getting back into TWRP after rooting is an open question for a unit to
-  answer.
-- **The "command restricted" check is left in place.** The two flash-lock
-  bypasses were enough for the `access` loader to run, and no table patches
-  the check further; if a later stage meets "command restricted", the check
-  Churro's U-Boot keeps at the site Ganache's `access` table neutralises is
-  where to look.
-- **The recovery on any unit.** Cannoli's TWRP is a stand-in and has not run
-  on a Churro; the route needs `recovery_product="cannoli"` because it reports
-  `ro.product.device=cannoli`. If it does not boot on a Churro, slot B will not
-  start TWRP and the route stops there. Churro's U-Boot sets `bootimage_size`
-  to 0xc1c000 (12697600 bytes), less than the boot volume, so the packer leaves
-  out the TWRP ramdisk's optional tools (Python stdlib, bash, nano and its
-  terminfo) named by `ramdisk_drop` to keep the image under that read limit.
+  getting back into TWRP after rooting is an open question: the route that ran
+  restarted through the loader. The download window and a RAM loader remain
+  the way in.
+- **The recovery on another unit.** Cannoli's TWRP is a stand-in; it booted on
+  the 8349 unit that ran the route, but has not run on another build or board
+  revision. Churro's U-Boot sets `bootimage_size` to 0xc1c000 (12697600
+  bytes), less than the boot volume, so the packer leaves out the TWRP
+  ramdisk's optional tools (Python stdlib, bash, nano and its terminfo) named
+  by `ramdisk_drop` to keep the image under that read limit.
 - **The recovery configuration on other board revisions.** The route is set to
-  `churro-pvt-recovery`, read from the 8349 OTA's `boot.img` FIT. Another
-  unit's board revision may carry another; read its FIT and set the route to
-  the configuration its stock tree boots before flashing.
-- **`stock` and the other builds.** Nothing has been written on any Churro:
-  `stock` has put no build back on one, and no build has run `unlock`.
+  `churro-pvt-recovery`, read from the 8349 OTA's `boot.img` FIT and booted on
+  the unit that ran the route. Another unit's board revision may carry
+  another; read its FIT and set the route to the configuration its stock tree
+  boots before flashing.
+- **`stock` and the other builds.** `stock` has put no build back on a Churro
+  yet, and the unlock has run on 8349 only; the other five builds have not run.
 - **The eFuse and the volume limits.** The eFuse values were not read, so the
   anti-rollback check trusts the FIT's declarations (version 2, in the U-Boot
   all six builds ship), and the slot-B sizes the route trusts — 13676544 for
@@ -154,7 +159,9 @@ userdata, as Ganache's does.
 
 **Getting back into TWRP after rooting is an open question**: with no button
 hook, a Churro in rooted Fire OS has no held-button way back to slot B's
-recovery; the download window and a RAM loader remain the way in.
+recovery; the download window and a RAM loader remain the way in. The route
+that ran on 2026-12-25 restarted through the loader, so the hook has not been
+tried.
 
 ## The pads
 
@@ -182,13 +189,13 @@ answer as 1949:0690, but the route does not use it.
       `unlock` keeps userdata, but a wrong recovery configuration or an
       incompatible stand-in TWRP can leave the Echo without a working
       recovery.
-- [ ] Accept that no stage past the `access` loader has run on any unit: the
-      first full run is the test, and the backup it takes is the way back.
+- [ ] Accept that the route has run on one Churro (8349, 2026-12-25) and not
+      on another build or board revision: the backup it takes is the way back.
 - [ ] Have the serial to hand (`--serial`), as the loader stage watches for
       the download window.
 
 [What has run on an Echo](ganache.md#what-has-been-verified) in the Ganache
 guide is the reference for what the same shape of route does when it works.
-For Churro, the `access` loader has run read-only on one unit on 2026-12-24;
-every other stage is derived and waiting for a first run. This page will be
-updated as units confirm each stage.
+For Churro, the route ran end to end on one unit on 2026-12-25 (Fire OS
+6.5.7.5/8349, slot A); `stock` and the other five builds have not run. This
+page will be updated as units confirm each stage.

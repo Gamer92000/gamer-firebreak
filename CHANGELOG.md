@@ -6,6 +6,16 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ### Added
 
+- `unlock --device churro` and its `stock` declare a route of Ganache's shape
+  for the Echo Pop (1st Generation, model AEOCO, `churro`), over its own
+  images and TECHO5's access recipe, with four patch tables under
+  `assets/churro` and Cannoli's recovery repacked for Churro as a stand-in
+  (`BOOT_READ=0xC1C000` fits it under U-Boot's `bootimage_size` read limit).
+  The unlock ran end to end on one churro on 2026-12-25, on Fire OS
+  6.5.7.5/8349, slot A, with the layer, and `stock` has not run on one; the
+  other five builds have not run either. `root-a` carries no button hook, so
+  getting back into TWRP after rooting is still open. See the
+  [churro guide](docs/churro.md).
 - `unlock --device ganache` and its `stock` declare Brownie's route for the
   Echo Dot (4th Generation) with clock (model AEOGN, `ganache`), over its own
   images: the six builds ftvdb lists (6562, 8149, 8338, 8344, 8349, 8888),

@@ -5,33 +5,33 @@ slots, Fire OS 6 and its own U-Boot. It carries Cannoli's partition layout,
 `scp` and `mcupm` included, but every image it ships is its own, and its
 `uboot.img` is not the image any other route's loaders were made for.
 
-The route below has the shape Ganache's ran end to end: the loaders start in
-RAM, nothing goes into `uboot_b`, and slot B holds the TWRP. What has run on
-hardware is less. The `access` loader — TECHO5's recipe against churro's own
-U-Boot, plus the two flash-lock bypasses — was uploaded through the
-bootloader's download window on 2026-12-24 and answered fastboot (1949:0690)
-with read-only variables: `product=churro`, `current-slot=_a`,
-`version-bootloader=U-Boot 2019.04-tfffffff`. Nothing was written.
-`select-a`, `recovery-b`, `root-a`, the TWRP stage and the final boot have
-not run on any unit: they are derived from Ganache's hardware-verified route
-and from churro's own U-Boot disassembly, and the BCB and `idme` command
-strings are Ganache's verbatim, their meaning on churro assumed. Read
-docs/churro.md before flashing.
+The route below ran end to end on one churro on 2026-12-25 (Fire OS
+6.5.7.5/8349, slot A): `access`, `select-a` and `recovery-b` started in RAM,
+Cannoli's TWRP repacked for churro booted in slot B, the rooted system image
+was built with the layer, `system_a`, `boot_a` and `uboot_a` were written and
+read back, and the Echo restarted into rooted Fire OS 6.5.7.5 with root adb.
+The `access` loader — TECHO5's recipe against churro's own U-Boot, plus the
+two flash-lock bypasses — had already answered fastboot (1949:0690) read-only
+on 2026-12-24. `stock` has not run on a churro, and neither have the other
+five builds. Read docs/churro.md before flashing.
 
 Three things are open and are marked where they stand:
 
 * No TWRP for churro has been published. The recovery source below is
-  Cannoli's; it is repacked with churro's own USB init and bind scripts, and
-  reports `ro.product.device=cannoli`.
+  Cannoli's; it is repacked with churro's own USB init and bind scripts and
+  fitted under U-Boot's `bootimage_size` read limit (`BOOT_READ=0xC1C000`),
+  and reports `ro.product.device=cannoli`. It booted on the 8349 unit that ran
+  the route, but has not run on another build or board revision.
 * `root-a` carries no button hook. Ganache's reads the volume-up key on a GPIO
   stock U-Boot watches; churro's volume-up key sits behind a CPLD on I²C, so a
   held button cannot make its stock U-Boot answer its boot mode 8, and getting
-  back into TWRP after rooting is an open question for a unit to answer.
+  back into TWRP after rooting is still an open question: the route that ran
+  restarted through the loader, so the hook has not been tried.
 * The stock U-Boot's "command restricted" check was left in place: the two
   flash-lock bypasses were enough for the `access` loader to run on the unit,
-  and no table patches the check further. If a later stage meets "command
-  restricted", that check is where to look — Ganache's `access` table
-  neutralises its equivalent.
+  and no table patches the check further. The route did not meet "command
+  restricted"; if a later stage does, that check is where to look — Ganache's
+  `access` table neutralises its equivalent.
 """
 
 from __future__ import annotations
@@ -112,8 +112,8 @@ BOOT_VOLUME = 13676544
 # abandoned after its tries.
 BOOT_READ = 0xC1C000
 BUILD = "8349"
-# No churro build is marked verified: nothing has been written on a churro yet,
-# the `access` loader having run read-only on 2026-12-24. So every build reads
+# No churro build is marked verified: `stock` has not put a build back on a churro
+# yet, and the unlock has run on 8349 only (2026-12-25). So every build reads
 # "not yet verified on hardware" and the first run asks to confirm.
 BUILDS = {
     "6562": cdn_ota(
@@ -215,16 +215,17 @@ CHURRO = Device(
     title="Echo Pop (1st Generation, 2023)",
     # No TWRP for churro has been published. The recovery source below is
     # Cannoli's, repacked with churro's own USB init; it reports
-    # `ro.product.device=cannoli`, which has not run on a churro.
+    # `ro.product.device=cannoli`, and booted on the 8349 unit that ran the route
+    # on 2026-12-25, but has not run on another build or board revision.
     twrp_models=frozenset(),
     unlock_keeps_misc=True,
 )
 # The loader images this route makes for churro, each by its table under
 # `assets/churro`. The recovery loader is started in the RAM, as the slot
-# loaders are: nothing of this route goes into `uboot_b`. Only `access` has run
-# on a unit, read-only, on 2026-12-24; the other three have not. `root-a`
-# carries no button hook: churro's volume-up key sits behind a CPLD on I²C,
-# not on a GPIO stock U-Boot reads.
+# loaders are: nothing of this route goes into `uboot_b`. All four ran on one
+# unit on 2026-12-25 (the `access` loader read-only on 2026-12-24 first).
+# `root-a` carries no button hook: churro's volume-up key sits behind a CPLD on
+# I²C, not on a GPIO stock U-Boot reads.
 TABLES = {
     "access": "access",
     "recovery-b": "recovery-b",
@@ -309,7 +310,7 @@ NAND = Nand(
 # the recovery, the daemon, the tool that patches its SELinux policy and the UBI
 # helper hold Cannoli's programs, packed again for churro by firebreak's own packer
 # with churro's USB init and bind scripts. USED AS A STAND-IN for the churro
-# recovery until a churro TWRP is published; it has not run on a churro.
+# recovery until a churro TWRP is published; it booted on one churro on 2026-12-25.
 BL2_CHURRO_V1_0_0 = Unlock(
     author=GAMER92000,
     device=CHURRO,
