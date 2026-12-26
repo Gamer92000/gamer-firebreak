@@ -153,11 +153,10 @@ UNTESTED = {
         " docs/cheesecake.md."
     ),
     "churro": (
-        "kept by its author, not by firebreak's maintainer, who has not tested it."
-        " Only its access loader has run on an Echo, read-only, on 2026-12-24; the"
-        " rest of the route has not run on any unit. It needs the debug pads"
+        "kept by its author, not by firebreak's maintainer, who has not tested it. It"
+        " has run on one Churro, on 8349, on 2026-12-25. It needs the debug pads"
         " connected, and no Churro TWRP is published: the route uses Cannoli's as a"
-        " stand-in. See docs/churro.md."
+        " stand-in, which booted on that unit. See docs/churro.md."
     ),
     "ganache": (
         "kept by its author, not by firebreak's maintainer, who has not tested it."
