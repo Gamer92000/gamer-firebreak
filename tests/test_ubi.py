@@ -430,6 +430,23 @@ def test_recovery_identity(
         recovery.check()
 
 
+def test_recovery_identity_accepts_its_own_product(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recovery = ubi.Recovery("SERIAL", product="ganache", recovery_product="brownie")
+    monkeypatch.setattr(recovery, "command", lambda *_a: b"recovery")
+    responses = {
+        "cat /proc/cmdline": "root=/dev/ram0",
+        "getprop ro.product.device": "brownie",
+        "getprop ro.twrp.version": "3.7.0_9-0",
+        "id -u": "0",
+    }
+    monkeypatch.setattr(recovery, "shell", lambda command: responses[command])
+    recovery.check()
+    assert recovery.product == "ganache"
+    assert recovery.title == "Ganache"
+
+
 def test_remote_hash_checks_count_and_update_marker(
     recovery: ubi.Recovery, monkeypatch: pytest.MonkeyPatch
 ) -> None:

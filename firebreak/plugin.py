@@ -194,6 +194,10 @@ class Nand:
     # holds. Empty where no builds were surveyed: every Echo then gets the unlock's
     # own build.
     boot: dict[str, tuple[int, str]] = dataclasses.field(default_factory=dict)
+    # Path prefixes the packer leaves out of the recovery ramdisk, for an Echo whose
+    # bootloader reads less of the boot volume than the volume holds, as churro's
+    # does. Empty where the whole ramdisk fits.
+    ramdisk_drop: tuple[str, ...] = ()
     # What the bootloader checks against the eFuse before it starts an image, by what
     # holds it: the volumes of each kind. Before firmware is written, the version each
     # of the Echo's images declares is read, and an image of a kind is refused whose is
@@ -216,6 +220,9 @@ class Nand:
     mounts: tuple[bytes, bytes] = (STOCK_MOUNT, ROOT_MOUNT)
     # The SELinux statements magiskpolicy applies to the stock policy before a layer's.
     rules: bytes = ROOT_RULES
+    # What the recovery's own `ro.product.device` says where it differs from the Echo's
+    # product, as ganache's does: it boots Brownie's TWRP, which reports `brownie`.
+    recovery_product: str | None = None
 
 
 @dataclasses.dataclass(frozen=True)

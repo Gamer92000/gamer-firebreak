@@ -5,6 +5,7 @@ import hashlib
 import json
 import lzma
 import struct
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -266,6 +267,34 @@ def test_read_cpio_names_what_is_wrong_with_an_archive(blob: bytes, said: str) -
         cannoli_build.read_cpio(blob)
 
 
+def test_recovery_leaves_out_the_ramdisk_paths_its_echo_drops() -> None:
+    # churro's bootloader reads less of the boot volume than the volume holds, so
+    # its table names the optional tools the packer leaves out to fit under it.
+    nand = SimpleNamespace(
+        assets=cannoli_build.ASSETS,
+        boot_limit=cannoli_build.BOOT_LIMIT,
+        fstab="fstab.mt8519",
+        product="cannoli",
+        ramdisk_drop=("sbin/kept", "sbin/libclang_rt.ubsan_standalone-arm-android.so"),
+        ramdisk_rc=None,
+        recovery_config=cannoli_build.RECOVERY,
+    )
+    built = cannoli_build.recovery(
+        boot_image(), ramdisk(), b"ELF headless memory graphics", nand=nand
+    )
+    final = fit.Fit(built)
+    entries = cannoli_build.read_cpio(
+        lzma.decompress(
+            final.prop(cannoli_build.RAMDISK, "data"), format=lzma.FORMAT_ALONE
+        )
+    )
+    names = [name for name, _, _ in entries]
+    assert "sbin/kept" not in names
+    assert "sbin/libclang_rt.ubsan_standalone-arm-android.so" not in names
+    kept = {"init.recovery.usb.rc", "sbin/permissive.sh", "sbin/cannoli-usb-bind.sh"}
+    assert kept <= set(names)
+
+
 @pytest.mark.parametrize("declared", [b"gzip", b"lzma"])
 def test_recovery_packs_lzma_under_a_none_label_whatever_the_stock_image_declared(
     declared: bytes,
@@ -401,6 +430,10 @@ def test_the_packed_scripts_hold_no_carriage_return() -> None:
         "cannoli/usb.rc",
         "cheesecake/bind.sh",
         "cheesecake/usb.rc",
+        "churro/bind.sh",
+        "churro/usb.rc",
+        "ganache/bind.sh",
+        "ganache/usb.rc",
         "laser/bind.sh",
         "laser/usb.rc",
     ]

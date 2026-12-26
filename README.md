@@ -259,6 +259,23 @@ commands for the Echo Dot with Clock (5th Generation):
       soldered USB connection, and its TWRP takes adb from any computer,
       with no key. See docs/cheesecake.md.
 
+commands for the Echo Pop (1st Generation, 2023):
+  stock [BUILD]
+      Amazon's Fire OS BUILD, 8349 when left out, put back on both slots,
+      TWRP gone, keeping userdata, as Ganache's route does; needs the
+      debug pads connected.
+  unlock [TARGET], where TARGET is one of:
+    fireos6, the default
+        root adb on the Fire OS 6 an Echo holds, in place where firebreak
+        lists it, keeping its setup; firebreak makes the rooted system image
+        itself, with TWRP in slot B, as it does for Ganache.
+  community supported
+      kept by its author, not by firebreak's maintainer, who has not
+      tested it. It has run on one Churro, on 8349, on 2026-12-25. It
+      needs the debug pads connected, and no Churro TWRP is published: the
+      route uses Cannoli's as a stand-in, which booted on that unit. See
+      docs/churro.md.
+
 commands for the Echo Show 5 (2nd Generation):
   stock [BUILD]
       Amazon's Fire OS BUILD, 8892 when left out, which erases the whole
@@ -278,6 +295,24 @@ commands for the Echo Dot (3rd Generation):
         boot-root.zip's root adb on Fire OS 6 8888, installed over an older
         Fire OS 6 if need be, which keeps the Echo's setup; with
         --factory-reset, Fire OS 6 8888, with the Echo erased.
+
+commands for the Echo Dot (4th Generation) with clock:
+  stock [BUILD]
+      Amazon's Fire OS BUILD, 8349 when left out, put back on both slots,
+      TWRP gone, keeping userdata, as Brownie's route does; needs the
+      soldered USB connection.
+  unlock [TARGET], where TARGET is one of:
+    fireos6, the default
+        root adb on the Fire OS 6 an Echo holds, in place where firebreak
+        lists it, keeping its setup; firebreak makes the rooted system image
+        itself, with TWRP in slot B, as it does for Brownie.
+  community supported
+      kept by its author, not by firebreak's maintainer, who has not
+      tested it. It has run on one Ganache, on 8349, on 2026-12-22; the
+      clock display needs a layer that drives it. It needs a soldered USB
+      connection, one of whose pads carries 12 V, and no Ganache TWRP is
+      published: the route uses Brownie's as a stand-in, which booted on
+      that unit. See docs/ganache.md.
 
 commands for the Amazon Echo (4th Generation):
   stock [BUILD]
@@ -479,6 +514,13 @@ firebreak automates work that other people did first.
   [Brownie's](https://github.com/Gamer92000/twrp_device_amazon_brownie),
   [Cheesecake's](https://github.com/Gamer92000/twrp_device_amazon_cheesecake)
   and [Laser's](https://github.com/Gamer92000/twrp_device_amazon_laser).
+- [TECHO5 Dot](https://github.com/HuskerMinion/techo5-dot) unlocks the Echo Dot
+  (4th Generation) with clock, `ganache`, over its test pads, with loaders
+  verified on three units; it pins ganache's U-Boot image, and firebreak's
+  ganache `access` and slot loaders are derived from TECHO5's
+  hardware-verified patches against that image. Its install-churro guide
+  describes the Echo Pop's bootloader download window, and firebreak's
+  churro `access` recipe follows it.
 - [topjohnwu](https://github.com/topjohnwu/Magisk) wrote Magisk, which roots
   Fire OS 5.
 - [Andy Goetz](https://andygoetz.org/blog/2022/05/echo-dot-v2-dumping-emmc/)

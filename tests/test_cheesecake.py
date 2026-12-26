@@ -188,7 +188,10 @@ class Loader:
 
     @staticmethod
     def variable(name: str) -> str:
-        return hex(declaration.NAND.limits[name.partition(":")[2]])
+        key = name.partition(":")[2]
+        if key not in declaration.NAND.limits:
+            raise FatalError(message="Fastboot variable response was incomplete")
+        return hex(declaration.NAND.limits[key])
 
     def __init__(self) -> None:
         self.actions: list[object] = []
@@ -228,6 +231,7 @@ def rig(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Echo, 
     monkeypatch.setattr(cannoli, "Transport", lambda _recovery: loader)
     monkeypatch.setattr(cannoli, "usb_serial", lambda: SERIAL)
     monkeypatch.setattr(cannoli, "in_fastboot", lambda: False)
+    monkeypatch.setattr(cannoli, "loader_listed", lambda _serial: False)
     monkeypatch.setattr(cannoli, "STALE", {})
     made = tmp_path / "made"
     made.mkdir()
@@ -1519,7 +1523,13 @@ def test_the_loader_stage_stops_before_flashing_where_a_volume_size_differs(
     monkeypatch.setattr(
         Loader,
         "variable",
-        staticmethod(lambda name: hex(limits[name.partition(":")[2]] + 0x1000)),
+        staticmethod(
+            lambda name: (
+                "U-Boot 2013.01"
+                if name == "version-bootloader"
+                else hex(limits[name.partition(":")[2]] + 0x1000)
+            )
+        ),
     )
     echo, loader = rig
     with pytest.raises(FatalError, match="Unexpected Cheesecake B partition size"):
@@ -1611,7 +1621,7 @@ def test_the_loaders_are_cannoli_s_five_and_the_recovery_one_names_the_image(
             ["unlock", "--overlay", "anywhere.zip"],
             (
                 "--overlay goes with --device brownie or cannoli or cheesecake"
-                " or laser, and unlock"
+                " or churro or ganache or laser, and unlock"
             ),
         ),
     ],
