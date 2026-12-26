@@ -74,7 +74,8 @@ Churro OTA names itself `churro`.
   were written and read back, and the Echo restarted into rooted Fire OS
   6.5.7.5 with root adb. The layer was mounted on `/system` and hassmic ran
   from `/system/hassmic` in `u:r:hassmic:s0` under SELinux Enforcing, passed
-  its self test and captured audio; Home Assistant was not connected yet.
+  its self test and captured audio. Since then it is connected to Home
+  Assistant, and voice works (2026-12-26).
 - **The `access` loader ran read-only on 2026-12-24 first.** It was uploaded
   through the bootloader's download window — 0e8d:2000, about a second at
   power-on, with no button held — started in RAM and answered fastboot

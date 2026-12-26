@@ -1524,9 +1524,11 @@ def test_the_loader_stage_stops_before_flashing_where_a_volume_size_differs(
         Loader,
         "variable",
         staticmethod(
-            lambda name: "U-Boot 2013.01"
-            if name == "version-bootloader"
-            else hex(limits[name.partition(":")[2]] + 0x1000)
+            lambda name: (
+                "U-Boot 2013.01"
+                if name == "version-bootloader"
+                else hex(limits[name.partition(":")[2]] + 0x1000)
+            )
         ),
     )
     echo, loader = rig

@@ -100,17 +100,17 @@ BOOT = {
         "5925cde0dea518b90320bf54aeb07ca3ed9fba66fe1872b47983dc1621399a71",
     ),
 }
-# The boot volume of both slots, 13676544 bytes (0xD0B000), and the U-Boot
-# volume's, 1032192 (0xFC000): read from churro's U-Boot volume table, as
-# TECHO5's install-churro analysis reads them, and confirmed by the access
-# loader's `partition-size:boot_b` and `partition-size:uboot_b` answers.
-BOOT_VOLUME = 13676544
 # What churro's U-Boot reads of the boot volume into RAM: its initcall sets
 # `bootimage_size` to 0xc1c000 (12697600 bytes), 983040 less than the volume, and
 # `boot_rd_img` reads only that many bytes before `bootm` parses the FIT. A recovery
 # image larger than this is cut short, its ramdisk hash fails, and the slot is
 # abandoned after its tries.
 BOOT_READ = 0xC1C000
+# The boot volume of both slots, 13676544 bytes (0xD0B000), and the U-Boot
+# volume's, 1032192 (0xFC000): read from churro's U-Boot volume table, as
+# TECHO5's install-churro analysis reads them, and confirmed by the access
+# loader's `partition-size:boot_b` and `partition-size:uboot_b` answers.
+BOOT_VOLUME = 13676544
 BUILD = "8349"
 # No churro build is marked verified: `stock` has not put a build back on a churro
 # yet, and the unlock has run on 8349 only (2026-12-25). So every build reads
@@ -147,6 +147,32 @@ BUILDS = {
         sha256="3fa6a6ecc26392e56e3b84df0cd78fba9709a5c4c6f266e0dc1725ed8e906872",
     ),
 }
+DEBUG_PADS = (
+    "This Echo has no USB port: its bootloader's loader is reached over the seven"
+    " pads of the small power/debug board at its back, under the rubber ring."
+    " Solder or pogo-pin D+ (pad 2, the green wire), D- (pad 3, the white wire)"
+    " and ground (pin 5) to a USB cable, and leave pads 1, 4, 6 and 7 alone;"
+    " no 12 V has been reported on these pads, but check with a meter before"
+    " connecting anything. The Echo runs from its own adapter. At power-on its"
+    " bootloader shows itself as 0e8d:2000 for about a second, with no button"
+    " held: that is the window firebreak uploads the loader through. A step that"
+    " needs the loader asks for the Echo's power to be cut and connected again"
+    " while firebreak listens for it."
+)
+CHURRO = Device(
+    features=frozenset({Feature.AB_SLOTS, Feature.UBI}),
+    models=frozenset({"AEOCO"}),
+    name="churro",
+    product="churro",
+    short_gesture=DEBUG_PADS,
+    title="Echo Pop (1st Generation, 2023)",
+    # No TWRP for churro has been published. The recovery source below is
+    # Cannoli's, repacked with churro's own USB init; it reports
+    # `ro.product.device=cannoli`, and booted on the 8349 unit that ran the route
+    # on 2026-12-25, but has not run on another build or board revision.
+    twrp_models=frozenset(),
+    unlock_keeps_misc=True,
+)
 # What the access loader will report for slot B, which stops a run before anything is
 # flashed where it differs. Read from churro's U-Boot volume table, not from an Echo's
 # loader report, which churro's loader does not give (see BOOT_VOLUME). NOT CONFIRMED
@@ -161,6 +187,70 @@ PAYLOAD = "049031e1284c5d3a3b6a8df7c6e5a3e2428263004116ad0e8ac58f59cdfdc313"
 # one character shorter; an assumption the recovery loader's product answer has to
 # confirm on a unit.
 REC = "churro-rec-11"
+# All four come from Cannoli's own release, none from a churro one (there is none):
+# the recovery, the daemon, the tool that patches its SELinux policy and the UBI
+# helper hold Cannoli's programs, packed again for churro by firebreak's own packer
+# with churro's USB init and bind scripts. USED AS A STAND-IN for the churro
+# recovery until a churro TWRP is published; it booted on one churro on 2026-12-25.
+BL2_CHURRO_V1_0_0 = Unlock(
+    author=GAMER92000,
+    device=CHURRO,
+    family="bl2",
+    files={"adbd": ADBD, "tools": TOOLS, "ubivol": UBIVOL},
+    plan=(
+        LoadRam(image="access", product="churro"),
+        LoadRam(image="select-a", label="keep slot A selected", product=BCB),
+        FastbootFlash(image="boot_b", label="write TWRP to slot B", target="boot_b"),
+        LoadRam(
+            image="recovery-b",
+            label="select slot B and ask stock for its recovery",
+            product=REC,
+        ),
+        Reboot(label="restart into slot B's TWRP"),
+        Backup(),
+        Repack(),
+        Write(image="system_a", label="write the rooted system", target="system_a"),
+        Write(image="boot_a", label="write slot A's stock boot image", target="boot_a"),
+        Write(
+            image="uboot_a", label="write slot A's rooted bootloader", target="uboot_a"
+        ),
+        LoadRam(image="select-a", label="select slot A", product=BCB),
+        Reboot(label="restart into rooted Fire OS"),
+    ),
+    requires=frozenset({Feature.AB_SLOTS, Feature.UBI}),
+    source=RECOVERY,
+    version="1.0.0",
+)
+CONFIG = DeviceConfig(
+    adb_off_builds=frozenset(BUILDS),
+    builds=BUILDS,
+    default_build=BUILD,
+    default_target=FIREOS6,
+    device=CHURRO,
+    loader_unlock=BL2_CHURRO_V1_0_0,
+    targets=(
+        Target(
+            device=CHURRO,
+            goal=State.STOCK_BOOTED,
+            installs=FireOs6(build=None),
+            name=STOCK,
+            summary=f"Amazon's Fire OS BUILD, {BUILD} when left out, put back on both"
+            " slots, TWRP gone, keeping userdata, as Ganache's route does; needs the"
+            " debug pads connected.",
+            unlock=None,
+        ),
+        Target(
+            device=CHURRO,
+            goal=State.UNLOCKED_BOOTED,
+            installs=FireOs6(build=BUILD),
+            name=FIREOS6,
+            summary="root adb on the Fire OS 6 an Echo holds, in place where firebreak"
+            " lists it, keeping its setup; firebreak makes the rooted system image"
+            " itself, with TWRP in slot B, as it does for Ganache.",
+            unlock=BL2_CHURRO_V1_0_0,
+        ),
+    ),
+)
 # What the bootloader checks against the eFuse before it starts an image, by what holds
 # it. churro's U-Boot FIT declares anti-rollback version 2, read from the 8349 OTA's
 # uboot.img, which all six builds ship unchanged; the eFuse values were not read on a
@@ -194,32 +284,8 @@ ROOTFS = {
         "7d88f4db6e4e0b384161550c43658526d6853e8a666c885eab273ced19ed0efc",
     ),
 }
-DEBUG_PADS = (
-    "This Echo has no USB port: its bootloader's loader is reached over the seven"
-    " pads of the small power/debug board at its back, under the rubber ring."
-    " Solder or pogo-pin D+ (pad 2, the green wire), D- (pad 3, the white wire)"
-    " and ground (pin 5) to a USB cable, and leave pads 1, 4, 6 and 7 alone;"
-    " no 12 V has been reported on these pads, but check with a meter before"
-    " connecting anything. The Echo runs from its own adapter. At power-on its"
-    " bootloader shows itself as 0e8d:2000 for about a second, with no button"
-    " held: that is the window firebreak uploads the loader through. A step that"
-    " needs the loader asks for the Echo's power to be cut and connected again"
-    " while firebreak listens for it."
-)
-CHURRO = Device(
-    features=frozenset({Feature.AB_SLOTS, Feature.UBI}),
-    models=frozenset({"AEOCO"}),
-    name="churro",
-    product="churro",
-    short_gesture=DEBUG_PADS,
-    title="Echo Pop (1st Generation, 2023)",
-    # No TWRP for churro has been published. The recovery source below is
-    # Cannoli's, repacked with churro's own USB init; it reports
-    # `ro.product.device=cannoli`, and booted on the 8349 unit that ran the route
-    # on 2026-12-25, but has not run on another build or board revision.
-    twrp_models=frozenset(),
-    unlock_keeps_misc=True,
-)
+
+
 # The loader images this route makes for churro, each by its table under
 # `assets/churro`. The recovery loader is started in the RAM, as the slot
 # loaders are: nothing of this route goes into `uboot_b`. All four ran on one
@@ -232,6 +298,8 @@ TABLES = {
     "select-a": "select-a",
     "uboot_a": "root-a",
 }
+
+
 # What the route needs of the 8349 OTA, read from its payload with firebreak's own
 # reader. All six builds ship one bootloader, one U-Boot and one TEE; what an Echo on
 # older firmware carries, nothing has read.
@@ -272,10 +340,6 @@ NAND = Nand(
     product="churro",
     # Cannoli's TWRP, the stand-in recovery, reports Cannoli's product in
     # `ro.product.device`; confirmed on no churro yet.
-    recovery_product="cannoli",
-    # The optional tools the TWRP ramdisk carries bring it over BOOT_READ; none is
-    # needed to boot, reach adb or run the backup and repack. The Python stdlib has
-    # no interpreter beside it, and nano's terminfo is only nano's.
     ramdisk_drop=(
         "etc/python/",
         "sbin/bash",
@@ -284,15 +348,19 @@ NAND = Nand(
         "sbin/etc/nano/",
         "sbin/etc/terminfo/",
     ),
+    # The optional tools the TWRP ramdisk carries bring it over BOOT_READ; none is
+    # needed to boot, reach adb or run the backup and repack. The Python stdlib has
+    # no interpreter beside it, and nano's terminfo is only nano's.
+    ramdisk_rc="init.recovery.mt8519.rc",
     # Cannoli's tree starts its light ring's script from this file. churro has no
     # ring, so the packer empties it and churro's own USB init takes the ramdisk's
     # USB start, as Ganache's empties Brownie's.
-    ramdisk_rc="init.recovery.mt8519.rc",
     recipes=TABLES,
+    recovery_config=b"churro-pvt-recovery\0",
     # The recovery configuration churro's boot.img FIT carries is
     # `churro-pvt-recovery`, read from the 8349 OTA's FIT. Another unit's board
     # revision may carry another; read its FIT and set this before flashing.
-    recovery_config=b"churro-pvt-recovery\0",
+    recovery_product="cannoli",
     rollback=ROLLBACK,
     stock={
         "boot_a": BOOT[BUILD],
@@ -303,74 +371,6 @@ NAND = Nand(
         ),
     },
     system_limit=131088384,
-)
-
-
-# All four come from Cannoli's own release, none from a churro one (there is none):
-# the recovery, the daemon, the tool that patches its SELinux policy and the UBI
-# helper hold Cannoli's programs, packed again for churro by firebreak's own packer
-# with churro's USB init and bind scripts. USED AS A STAND-IN for the churro
-# recovery until a churro TWRP is published; it booted on one churro on 2026-12-25.
-BL2_CHURRO_V1_0_0 = Unlock(
-    author=GAMER92000,
-    device=CHURRO,
-    family="bl2",
-    files={"adbd": ADBD, "tools": TOOLS, "ubivol": UBIVOL},
-    plan=(
-        LoadRam(image="access", product="churro"),
-        LoadRam(image="select-a", label="keep slot A selected", product=BCB),
-        FastbootFlash(image="boot_b", label="write TWRP to slot B", target="boot_b"),
-        LoadRam(
-            image="recovery-b",
-            label="select slot B and ask stock for its recovery",
-            product=REC,
-        ),
-        Reboot(label="restart into slot B's TWRP"),
-        Backup(),
-        Repack(),
-        Write(image="system_a", label="write the rooted system", target="system_a"),
-        Write(image="boot_a", label="write slot A's stock boot image", target="boot_a"),
-        Write(
-            image="uboot_a", label="write slot A's rooted bootloader", target="uboot_a"
-        ),
-        LoadRam(image="select-a", label="select slot A", product=BCB),
-        Reboot(label="restart into rooted Fire OS"),
-    ),
-    requires=frozenset({Feature.AB_SLOTS, Feature.UBI}),
-    source=RECOVERY,
-    version="1.0.0",
-)
-
-
-CONFIG = DeviceConfig(
-    adb_off_builds=frozenset(BUILDS),
-    builds=BUILDS,
-    default_build=BUILD,
-    default_target=FIREOS6,
-    device=CHURRO,
-    loader_unlock=BL2_CHURRO_V1_0_0,
-    targets=(
-        Target(
-            device=CHURRO,
-            goal=State.STOCK_BOOTED,
-            installs=FireOs6(build=None),
-            name=STOCK,
-            summary=f"Amazon's Fire OS BUILD, {BUILD} when left out, put back on both"
-            " slots, TWRP gone, keeping userdata, as Ganache's route does; needs the"
-            " debug pads connected.",
-            unlock=None,
-        ),
-        Target(
-            device=CHURRO,
-            goal=State.UNLOCKED_BOOTED,
-            installs=FireOs6(build=BUILD),
-            name=FIREOS6,
-            summary="root adb on the Fire OS 6 an Echo holds, in place where firebreak"
-            " lists it, keeping its setup; firebreak makes the rooted system image"
-            " itself, with TWRP in slot B, as it does for Ganache.",
-            unlock=BL2_CHURRO_V1_0_0,
-        ),
-    ),
 )
 
 
