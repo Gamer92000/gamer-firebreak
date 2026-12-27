@@ -123,6 +123,7 @@ class Run:
 def run(*, monkeypatch: pytest.MonkeyPatch) -> Run:
     found = Run(monkeypatch=monkeypatch)
     found.target(name="fireos5")
+    route.SESSION.erase_confirmed = True
     return found
 
 
@@ -327,6 +328,23 @@ def test_a_donut_is_asked_for_its_bootrom_and_for_the_password_first(
     assert asked == [1]
     assert route.waiting_line(device=DONUT) == ""
     assert "green ring" in route.waiting_line(device=BISCUIT)
+
+
+def test_a_donut_is_asked_only_once_its_watchdog_is_off(
+    *, monkeypatch: pytest.MonkeyPatch, run: Run
+) -> None:
+    run.target(device=DONUT, name="fireos6")
+    monkeypatch.setattr(name="factory_reset", target=route.ARGUMENTS, value=True)
+    route.SESSION.erase_confirmed = False
+    asks: list[object] = []
+    monkeypatch.setattr(
+        name="kamakiri_step", target=route, value=lambda **o: asks.append(o["ask"])
+    )
+    run.states = [route.State.BOOTROM]
+    with pytest.raises(RanOutError):
+        route.root()
+    with pytest.raises(route.FatalError, match="unless firebreak already rooted it"):
+        asks[0]()
 
 
 def test_a_dot_at_its_goal_has_its_updater_hidden(
@@ -623,14 +641,14 @@ def test_a_radar_takes_amonet_radars_chain_not_biscuits(
     assert run.stepped == []
 
 
-def test_a_reset_route_takes_five_steps(*, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_reset_route_takes_six_steps(*, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(name="factory_reset", target=route.ARGUMENTS, value=True)
     monkeypatch.setattr(
         name="target",
         target=route.ARGUMENTS,
         value=TARGETS[BISCUIT]["fireos6"],
     )
-    assert route.stages()[route.State.UNLOCKED_TWRP].steps == 5
+    assert route.stages()[route.State.UNLOCKED_TWRP].steps == 6
 
 
 def test_a_restore_left_for_fastboot_that_never_arrives_still_fails(
@@ -679,11 +697,12 @@ def test_a_rooted_donut_counts_its_bootloader_request_as_a_step(
     assert route.stages()[route.State.UNLOCKED_BOOTED].steps == 2
 
 
-def test_a_rooted_dot_given_factory_reset_reinstalls_from_twrp(
+def test_a_rooted_dot_is_left_alone_by_the_default_reset(
     *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, run: Run
 ) -> None:
     run.target(name="fireos6")
     monkeypatch.setattr(name="factory_reset", target=route.ARGUMENTS, value=True)
+    route.SESSION.erase_confirmed = False
     ran: list[str] = []
     table = {
         route.State.UNLOCKED_BOOTED: route.Stage(
@@ -691,33 +710,13 @@ def test_a_rooted_dot_given_factory_reset_reinstalls_from_twrp(
             steps=1,
             then=route.State.UNLOCKED_TWRP,
         ),
-        route.State.UNLOCKED_TWRP: route.Stage(
-            run=lambda: ran.append("install"),
-            steps=5,
-            then=route.State.UNLOCKED_BOOTED,
-        ),
     }
     monkeypatch.setattr(name="stages", target=route, value=lambda: table)
-    run.said["getprop ro.build.version.name"] = "Fire OS 6.5.7.4"
-    run.states = [
-        route.State.UNLOCKED_BOOTED,
-        route.State.UNLOCKED_TWRP,
-        route.State.UNLOCKED_BOOTED,
-    ]
+    run.said["getprop ro.build.version.name"] = "Fire OS 6575.1 (NS65751/8888)"
+    run.states = [route.State.UNLOCKED_BOOTED]
     route.root()
-    out = said(capsys=capsys)
-    assert ran == ["reboot", "install"]
-    assert "runs rooted Fire OS 6 on an unlocked bootloader. Rebooting it" in out
-    assert "rooted: Fire OS 6.5.7.4, with root adb" in out
-    assert (
-        "amonet, the unlock this run used, is the work of Roger Ortiz (Rortiz2):"
-        " https://github.com/R0rt1z2 If this tool helped bring new life to an old"
-        " device, consider supporting Roger's continued unlocking work:"
-        " - https://www.paypal.com/paypalme/R0rt1z2/ - https://ko-fi.com/r0rt1z2"
-        " - https://github.com/sponsors/R0rt1z2 Unlock thread for the Echo Dot (2nd"
-        " Generation):"
-        f" {BISCUIT.thread}"
-    ) in out
+    assert ran == []
+    assert "rooted: Fire OS 6575.1 (NS65751/8888), with root adb" in said(capsys=capsys)
 
 
 def test_a_rooted_dot_on_a_build_it_does_not_know_keeps_its_adb(
@@ -820,7 +819,7 @@ def test_a_rooted_dot_on_another_build_than_to_says_it_is_erased(
         ),
     )
     monkeypatch.setattr(name="exact", target=route.ARGUMENTS, value=True)
-    monkeypatch.setattr(name="upgrade_confirmed", target=route.SESSION, value=True)
+    monkeypatch.setattr(name="factory_reset", target=route.ARGUMENTS, value=True)
     ran: list[str] = []
     table = {
         route.State.UNLOCKED_BOOTED: route.Stage(
@@ -936,6 +935,52 @@ def test_a_rooted_dot_with_adb_open_as_asked_stays(
     out = said(capsys=capsys)
     assert "with root adb, open to any computer." in out
     assert "Rebooting" not in out
+
+
+@pytest.mark.parametrize("forced", [False, True])
+@pytest.mark.parametrize(
+    ("device", "name", "booted"),
+    [(RADAR, "fireos6", "UNLOCKED_BOOTED"), (ROOK, "fireos5", "ROOTED")],
+)
+def test_a_rooted_echo_is_asked_only_where_the_reset_is_explicit(  # ruff: ignore[too-many-arguments]
+    *,
+    booted: str,
+    device: Device,
+    forced: bool,
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    run: Run,
+) -> None:
+    run.target(device=device, name=name)
+    monkeypatch.setattr(name="factory_reset", target=route.ARGUMENTS, value=True)
+    monkeypatch.setattr(name="reset_rooted", target=route.ARGUMENTS, value=forced)
+    monkeypatch.setattr(name="adb_changes", target=route, value=lambda: not forced)
+    monkeypatch.setattr(name="read_prop", target=route, value=lambda **_: "")
+    monkeypatch.setattr(name="adb_change", target=route, value=lambda **_: "changing")
+    monkeypatch.setattr(name="cover", target=route.screen, value=lambda **_: None)
+    asked: list[bool] = []
+    monkeypatch.setattr(
+        name="confirm_erase", target=route, value=lambda **_: asked.append(True)
+    )
+    ran: list[str] = []
+    state = route.State[booted]
+    table = {
+        state: route.Stage(
+            run=lambda: ran.append("reboot"), steps=1, then=route.State.UNLOCKED_TWRP
+        ),
+        route.State.UNLOCKED_TWRP: route.Stage(
+            run=lambda: ran.append(f"erases {route.ARGUMENTS.factory_reset}"),
+            steps=1,
+            then=state,
+        ),
+    }
+    monkeypatch.setattr(name="stages", target=route, value=lambda: table)
+    run.said["getprop ro.build.version.name"] = "Fire OS 6575.1 (NS65751/8888)"
+    run.states = [state, state, route.State.UNLOCKED_TWRP]
+    with pytest.raises(RanOutError):
+        route.root()
+    assert ran == ["reboot", f"erases {forced}"]
+    assert asked == ([True] if forced else [])
 
 
 @pytest.mark.parametrize(
@@ -1108,6 +1153,45 @@ def test_a_run_after_boot0_was_erased_goes_through_the_bootrom(
     assert "amonet-biscuit-v2.0.1 is written" in said(capsys=capsys)
 
 
+@pytest.mark.parametrize(
+    ("name", "reset", "start", "asks"),
+    [
+        ("fireos6", True, "STOCK_FASTBOOT", True),
+        ("fireos6", True, "UNLOCKED_TWRP", False),
+        ("fireos6", False, "STOCK_FASTBOOT", False),
+        ("fireos6", True, "UNLOCKED_FASTBOOT", False),
+        ("fireos6", True, "AMONET_FIREOS5_TWRP", True),
+        ("fireos6", True, "AMONET_FIREOS5_BBOE_TWRP", True),
+        ("fireos6", True, "AMONET_TWRP_BOOT_MOVED", True),
+        ("fireos5", False, "UNLOCKED_TWRP", True),
+    ],
+)
+def test_a_run_asks_before_the_first_stage_of_an_erase(  # ruff: ignore[too-many-arguments]
+    *,
+    asks: bool,
+    monkeypatch: pytest.MonkeyPatch,
+    name: str,
+    reset: bool,
+    run: Run,
+    start: str,
+) -> None:
+    run.target(name=name)
+    monkeypatch.setattr(name="factory_reset", target=route.ARGUMENTS, value=reset)
+    route.SESSION.erase_confirmed = False
+    ran: list[str] = []
+    state = route.State[start]
+    table = {state: route.Stage(run=lambda: ran.append("stage"), steps=1, then=None)}
+    monkeypatch.setattr(name="stages", target=route, value=lambda: table)
+    run.states = [state]
+    if asks:
+        with pytest.raises(route.FatalError, match="erases this Echo Dot"):
+            route.root()
+    else:
+        with pytest.raises(RanOutError):
+            route.root()
+    assert ran == ([] if asks else ["stage"])
+
+
 def test_a_run_fetches_its_route_s_downloads_before_the_first_stage(
     *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, run: Run
 ) -> None:
@@ -1132,6 +1216,22 @@ def test_a_run_fetches_its_route_s_downloads_before_the_first_stage(
     assert "Keep the Echo Dot (2nd Generation) plugged in" in out
     assert "state: stock-fastboot" in out
     assert route.SESSION.stock_seen
+
+
+@pytest.mark.parametrize("name", ["fireos5", "fireos6"])
+def test_a_run_in_the_bootrom_asks_before_it_writes_the_chain(
+    *, monkeypatch: pytest.MonkeyPatch, name: str, run: Run
+) -> None:
+    run.target(name=name)
+    monkeypatch.setattr(
+        name="factory_reset", target=route.ARGUMENTS, value=name == "fireos6"
+    )
+    route.SESSION.erase_confirmed = False
+    run.states = [route.State.BOOTROM]
+    with pytest.raises(route.FatalError, match="erases this Echo Dot") as stopped:
+        route.root()
+    assert ("unless firebreak already" in stopped.value.message) is (name == "fireos6")
+    assert run.stepped == []
 
 
 def test_a_run_leaves_one_blank_line_before_the_fastboot_wait(
@@ -1374,37 +1474,6 @@ def test_a_spot_at_its_goal_shows_its_updater_only_behind_the_hosts_block(
     assert said_blocked in " ".join(said(capsys=capsys).split())
 
 
-def test_a_spot_reset_from_its_goal_closes_its_last_step(
-    *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, run: Run
-) -> None:
-    run.target(device=ROOK, name="fireos5")
-    monkeypatch.setattr(name="cover", target=route.screen, value=lambda **_: None)
-    monkeypatch.setattr(name="factory_reset", target=route.ARGUMENTS, value=True)
-    monkeypatch.setattr(name="set_updater_hidden", target=route, value=lambda **_: None)
-    monkeypatch.setattr(name="update_hosts_blocked", target=route, value=lambda: True)
-    table = {
-        route.State.ROOTED: route.Stage(
-            run=lambda: None, steps=1, then=route.State.UNLOCKED_TWRP
-        ),
-        route.State.UNLOCKED_TWRP: route.Stage(
-            run=lambda: route.PROGRESS.begin(label="waiting for root adb"),
-            steps=1,
-            then=route.State.ROOTED,
-        ),
-    }
-    monkeypatch.setattr(name="stages", target=route, value=lambda: table)
-    run.states = [
-        route.State.ROOTED,
-        route.State.UNLOCKED_TWRP,
-        route.State.ROOTED,
-    ]
-    route.root()
-    assert not route.PROGRESS.open
-    out = said(capsys=capsys)
-    assert out.index("waiting for root adb") < out.index("is rooted")
-    assert "waiting for root adb ✅" in out
-
-
 @pytest.mark.parametrize(
     ("returned", "expected"),
     [(False, ["first", "second"]), (None, ["first"])],
@@ -1412,6 +1481,7 @@ def test_a_spot_reset_from_its_goal_closes_its_last_step(
 def test_a_stage_counts_its_passes_unless_it_returns_false(
     *, expected: list[str], monkeypatch: pytest.MonkeyPatch, returned: bool | None
 ) -> None:
+    route.SESSION.erase_confirmed = True
     ran: list[str] = []
     states = iter([
         route.State.UNLOCKED_FASTBOOT,
@@ -1880,7 +1950,7 @@ def test_each_target_has_its_route_s_stages(*, monkeypatch: pytest.MonkeyPatch) 
             False,
             {"rooted": 0, "stock": None, "twrp": None, "v1.1.0": None},
         ),
-        ("fireos6", True, {"rooted": 6, "stock": 7, "twrp": 5, "v1.1.0": 9}),
+        ("fireos6", True, {"rooted": 0, "stock": 8, "twrp": 6, "v1.1.0": 10}),
     ],
 )
 def test_fastboot_counts_the_steps_the_route_takes(

@@ -18,7 +18,9 @@ from firebreak.ui import (
     SESSION,
     FatalError,
     again,
+    confirm,
     invocation,
+    reset_command,
     title,
     warn,
 )
@@ -30,6 +32,25 @@ ERASED_OK = "erased-ok"
 
 
 WIPED_OK = "wiped-ok"
+
+
+def confirm_erase(*, certain: bool = True) -> None:
+    if SESSION.erase_confirmed:
+        return
+    confirm(
+        force=SESSION.no_wait,
+        question=f"Erase this {title()}?",
+        what=f"this run erases this {title()}'s Wi-Fi and Alexa setup and"
+        " everything else in /data before it installs Fire OS"
+        + (
+            ""
+            if certain or ARGUMENTS.reset_rooted
+            else ", unless firebreak already rooted it on build"
+            f" {ARGUMENTS.target.installs.build}"
+        )
+        + ("; --no-factory-reset keeps them" if ARGUMENTS.factory_reset else ""),
+    )
+    SESSION.erase_confirmed = True
 
 
 def discard_note(*, said: str) -> None:
@@ -75,16 +96,17 @@ def offer_factory_reset(*, why: str) -> None:
         if answer.strip().lower() == "yes":
             print()
             SESSION.shown = None
+            SESSION.erase_confirmed = True
             ARGUMENTS.factory_reset = True
             return
-    command = invocation(options=[*sys.argv[1:], "--factory-reset"])
     raise FatalError(
         message=f"{why}, so Fire OS 6 was not written. To erase it and install"
-        f" Fire OS 6 {build}, run {command}"
+        f" Fire OS 6 {build}, run {reset_command()}"
     )
 
 
 def wipe_userdata() -> None:
+    confirm_erase()
     PROGRESS.begin(estimate=10, label="wiping cache and data")
     if SESSION.screen is None:
         adb_shell(command="twrp wipe cache", timeout=120)

@@ -9,6 +9,7 @@ import update_checker
 
 from firebreak import __main__ as main
 from firebreak.devices import BISCUIT, BUILDS, DEFAULTS, DONUT, RADAR, TARGETS
+from firebreak.devices.cupcake import CUPCAKE
 from firebreak.run import identify
 
 if TYPE_CHECKING:
@@ -339,6 +340,17 @@ def test_a_target_only_one_device_has_reads_no_bootrom(
         main.cli()
 
 
+def test_an_empty_build_to_unlock_to_is_refused(
+    *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        name="argv", target=sys, value=["firebreak", "unlock", "--to", "", "--force"]
+    )
+    with pytest.raises(SystemExit):
+        main.parsed()
+    assert "BUILD is empty" in capsys.readouterr().err
+
+
 def test_an_option_before_a_command_that_does_not_take_it_is_refused(
     *,
     capsys: pytest.CaptureFixture[str],
@@ -350,6 +362,34 @@ def test_an_option_before_a_command_that_does_not_take_it_is_refused(
     with pytest.raises(SystemExit):
         main.parsed()
     assert "report takes no --force" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("options", "reset", "rooted"),
+    [
+        ([], True, False),
+        (["--factory-reset"], True, True),
+        (["--no-factory-reset"], False, False),
+    ],
+    ids=["default", "factory-reset", "no-factory-reset"],
+)
+@pytest.mark.parametrize("device", [BISCUIT, RADAR], ids=["biscuit", "radar"])
+def test_an_unlock_resets_unless_told_not_to(
+    *,
+    device: Device,
+    monkeypatch: pytest.MonkeyPatch,
+    options: list[str],
+    reset: bool,
+    rooted: bool,
+) -> None:
+    ran(device=device, monkeypatch=monkeypatch)
+    monkeypatch.setattr(
+        name="argv", target=sys, value=["firebreak", "unlock", "fireos6", *options]
+    )
+    with pytest.raises(SystemExit):
+        main.cli()
+    assert main.ARGUMENTS.factory_reset is reset
+    assert main.ARGUMENTS.reset_rooted is rooted
 
 
 @pytest.mark.parametrize(
@@ -485,25 +525,10 @@ def test_reset_is_refused_on_a_target_that_installs_no_fire_os_6(
     monkeypatch.setattr(
         name="argv",
         target=sys,
-        value=["firebreak", "unlock", "fireos5", "--factory-reset"],
+        value=["firebreak", "unlock", "fireos5", "--no-factory-reset"],
     )
-    with pytest.raises(main.FatalError, match="fireos5 takes no --factory-reset"):
+    with pytest.raises(main.FatalError, match="fireos5 takes no --no-factory-reset"):
         main.cli()
-
-
-@pytest.mark.parametrize("device", [BISCUIT, RADAR], ids=["biscuit", "radar"])
-def test_reset_reaches_a_fire_os_6_unlock(
-    *, device: object, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    ran(device=device, monkeypatch=monkeypatch)
-    monkeypatch.setattr(
-        name="argv",
-        target=sys,
-        value=["firebreak", "unlock", "fireos6", "--factory-reset"],
-    )
-    with pytest.raises(SystemExit):
-        main.cli()
-    assert main.ARGUMENTS.factory_reset is True
 
 
 def test_stock_asks_before_a_build_not_verified(
@@ -567,7 +592,7 @@ def test_stock_takes_no_wait_as_force(
         name="argv", target=sys, value=["firebreak", "stock", "--no-wait"]
     )
     assert main.parsed().force is True
-    assert "--no-wait is deprecated and goes away in firebreak 2.0" in (
+    assert "--no-wait is deprecated and goes away in firebreak 3.0" in (
         capsys.readouterr().out
     )
     monkeypatch.setattr(name="argv", target=sys, value=["firebreak", "stock"])
@@ -648,13 +673,42 @@ def test_the_stock_help_names_each_default_and_the_builds_command() -> None:
     assert "`firebreak builds` lists every build" in text
 
 
-def test_to_installs_its_build_exactly(*, monkeypatch: pytest.MonkeyPatch) -> None:
-    asked: list[str] = []
+def test_the_two_reset_flags_exclude_each_other(
+    *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
-        name="confirm",
-        target=main,
-        value=lambda *, question, **_: asked.append(question),
+        name="argv",
+        target=sys,
+        value=["firebreak", "unlock", "--factory-reset", "--no-factory-reset"],
     )
+    with pytest.raises(SystemExit):
+        main.parsed()
+    assert "exclude each other" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("build", "force", "asks"),
+    [("5411", False, True), ("5411", True, False), ("8888", False, False)],
+)
+def test_to_asks_before_a_build_not_verified_on_the_echo(
+    *, asks: bool, build: str, force: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ran(device=CUPCAKE, monkeypatch=monkeypatch)
+    monkeypatch.setattr(name="isatty", target=sys.stdin, value=lambda: False)
+    monkeypatch.setattr(
+        name="argv",
+        target=sys,
+        value=["firebreak", "unlock", "--to", build, *(["--force"] if force else [])],
+    )
+    with pytest.raises(main.FatalError if asks else SystemExit) as stopped:
+        main.cli()
+    if asks:
+        assert "build 5411 has not been unlocked onto" in str(stopped.value)
+    else:
+        assert main.ARGUMENTS.target.installs.build == build
+
+
+def test_to_installs_its_build_exactly(*, monkeypatch: pytest.MonkeyPatch) -> None:
     ran(device=DONUT, monkeypatch=monkeypatch)
     monkeypatch.setattr(
         name="argv", target=sys, value=["firebreak", "unlock", "--to", "8138"]
@@ -664,8 +718,7 @@ def test_to_installs_its_build_exactly(*, monkeypatch: pytest.MonkeyPatch) -> No
     assert main.ARGUMENTS.target.installs.build == "8138"
     assert main.ARGUMENTS.target.name == "fireos6"
     assert main.ARGUMENTS.exact is True
-    assert main.ARGUMENTS.factory_reset is False
-    assert asked == ["Unlock onto 8138 anyway?"]
+    assert main.ARGUMENTS.factory_reset is True
     assert TARGETS[DONUT]["fireos6"].installs.build != "8138"
 
 

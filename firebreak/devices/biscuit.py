@@ -522,12 +522,10 @@ CONFIG = DeviceConfig(
             goal=State.UNLOCKED_BOOTED,
             installs=FireOs6(build=DEFAULT_BUILD),
             name=FIREOS6,
-            summary=f"boot-root.zip's root adb on Fire OS 6 {DEFAULT_BUILD}, installed"
-            " over an older Fire OS 6, or over Fire OS 5.5.5.4 through Amazon's"
-            " bridge build 4315, if need be, which keeps the Dot's setup;"
-            " with --factory-reset, Fire OS 6"
-            f" {DEFAULT_BUILD} with TWRP {V2_0_1_TWRP_VERSION}, with the Dot"
-            " erased.",
+            summary=f"boot-root.zip's root adb on Fire OS 6 {DEFAULT_BUILD} with TWRP"
+            f" {V2_0_1_TWRP_VERSION}, with the Dot erased; with --no-factory-reset,"
+            " installed over an older Fire OS 6, or over Fire OS 5.5.5.4 through"
+            " Amazon's bridge build 4315, if need be, which keeps the Dot's setup.",
             unlock=UNLOCK_TO_FIREOS6,
         ),
     ),

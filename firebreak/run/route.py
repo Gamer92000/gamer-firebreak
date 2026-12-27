@@ -41,6 +41,7 @@ from firebreak.run.emos import stage_emos
 from firebreak.run.fireos.install import (
     BOOT_ROOT,
     TWRP,
+    check_forward,
     confirm_upgrade,
     stage_install_fireos6,
     stage_install_kamakiri,
@@ -61,6 +62,7 @@ from firebreak.run.fireos.root import (
     update_hosts_blocked,
 )
 from firebreak.run.fireos.system import build_number, outdated, system_image
+from firebreak.run.fireos.wipe import confirm_erase
 from firebreak.run.identify import NO_FASTBOOT_DRIVER, DriverWatch, check_target
 from firebreak.run.probe import state
 from firebreak.run.unlock import (
@@ -250,6 +252,17 @@ def credit_note(*, target: Target) -> None:
         show(text="\n\n".join(blocks) + "\n")
 
 
+def erases(*, current: State, target: Target) -> bool:
+    if target.unlock is None:
+        return False
+    if isinstance(target.installs, FireOs5Magisk):
+        return current not in FIREOS5_ROOTED
+    return ARGUMENTS.factory_reset and current not in {
+        State.UNLOCKED_FASTBOOT,
+        State.UNLOCKED_TWRP,
+    }
+
+
 def fireos5_stages() -> dict[State, Stage]:
     downgrades = frozenset({
         State.UNLOCKED_TWRP,
@@ -341,7 +354,7 @@ def fireos6_stages() -> dict[State, Stage]:
         State.UNLOCKED_TWRP: Stage(
             needs=(unlock.source, ota_build, BOOT_ROOT),
             run=stage_install_fireos6,
-            steps=install_steps() if ARGUMENTS.factory_reset else None,
+            steps=install_steps() + 1 if ARGUMENTS.factory_reset else None,
             then=State.UNLOCKED_BOOTED,
         ),
         State.AMONET_TWRP_BOOT_MOVED: Stage(
@@ -392,7 +405,7 @@ def kamakiri_stages() -> dict[State, Stage]:
             State.UNLOCKED_TWRP: Stage(
                 needs=(unlock.source, ota_build, BOOT_ROOT),
                 run=stage_install_kamakiri,
-                steps=install_steps() if ARGUMENTS.factory_reset else None,
+                steps=install_steps() + 1 if ARGUMENTS.factory_reset else None,
                 then=State.UNLOCKED_BOOTED,
             )
         }
@@ -608,7 +621,7 @@ def root() -> None:  # ruff: ignore[complex-structure, too-many-branches, too-ma
         stranded = current == State.STOCK_FASTBOOT and current not in table
         installed = bool(done & INSTALLED_FROM.get(target.goal, frozenset()))
         restored = target.unlock is None and bool(done & TWRPS)
-        resetting = (ARGUMENTS.factory_reset or upgrading) and not installed
+        resetting = upgrading and not installed
         ahead = AHEAD.get(current)
         if (
             DOWNLOADER.ident is None
@@ -650,6 +663,8 @@ def root() -> None:  # ruff: ignore[complex-structure, too-many-branches, too-ma
                     message=f"this {target.device.title} {why}, and firebreak has"
                     " no bootrom chain for it, so nothing was done."
                 )
+            if erases(current=State.BOOTROM, target=target):
+                confirm_erase(certain=isinstance(target.installs, FireOs5Magisk))
             chain = bootrom_chain()
             prefetch(
                 needs=dict.fromkeys((
@@ -760,15 +775,19 @@ def root() -> None:  # ruff: ignore[complex-structure, too-many-branches, too-ma
         if current == State.UNLOCKED_BOOTED == target.goal and not resetting:
             version = adb_shell(command="getprop ro.build.version.name")
             build = build_number(name=version)
-            if not installed and outdated(build=build):
-                confirm_upgrade(build=build)
+            if not installed and (ARGUMENTS.reset_rooted or outdated(build=build)):
+                if ARGUMENTS.factory_reset:
+                    confirm_erase()
+                else:
+                    check_forward(build=build)
+                    confirm_upgrade(build=build)
                 wanted = target.installs.build
                 say(
                     text=f"This {title()} runs rooted Fire OS 6 {build}. Rebooting it"
                     " into TWRP to "
                     + (
                         f"erase it and install {wanted}."
-                        if ARGUMENTS.exact
+                        if ARGUMENTS.factory_reset
                         else f"install {wanted} over it."
                     )
                 )
@@ -780,6 +799,7 @@ def root() -> None:  # ruff: ignore[complex-structure, too-many-branches, too-ma
                 if build not in BUILDS[target.device]:
                     say(text=adb_kept())
                 else:
+                    ARGUMENTS.factory_reset = False
                     say(text=adb_change(then="install boot-root again"))
                     prefetch(needs=needed(start=State.UNLOCKED_TWRP, table=table))
                     upgrading = True
@@ -852,6 +872,16 @@ def root() -> None:  # ruff: ignore[complex-structure, too-many-branches, too-ma
             cache_note()
             return
         if current == target.goal and not resetting:
+            if not installed and ARGUMENTS.reset_rooted:
+                confirm_erase()
+                say(
+                    text=f"This {title()} is rooted. Rebooting it into TWRP to erase"
+                    f" it and install {target.installs.build}."
+                )
+                prefetch(needs=needed(start=table[current].then, table=table))
+                upgrading = True
+                seen = None
+                continue
             if not installed and adb_changes():
                 build = (
                     read_prop(name="ro.build.version.number")
@@ -870,6 +900,8 @@ def root() -> None:  # ruff: ignore[complex-structure, too-many-branches, too-ma
                             f" {adb_wanted()} installs Fire OS 5 again, which"
                             " erases it",
                         )
+                        SESSION.erase_confirmed = True
+                    ARGUMENTS.factory_reset = False
                     say(
                         text=adb_change(
                             then="install Fire OS 5 again"
@@ -982,6 +1014,12 @@ def root() -> None:  # ruff: ignore[complex-structure, too-many-branches, too-ma
             check_target(target=target)
             if target.unlock is not None and not ARGUMENTS.insecure_adb:
                 adb_key()
+            if (
+                not upgrading
+                and not (current == State.BOOTROM and target.device in KAMAKIRI_UNLOCKS)
+                and erases(current=current, target=target)
+            ):
+                confirm_erase()
         prefetch(needs=stage_needs(current=current, table=table))
         if not done:
             warn(text=f"Keep the {title()} plugged in until firebreak finishes.")
@@ -1019,7 +1057,12 @@ def root_adb_stages() -> dict[State, Stage]:
 
 def stage_kamakiri() -> bool:
     unlock = KAMAKIRI_UNLOCKS[ARGUMENTS.target.device]
-    return kamakiri_step(source=unpack(download=unlock.source), unlock=unlock)
+    asks = erases(current=State.BOOTROM, target=ARGUMENTS.target)
+    return kamakiri_step(
+        ask=functools.partial(confirm_erase, certain=False) if asks else None,
+        source=unpack(download=unlock.source),
+        unlock=unlock,
+    )
 
 
 def stage_needs(*, current: State, table: dict[State, Stage]) -> list[Need]:
@@ -1123,7 +1166,7 @@ def waiting_line(*, device: Device) -> str:
 def walked(*, start: State, table: dict[State, Stage]) -> tuple[list[Stage], bool]:
     passing: list[Stage] = []
     for _ in range(len(table) + 1):
-        if start == ARGUMENTS.target.goal and (passing or not ARGUMENTS.factory_reset):
+        if start == ARGUMENTS.target.goal and (passing or not ARGUMENTS.reset_rooted):
             return passing, True
         stage = table.get(start)
         if stage is None:

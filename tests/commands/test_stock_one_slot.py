@@ -10,6 +10,7 @@ import pytest
 from firebreak.commands import stock, stock_one_slot
 from firebreak.devices import TARGETS
 from firebreak.devices.rook import ROOK, VERSION
+from firebreak.run.fireos import wipe
 from firebreak.ui import PROGRESS, FatalError
 
 if TYPE_CHECKING:
@@ -58,7 +59,7 @@ def staged(
         "check_boot0",
         "check_fit",
         "check_twrp",
-        "confirm",
+        "confirm_restore",
         "extract",
         "restore",
     ):
@@ -414,6 +415,17 @@ def test_the_stage_checks_everything_before_it_writes(*, staged: list[str]) -> N
         "check_twrp",
         "check_boot0",
         "check_fit",
-        "confirm",
+        "confirm_restore",
         "restore",
     ]
+
+
+@pytest.mark.usefixtures("rook")
+def test_the_yes_to_a_restore_covers_its_erase(
+    *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[object] = []
+    monkeypatch.setattr(name="confirm", target=stock, value=lambda **o: asked.append(o))
+    stock.confirm_restore(build=VERSION, table=False)
+    wipe.confirm_erase()
+    assert len(asked) == 1

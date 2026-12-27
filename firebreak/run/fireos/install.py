@@ -47,6 +47,7 @@ from firebreak.ui import (
     FatalError,
     again,
     confirm,
+    reset_command,
     title,
 )
 
@@ -64,6 +65,17 @@ FASTBOOT_WAIT = 120
 
 
 TWRP = biscuit.BBOE_RECOVERY
+
+
+def check_forward(*, build: str) -> None:
+    wanted = ARGUMENTS.target.installs.build
+    if ARGUMENTS.exact and build.isdigit() and int(build) > int(wanted):
+        raise FatalError(
+            message=f"this {title()} runs Fire OS 6 {build}, newer than {wanted},"
+            " and --no-factory-reset installs a build only over an older one, so"
+            f" nothing was written. Run {reset_command()} to erase it and install"
+            f" Fire OS 6 {wanted}."
+        )
 
 
 def confirm_upgrade(*, build: str, moved: bool = False) -> None:
@@ -92,13 +104,17 @@ def install_and_root() -> None:
         raise FatalError(
             message="this TWRP runs on a boot moved partition table. " + again()
         )
-    reset = ARGUMENTS.factory_reset
-    active = "" if reset else active_slot()
-    build = "" if reset else installed_build(slot=active)
+    active = active_slot()
+    build = (
+        kept_build(slot=active)
+        if ARGUMENTS.factory_reset
+        else installed_build(slot=active)
+    )
+    check_forward(build=build)
     bridged = "." in build
     if bridged:
         check_fireos5(version=build)
-    if ARGUMENTS.factory_reset or (ARGUMENTS.exact and outdated(build=build)):
+    if bridged and ARGUMENTS.factory_reset:
         build = ""
     elif bridged:
         write_bridge()
@@ -119,7 +135,7 @@ def install_and_root() -> None:
     wiped = not build
     upgraded = not wiped and outdated(build=build)
     confirm_upgrade(build=build, moved=moved)
-    if not reset or not PROGRESS.steps:
+    if not (wiped and ARGUMENTS.factory_reset) or not PROGRESS.steps:
         PROGRESS.steps = (
             PROGRESS.step
             + moving
@@ -167,6 +183,18 @@ def install_fireos6(*, wipe: bool) -> None:
                 message=f"installing Fire OS 6 {build} left the"
                 f" active slot {after!r}, where it was {before!r}. " + again()
             )
+
+
+def kept_build(*, slot: str) -> str:
+    build = installed_build(slot=slot)
+    if (
+        ARGUMENTS.reset_rooted
+        or not build.isdigit()
+        or SESSION.stock_seen
+        or outdated(build=build)
+    ):
+        return ""
+    return build
 
 
 def stage_install_fireos6() -> None:

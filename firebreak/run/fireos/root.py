@@ -39,8 +39,13 @@ from firebreak.reach.twrp import (
     write_system,
 )
 from firebreak.run.fireos.common import Shell, active_slot, adb_state, polled
-from firebreak.run.fireos.system import system_build, system_image, write_boot
-from firebreak.run.fireos.wipe import erased, wipe_userdata
+from firebreak.run.fireos.system import (
+    rooted_system,
+    system_build,
+    system_image,
+    write_boot,
+)
+from firebreak.run.fireos.wipe import confirm_erase, erased, wipe_userdata
 from firebreak.run.unlock import kaeru_chain
 from firebreak.ui import (
     ARGUMENTS,
@@ -49,6 +54,7 @@ from firebreak.ui import (
     FatalError,
     again,
     confirm,
+    reset_command,
     title,
 )
 
@@ -149,6 +155,15 @@ def install_magisk(*, magisk: pathlib.Path, work: pathlib.Path) -> None:
         raise FatalError(message=f"Magisk 17.3's files did not verify on the {title()}")
 
 
+def kept_system(*, build: str, system: str) -> bool:
+    return (
+        not ARGUMENTS.reset_rooted
+        and not SESSION.stock_seen
+        and build == ARGUMENTS.target.installs.build
+        and rooted_system(system=system)
+    )
+
+
 def key_type(*, value: bytes | str | None) -> str:
     text = value.encode() if isinstance(value, str) else value or b""
     try:
@@ -241,6 +256,7 @@ def root_slot(*, build: str, wiped: bool, zip_path: pathlib.Path) -> None:
 def stage_install_fireos(*, reboot: bool = True, slot: str = "") -> None:
     fireos = fetch(download=ARGUMENTS.target.installs.package)
     magisk = fetch(download=MAGISK)
+    confirm_erase()
     slot = slot or adb_shell(command="getprop ro.boot.slot_suffix", timeout=30)
     if slot not in {"_a", "_b"}:
         raise FatalError(message=f"TWRP reports the boot slot {slot!r}, not _a or _b")
@@ -279,30 +295,35 @@ def stage_install_root_adb() -> None:
     kaeru_chain(unlock=FASTBRICKS[ARGUMENTS.target.device])
     part = partitions()
     boot, system = (f"{DISK}p{part[name][0]}" for name in ("boot", "system"))
-    build = "" if ARGUMENTS.factory_reset else system_build(system=system)
-    if build.isdigit() and int(build) > int(installs.build):
+    build = system_build(system=system)
+    if (
+        not (ARGUMENTS.reset_rooted or (ARGUMENTS.factory_reset and SESSION.stock_seen))
+        and build.isdigit()
+        and int(build) > int(installs.build)
+    ):
         raise FatalError(
             message=f"the {title()} holds Fire OS build {build}, newer than"
             f" {installs.build}, the one firebreak roots, so nothing was written."
+            f" Run {reset_command()} to erase it and install {installs.build}."
         )
-    upgrade = build != installs.build
-    if upgrade and not (
-        ARGUMENTS.factory_reset or SESSION.stock_seen or SESSION.upgrade_confirmed
-    ):
-        held = f"Fire OS build {build}" if build else "a /system with no build"
+    reset = ARGUMENTS.factory_reset and not kept_system(build=build, system=system)
+    upgrade = reset or build != installs.build
+    if upgrade and not (reset or SESSION.stock_seen or SESSION.upgrade_confirmed):
         confirm(
             force=SESSION.no_wait,
             question=f"Write build {installs.build}'s /system?",
-            what=f"This {title()} holds {held}. firebreak writes"
+            what=f"This {title()} holds"
+            f" {f'Fire OS build {build}' if build else 'a /system with no build'}."
+            " firebreak writes"
             f" build {installs.build}'s /system over it. That keeps its setup and"
             " the rest of /data, but anything added to /system has to be installed"
             " again",
         )
         SESSION.upgrade_confirmed = True
-    PROGRESS.steps = PROGRESS.step + ARGUMENTS.factory_reset + upgrade + 3
+    PROGRESS.steps = PROGRESS.step + reset + upgrade + 3
     fireos = fetch(download=installs.package)
     image = root_adb_boot(fireos=fireos, key=lock_key())
-    if ARGUMENTS.factory_reset:
+    if reset:
         wipe_userdata()
     with tempfile.TemporaryDirectory(dir=CACHE) as temporary:
         work = pathlib.Path(temporary)

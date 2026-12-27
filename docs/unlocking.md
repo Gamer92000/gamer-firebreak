@@ -1869,21 +1869,67 @@ unlock's, not the stock bytes.
 | target | ends in | stops at |
 | --- | --- | --- |
 | `unlock fireos5` | amonet v1.1.0, TWRP 3.7.0_9-bboe2, rooted Fire OS 5.5.5.4 | amonet-fireos5-bboe-booted |
-| `unlock fireos5 [--factory-reset]` on the Echo Spot | amonet-rook v2.0.0's TWRP, root adb on Fire OS 5.5.6.9-9181 (690918120); its `/system` written only over an older build, or with `--factory-reset` | rooted |
-| `unlock fireos6 [--factory-reset]`, the default | amonet v2.0.1's TWRP, `boot-root.zip` on the Fire OS 6 installed; with `--factory-reset`, or no Fire OS 6 installed, on the default build, 8888, in both slots | unlocked-booted |
-| `unlock fireos6 --to BUILD` | the same on `BUILD`: rooted in place where `BUILD` is installed; otherwise the Echo erased and `BUILD` in both slots | unlocked-booted |
+| `unlock fireos5 [--no-factory-reset]` on the Echo Spot | amonet-rook v2.0.0's TWRP, root adb on Fire OS 5.5.6.9-9181 (690918120), the Echo erased and `/system` written; with `--no-factory-reset`, its `/system` written only over an older build | rooted |
+| `unlock fireos6 [--no-factory-reset]`, the default | amonet v2.0.1's TWRP, `boot-root.zip` on the default build, 8888, in both slots, the Echo erased; with `--no-factory-reset`, on the Fire OS 6 installed, 8888 installed over an older one | unlocked-booted |
+| `unlock fireos6 --to BUILD [--no-factory-reset]` | the same on `BUILD`; with `--no-factory-reset`, refused over a newer build | unlocked-booted |
 | `stock [BUILD]` | Amazon's Fire OS 6 `BUILD`, the default build when left out, the whole Echo erased | stock-booted |
 
-- `--to` is for a tool that expects one exact build, such as
-  echo-dot-assist. Any build other than `BUILD` counts as one to replace,
-  newer ones too, and the install erases userdata first. An older build over
-  a newer one's `/data` was never measured, and an erase leaves nothing for it
-  to meet, so the run asks nothing more than `--factory-reset` does. An Echo
-  already on `BUILD` is rooted in place, as a plain unlock roots the target's
-  build. Measured on 2026-12-27 on a rooted 8888 biscuit: `--to 8138` erased
-  it and installed 8138 in both slots in 7 steps, 3 min 39 s. A second
-  `--to 8138`, booted and from TWRP, rooted it in place and kept a file in
-  `/data`. A plain `unlock` then put 8888 back over its data.
+- An unlock erases by default, because an Echo that comes to it from stock
+  carries a setup firebreak never made, and an erase is the state each
+  route was measured from. An Echo already rooted on the build the run
+  needs is the exception: its setup is the user's own, and nothing has to be
+  installed, so it is rooted again in place. The run tells it from its
+  slot: a rooted mark, `adb_keys` or the blocked update hosts, and no
+  locked stock fastboot seen earlier in the run. On the Echo Spot and the
+  Echo Show 5 only the blocked hosts mark it. A read that is cut, or a
+  slot that does not mount, stops the run: it says nothing about what the
+  Echo holds. A run that finds rooted Fire OS started and only changes its adb
+  keeps the setup whatever the slot's mark or build. `--factory-reset` erases a
+  rooted Echo too, which is the way to wipe one before it changes hands.
+- A run that erases asks before the first stage that writes, and `--force`
+  answers it. An unlocked fastboot or amonet v2's TWRP waits until the slot is
+  read, since a rooted Echo there keeps its setup. The Fire OS 5 chain's TWRP
+  does not wait: the next write leaves Fire OS 5 unable to start. In the
+  bootrom the run cannot read the slot, so the question says that an Echo
+  already rooted on the build keeps its setup. On a kamakiri device it comes
+  after the watchdog is off, or a slow answer would lose the bootrom.
+- `--no-factory-reset` brings back the install over the data, which moves only
+  forward: an older build over a newer one's `/data` was never measured.
+- `--to` is for a tool that expects one exact build, such as echo-dot-assist.
+  It asks before a build that is not verified on the Echo, as `stock` does,
+  and `--force` answers it. Any build other than `BUILD` counts as one to
+  replace, newer ones too. With `--no-factory-reset`, a Fire OS 5 Echo and a
+  `BUILD` below 4315 stop, because the setup moves through 4315. Measured on
+  2026-12-27 on a rooted 8888 biscuit: `--to 8138` erased it and installed
+  8138 in both slots in 7 steps, 3 min 39 s. A second `--to 8138`, booted and
+  from TWRP, rooted it in place and kept a file in `/data`. A plain `unlock`
+  then put 8888 back over its data.
+- Measured with the erase as the default on 2026-12-27, on the same biscuit
+  rooted on 8888, with no terminal: a plain `unlock`, and one with
+  `--factory-reset`, wrote nothing and kept a file in `/data`. The second was
+  an alias for the default then. `--to 8138 --no-factory-reset` was refused
+  over 8888, and `--to 8138` stopped at the erase question, both before any
+  write. `--to 8138 --force` erased it and installed 8138 in 7 steps, 3 min 34
+  s. `unlock --no-factory-reset --force` then installed 8888 over 8138 in 6
+  steps, 3 min 32 s, and kept a file in `/data`. With `--factory-reset` made
+  to erase a rooted Echo, the same day on 8888: without a terminal, and with a
+  `no` typed at one, it wrote nothing and kept the file. A `yes` erased the
+  Echo and installed 8888 in 7 steps, 3 min 42 s. A plain `unlock` from TWRP
+  asked nothing and kept the file.
+- An adb lock change was measured on 2026-12-27 on the same biscuit, booted on
+  rooted 8888: `unlock --insecure-adb` and then `unlock` asked nothing, took
+  about 1 min each and kept `/data`. So did an `unlock` with `adb_keys` and
+  the blocked hosts taken out of both slots, as firebreak 1.1.x left them.
+  From stock 8888 in its locked fastboot, `unlock` asked before any write, a
+  `no` left the bootloader locked, and a `yes` erased and rooted it in 8
+  steps, 4 min 1 s. `stock` asked once, and took 17 steps, 2 min 43 s.
+- The kamakiri question was measured on 2026-12-28 on a donut on rooted 8888,
+  taken into its bootrom by the button. `unlock` asked there, and said that an
+  Echo already rooted on 8888 keeps its setup. After a `yes` it skipped every
+  bootloader write, erased nothing, and kept `/data` and its Wi-Fi network, in
+  14 steps, 1 min 41 s. The answer came within 10 s, so this run does not
+  show that the bootrom outlives a slow one. The `twrp` run of 2026-12-19
+  does, with an answer after about a minute.
 - Each poll picks the stage for the state found and the target, so a run
   goes from any state to any target, a rooted Echo included. Every state has
   at most one stage per target, so a table does what a search over the
@@ -1907,12 +1953,11 @@ unlock's, not the stock bytes.
 
 ### Install: Fire OS 6 with boot-root.zip
 
-- With `--factory-reset`, the XDA procedure: in the device's amonet TWRP it runs
+- By default, the XDA procedure: in the device's amonet TWRP it runs
   `twrp wipe cache`, `twrp format data`, and `twrp install` of the OTA twice,
   with a reboot into recovery between, then `twrp install` of
-  `boot-root.zip` and a reboot. A run with `--factory-reset` reboots an Echo
-  already rooted on Fire OS 6 into TWRP for it. Without the flag, that Echo is
-  at the goal and the run changes nothing.
+  `boot-root.zip` and a reboot. An Echo already rooted on the build is at
+  the goal, and the run changes nothing.
 - It pushes the OTA to `/sdcard` before each install. A `/sdcard` on a
   `/data` that did not mount is TWRP's RAM: the push and its read-back pass,
   and the reboot loses the file.
@@ -2051,7 +2096,7 @@ unlock's, not the stock bytes.
 - `RC=0` alone does not show that the zip patched anything: it skips a slot
   with no `default.prop` and still ends with 0. The run also needs the zip's
   `slot _a: neutering ota updates` line, for the active slot, in TWRP's log.
-- Without `--factory-reset` the run skips the wipes. It mounts the active
+- With `--no-factory-reset` the run skips the wipes. It mounts the active
   slot's `system` read-only and reads `ro.build.version.name`. The target's
   build, or a newer one, gets `boot-root.zip` over what is there. The zip
   finds its targets in any build: the adbd site by a byte pattern, the
@@ -2105,7 +2150,7 @@ unlock's, not the stock bytes.
   Read on hardware, 2026-12-07: a donut on stock 8349, unlocked through its
   bootrom, was not asked, and the same donut restored to rooted 8349 was.
 - A slot with neither Fire OS 5 nor Fire OS 6 leaves nothing to keep, so the
-  run installs the target's build as `--factory-reset` does. A slot with Fire
+  run installs the target's build as a reset does. A slot with Fire
   OS 5 takes the move below, or stops. The OTA downloads in the background
   either way. A read without its `build-ok` marker stops the run: a USB drop
   must not lead to a wipe.
@@ -2331,7 +2376,7 @@ moved the setup in 37 s.
   `migrated`, and sets `MIGRATION_PUFFIN_FINISH`. On failure it sets
   `MIGRATION_PUFFIN_FAIL`, and its rollback service switches to the other
   slot.
-- So without `--factory-reset`, a slot that holds Fire OS 5.5.5.4 takes that
+- So with `--no-factory-reset`, a slot that holds Fire OS 5.5.5.4 takes that
   path. firebreak writes 4315's boot and then its system to both slots,
   installs `boot-root.zip` over them and blocks updates there, starts it, and
   waits up to 10 minutes for `MIGRATION_PUFFIN_FINISH` and a non-empty
@@ -2425,7 +2470,7 @@ moved the setup in 37 s.
   `MIGRATION_CSM_FINISH` and `init.svc.csm2puffin` to read `stopped`.
 - So a run that finds the Dot already in its Fire OS 5 chain's TWRP, as
   `backup` and `twrp` leave it, writes nothing there unless it passed the
-  check from Fire OS 5 itself or has `--factory-reset`. It stops and says to
+  check from Fire OS 5 itself or erases. It stops and says to
   run `reboot` first.
 - The check also hides `com.amazon.device.software.ota` and deletes
   `/cache/recovery/command` and `/data/ota_package/*.bin`. A queued update
@@ -2438,18 +2483,18 @@ moved the setup in 37 s.
   A 5.5.5.4 whose reports are missing, or not all 1, stops the run too.
 - radar stops the run on any Fire OS 5, before its system and data are
   written. A run that reached TWRP through the bootrom has written the unlock
-  chain by then, so the next run needs `--factory-reset`. Amazon offers
+  chain by then, so the next run has to erase. Amazon offers
   radar its own 4315, but the route was measured only on biscuit. radar
   runs amonet-radar's chain, and its 4315 and 5.5.5.4 were not read.
 - For these two stops, a run on a terminal asks first whether to erase the
-  Echo. A `yes` continues as `--factory-reset` from that point, so the
+  Echo. A `yes` continues as a reset from that point, so the
   unlock chain is not written twice. Two users on Discord, who got only the
   error, asked which command to run. `--force` does not answer the question,
   because the erase loses the setup. Without a terminal, or on any other
-  answer, the run stops and prints the whole command with `--factory-reset`.
+  answer, the run stops and prints the whole command with
+  `--factory-reset`.
 - Each move is asked for first, as a question to answer yes, or `--force`. It
-  takes two more boots and the 4315 write, where `--factory-reset` takes
-  neither.
+  takes two more boots and the 4315 write, where a reset takes neither.
 - A run stopped after the 4315 write finds 4315 in the slot. While
   `rollback_required.txt` is still there, it starts 4315 again for the move
   before the upgrade. Boot goes first because the run reads a slot's build
@@ -2511,8 +2556,10 @@ locked fastboot gets the fastbrick, and in any TWRP the restore runs.
   device's default, because the verified list grew to every build, and it
   buried the options.
 - `--no-wait` was the flag that started the writes without the 10-second
-  countdown. `--force` does that now, and `--no-wait` is a hidden alias for it
-  until 2.0, with a warning.
+  countdown. The countdown is gone: a script ran through it, so `stock` asks
+  yes or no before its writes now, as every erase does, and a run with no
+  terminal stops there. `--force` answers it, and `--no-wait` is a hidden
+  alias for `--force` until 3.0, with a warning.
 - Each device has its own builds. biscuit's and radar's OTAs share build
   numbers but not firmware, so the run picks the build only after it knows
   the device. radar has 22, and 8888, Fire OS 6575.1, is what both of its
@@ -2667,7 +2714,7 @@ locked fastboot gets the fastbrick, and in any TWRP the restore runs.
   back in 9 min 8 s. Run again on the stock Dot, it reported nothing to restore
   and downloaded nothing.
 - `sgdisk`, `mke2fs`, `blockdev` and `md5sum` are looked for before the
-  countdown, because `sgdisk` and `mke2fs` are not reached until after 1.6 GB
+  question, because `sgdisk` and `mke2fs` are not reached until after 1.6 GB
   has gone in.
 - cache and userdata are formatted with `mke2fs`, which discards each
   partition first. A discarded block reads back as whatever the eMMC chooses,
@@ -4367,7 +4414,8 @@ below, because the Spot has no bootrom to fall back on.
 
 Its root follows the Fire OS 6 routes rather than biscuit's Fire OS 5 one: no
 Magisk, adb locked to the computer's key over USB and Wi-Fi, and the Echo's
-setup kept unless `--factory-reset` asks for an erase.
+setup erased unless the Spot is already rooted on its build or the run has
+`--no-factory-reset`.
 
 #### Its install
 
@@ -4572,7 +4620,8 @@ setup kept unless `--factory-reset` asks for an erase.
   bytes, and the kernel refuses the part event at its end. Holding TWRP on its
   action page with a waiting `twrp cmd` was tried too, and taps there do
   nothing, but the flood covers every page.
-- Before the stock restore's 10-second countdown, the ring fills over the 10
+- `stock` no longer counts down, so nothing calls this now. Before the stock
+  restore's 10-second countdown, the ring filled over the 10
   seconds under "Starting firebreak, tap to cancel". A tap or a volume button
   cancels the run as Ctrl-C does, before anything is written. One
   `getevent -c 1` waits on each device, and the run polls for the file the

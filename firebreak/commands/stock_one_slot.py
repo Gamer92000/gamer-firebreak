@@ -11,7 +11,7 @@ from firebreak import updates
 from firebreak.cache import CACHE
 from firebreak.commands.stock import (
     check_twrp,
-    confirm,
+    confirm_restore,
     ends_in_fastboot,
     made_for,
     reboot_into_fastboot,
@@ -237,7 +237,7 @@ def stage_restore_in(*, work: pathlib.Path) -> None:
     check_boot0(preloader=preloader)
     part = partitions()
     check_fit(part=part, work=work)
-    confirm(build=build, table=False)
+    confirm_restore(build=build, table=False)
     with restoring(build=build):
         restore(headers=headers, part=part, preloader=preloader, work=work)
 

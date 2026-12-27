@@ -54,7 +54,7 @@ command -v timeout >/dev/null || { echo "run.sh needs timeout (coreutils)" >&2; 
     || { echo "the virtualenv's port hook is not active" >&2; exit 2; }
 if [ "$start" = fireos5 ]; then
     PYTHONUNBUFFERED=1 XDG_CACHE_HOME=$cache timeout 1500 env PYTHONPATH="$here/.." \
-        "$python" -m firebreak unlock fireos5 --no-update-check < /dev/null > "$out.fireos5.log" 2>&1 \
+        "$python" -m firebreak unlock fireos5 --force --no-update-check < /dev/null > "$out.fireos5.log" 2>&1 \
         || { echo "unlock fireos5 failed: see $out.fireos5.log" >&2; exit 1; }
     "$python" "$here/dot.py" register >/dev/null || exit 1
 fi

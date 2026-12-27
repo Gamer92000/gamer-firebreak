@@ -43,7 +43,7 @@ def test_a_donut_unlock_catches_the_bootrom_through_windows_usb_cache(
     monkeypatch.setenv("FIREBREAK_SIM_SPEED", "1")
     monkeypatch.setenv("FIREBREAK_SIM_USB_CACHE", "10")
     status, said = route(
-        arguments=["unlock", "--device", "donut"],
+        arguments=["unlock", "--device", "donut", "--force"],
         device="donut",
         out=tmp_path / "run",
         start="unplugged",
@@ -142,7 +142,9 @@ def test_a_one_slot_goes_to_stock_with_its_preloader_last_and_unlocks_again(
         if "of=/dev/block/mmcblk0boot0" in command
     ]
     assert boot0 == ["520", "4", "8", "0"], verdict(said=said)
-    said = firebreak(arguments=["unlock"], log=tmp_path / "unlock.log", seconds=1800)
+    said = firebreak(
+        arguments=["unlock", "--force"], log=tmp_path / "unlock.log", seconds=1800
+    )
     assert f"is rooted: {rooted}" in said, verdict(said=said)
     dot("halt")
     assert b"fastbrick.img" in trace.read_bytes()[stocked:]
@@ -193,7 +195,7 @@ def test_a_rook_on_an_older_build_gets_the_pinned_system(
         pytest.param(
             "biscuit",
             "fastboot",
-            ["unlock"],
+            ["unlock", "--force"],
             ("installing Fire OS 6 8888, second slot", "is rooted: Fire OS 6"),
             id="biscuit-unlock",
             marks=pytest.mark.biscuit,
@@ -201,7 +203,7 @@ def test_a_rook_on_an_older_build_gets_the_pinned_system(
         pytest.param(
             "biscuit",
             "twrp",
-            ["stock"],
+            ["stock", "--force"],
             ("Stock 8888 is written",),
             id="biscuit-stock",
             marks=pytest.mark.biscuit,
@@ -209,7 +211,7 @@ def test_a_rook_on_an_older_build_gets_the_pinned_system(
         pytest.param(
             "radar",
             "fastboot",
-            ["unlock"],
+            ["unlock", "--force"],
             ("installing Fire OS 6 8888, second slot", "is rooted: Fire OS 6"),
             id="radar-unlock",
             marks=pytest.mark.radar,
@@ -217,15 +219,23 @@ def test_a_rook_on_an_older_build_gets_the_pinned_system(
         pytest.param(
             "donut",
             "stock-booted",
-            ["unlock"],
+            ["unlock", "--force"],
             ("installing Fire OS 6 8888, second slot", "is rooted: Fire OS 6"),
             id="donut-unlock",
             marks=pytest.mark.donut,
         ),
         pytest.param(
+            "donut",
+            "stock-booted",
+            ["unlock", "--no-factory-reset", "--force"],
+            ("installing Fire OS 6 8888, second slot", "is rooted: Fire OS 6"),
+            id="donut-no-factory-reset",
+            marks=pytest.mark.donut,
+        ),
+        pytest.param(
             "biscuit",
             "fireos5",
-            ["unlock", "--force"],
+            ["unlock", "--no-factory-reset", "--force"],
             ("installing Fire OS 6 8888, second slot", "is rooted: Fire OS 6"),
             id="biscuit-fireos5-move",
             marks=pytest.mark.biscuit,
@@ -249,7 +259,7 @@ def test_a_rook_on_an_older_build_gets_the_pinned_system(
         pytest.param(
             "donut",
             "twrp",
-            ["stock"],
+            ["stock", "--force"],
             ("runs stock 8888.",),
             id="donut-stock",
             marks=pytest.mark.donut,
@@ -257,7 +267,7 @@ def test_a_rook_on_an_older_build_gets_the_pinned_system(
         pytest.param(
             "cupcake",
             "stock-booted",
-            ["unlock"],
+            ["unlock", "--force"],
             ("installing Fire OS 6 8888, second slot", "is rooted: Fire OS 6"),
             id="cupcake-unlock",
             marks=pytest.mark.cupcake,
@@ -265,7 +275,7 @@ def test_a_rook_on_an_older_build_gets_the_pinned_system(
         pytest.param(
             "cupcake",
             "twrp",
-            ["stock"],
+            ["stock", "--force"],
             ("Stock 8888 is written, and the Echo Input is rebooting into it.",),
             id="cupcake-stock",
             marks=pytest.mark.cupcake,
@@ -273,15 +283,15 @@ def test_a_rook_on_an_older_build_gets_the_pinned_system(
         pytest.param(
             "sapphire",
             "stock-booted",
-            ["unlock"],
-            ("installing boot-root", "is rooted: Fire OS 6.5.6.4 (NS6564/5411)"),
+            ["unlock", "--force"],
+            ("installing Fire OS 6 5411, second slot", "is rooted: Fire OS 6"),
             id="sapphire-unlock",
             marks=pytest.mark.sapphire,
         ),
         pytest.param(
             "sapphire",
             "twrp",
-            ["stock"],
+            ["stock", "--force"],
             ("Stock 5411 is written, and the Echo Link is rebooting into it.",),
             id="sapphire-stock",
             marks=pytest.mark.sapphire,
@@ -289,7 +299,7 @@ def test_a_rook_on_an_older_build_gets_the_pinned_system(
         pytest.param(
             "cronos",
             "fastboot",
-            ["unlock"],
+            ["unlock", "--force"],
             (
                 "unlocking with amonet-cronos-v2.0.2",
                 "is rooted: Fire OS 6575.1",
@@ -309,7 +319,7 @@ def test_a_rook_on_an_older_build_gets_the_pinned_system(
         pytest.param(
             "rook",
             "fastboot",
-            ["unlock"],
+            ["unlock", "--force"],
             (
                 "unlocking with amonet-rook-v2.0.0",
                 "is rooted: Fire OS 5.5.6.9",
@@ -329,7 +339,7 @@ def test_a_rook_on_an_older_build_gets_the_pinned_system(
         pytest.param(
             "rook",
             "fastboot",
-            ["unlock", "--insecure-adb"],
+            ["unlock", "--insecure-adb", "--force"],
             (
                 "is rooted: Fire OS 5.5.6.9",
                 "the update hosts blocked, open to any computer.",
@@ -374,7 +384,9 @@ def test_a_twrp_after_a_fireos5_unlock_ends_on_the_stock_table(
     )
     assert created.returncode == 0, created.stdout + created.stderr
     said = firebreak(
-        arguments=["unlock", "fireos5"], log=tmp_path / "unlock.log", seconds=1800
+        arguments=["unlock", "fireos5", "--force"],
+        log=tmp_path / "unlock.log",
+        seconds=1800,
     )
     assert "is rooted: Fire OS 5.5.5.4" in said, verdict(said=said)
     said = firebreak(arguments=["fastboot"], log=tmp_path / "fastboot.log", seconds=600)
@@ -409,10 +421,14 @@ def test_an_unlock_after_a_stock_write_takes_the_new_lks_fastbrick(
     )
     assert created.returncode == 0, created.stdout + created.stderr
     trace = WORK / "trace.jsonl"
-    said = firebreak(arguments=["stock"], log=tmp_path / "stock.log", seconds=1800)
+    said = firebreak(
+        arguments=["stock", "--force"], log=tmp_path / "stock.log", seconds=1800
+    )
     assert "Stock 8888 is written" in said, verdict(said=said)
     stocked = len(trace.read_bytes())
-    said = firebreak(arguments=["unlock"], log=tmp_path / "unlock.log", seconds=1800)
+    said = firebreak(
+        arguments=["unlock", "--force"], log=tmp_path / "unlock.log", seconds=1800
+    )
     assert "is rooted: Fire OS 6" in said, verdict(said=said)
     dot("halt")
     unlocked = trace.read_bytes()[stocked:]
@@ -439,7 +455,7 @@ def test_an_unlock_from_an_older_stock_installs_fire_os_6(
     *, device: str, installed: str, stock: str, tmp_path: pathlib.Path
 ) -> None:
     status, said = route(
-        arguments=["unlock"],
+        arguments=["unlock", "--force"],
         device=device,
         out=tmp_path / "run",
         start="fastboot",

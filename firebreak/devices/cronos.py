@@ -193,9 +193,9 @@ CONFIG = DeviceConfig(
             goal=State.ROOTED,
             installs=OneSlot(build=BUILD, package=FIREOS),
             name=FIREOS6,
-            summary=f"root adb on Fire OS 6 {VERSION}, installed over an older"
-            " build if need be, which keeps the Echo's setup; with"
-            " --factory-reset, the Echo erased.",
+            summary=f"root adb on Fire OS 6 {VERSION}, with the Echo erased; with"
+            " --no-factory-reset, installed over an older build if need be, which"
+            " keeps the Echo's setup.",
             unlock=AMONET_V2_0_2,
         ),
     ),

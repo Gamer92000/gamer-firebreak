@@ -203,6 +203,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--factory-reset",
         "--force",
         "--insecure-adb",
+        "--no-factory-reset",
         "--no-update-check",
         "--verbose",
     ]
@@ -271,6 +272,7 @@ other commands:
                     "--factory-reset",
                     "--force",
                     "--insecure-adb",
+                    "--no-factory-reset",
                     "--no-wait",
                 }
                 else parents
@@ -348,8 +350,8 @@ other commands:
                 "--to",
                 default=None,
                 help="the Fire OS 6 build to install in place of the target's;"
-                " `firebreak builds` lists them. An Echo on another build is erased,"
-                " as with --factory-reset",
+                " `firebreak builds` lists them. An Echo on another build is erased"
+                " unless --no-factory-reset is given",
                 metavar="BUILD",
             )
     return parser
@@ -456,15 +458,17 @@ def cli() -> None:
         device=chosen_device(name=name), name=name, reader=bootrom_device
     )
     ARGUMENTS.exact = unlock_build(force=options.force, wanted=options.to)
-    SESSION.upgrade_confirmed = ARGUMENTS.exact
-    ARGUMENTS.factory_reset = options.factory_reset
-    ARGUMENTS.insecure_adb = options.insecure_adb
-    if ARGUMENTS.factory_reset and not (
+    resettable = bool(
         isinstance(ARGUMENTS.target.installs, FireOs6 | OneSlot)
         and ARGUMENTS.target.unlock
-    ):
+    )
+    ARGUMENTS.factory_reset = resettable and not options.no_factory_reset
+    ARGUMENTS.reset_rooted = options.factory_reset
+    ARGUMENTS.insecure_adb = options.insecure_adb
+    if not resettable and (options.factory_reset or options.no_factory_reset):
+        flag = "--factory-reset" if options.factory_reset else "--no-factory-reset"
         raise FatalError(
-            message=f"{ARGUMENTS.target.name} takes no --factory-reset for the"
+            message=f"{ARGUMENTS.target.name} takes no {flag} for the"
             f" {ARGUMENTS.target.device.title}: it erases userdata anyway."
         )
     device = ARGUMENTS.target.device
@@ -540,9 +544,19 @@ def option_parents(*, hidden: bool = False) -> dict[str, argparse.ArgumentParser
         (
             "--factory-reset",
             (
-                "erase userdata before the target's install, and on Fire OS 6"
-                " install the target's build in both slots, where the target"
-                " otherwise keeps the Echo's Wi-Fi and Alexa setup"
+                "erase the Echo and install the target's build even where it is"
+                " already rooted on that build, which the unlock otherwise leaves"
+                " alone; it asks first, as every erase does, unless --force is"
+                " passed"
+            ),
+        ),
+        (
+            "--no-factory-reset",
+            (
+                "keep the Echo's Wi-Fi and Alexa setup: root the Fire OS"
+                " installed, or install the target's build over an older one,"
+                " where the unlock otherwise erases userdata and installs the"
+                " target's build"
             ),
         ),
         (
@@ -562,8 +576,7 @@ def option_parents(*, hidden: bool = False) -> dict[str, argparse.ArgumentParser
             "--force",
             (
                 "do not ask before a write that a command needs to reach the"
-                " state it is named for, and start stock's writes without the 10"
-                " seconds that Ctrl-C cancels in"
+                " state it is named for, or before an erase"
             ),
         ),
         (
@@ -627,6 +640,8 @@ def ordered(*, builds: Iterable[str]) -> list[str]:
 def parsed() -> argparse.Namespace:
     parser = build_parser()
     options = parser.parse_args()
+    if not getattr(options, "to", True) and options.to is not None:
+        parser.error(message="argument --to: BUILD is empty")
     for option, default in (
         ("build", ""),
         ("device", None),
@@ -635,6 +650,7 @@ def parsed() -> argparse.Namespace:
         ("factory_reset", False),
         ("force", False),
         ("insecure_adb", False),
+        ("no_factory_reset", False),
         ("no_update_check", False),
         ("no_wait", False),
         ("only_userdata", False),
@@ -658,7 +674,10 @@ def parsed() -> argparse.Namespace:
         SURVEY: set(),
         TWRP: {"force"},
         WRITE_TEST: set(),
-    }.get(options.command, {"factory_reset", "force", "insecure_adb"})
+    }.get(
+        options.command,
+        {"factory_reset", "force", "insecure_adb", "no_factory_reset"},
+    )
     for option in sorted(
         {
             "device",
@@ -666,6 +685,7 @@ def parsed() -> argparse.Namespace:
             "factory_reset",
             "force",
             "insecure_adb",
+            "no_factory_reset",
             "no_wait",
         }
         - takes
@@ -683,9 +703,13 @@ def parsed() -> argparse.Namespace:
             message=f"argument BUILD: no Echo has a stock build {options.build}."
             f" `firebreak builds` lists the builds {STOCK} takes."
         )
+    if options.factory_reset and options.no_factory_reset:
+        parser.error(
+            message="--factory-reset and --no-factory-reset exclude each other"
+        )
     if options.no_wait:
         warn(
-            text=f"{NO_WAIT} is deprecated and goes away in firebreak 2.0. It is"
+            text=f"{NO_WAIT} is deprecated and goes away in firebreak 3.0. It is"
             " --force now, which this run takes in its place."
         )
         options.force = True
@@ -800,13 +824,12 @@ def unlock_build(*, force: bool, wanted: str) -> bool:
             message=f"the {device.title} has no Fire OS 6 build {wanted}."
             " `firebreak builds` lists them."
         )
-    if wanted != target.installs.build:
+    if not BUILDS[device][wanted].verified:
         confirm(
             force=force,
             question=f"Unlock onto {wanted} anyway?",
-            what=f"firebreak unlocks onto {target.installs.build} on an"
-            f" {device.title}, and {wanted} was not unlocked onto there, so this"
-            " run would be its first",
+            what=f"build {wanted} has not been unlocked onto on an"
+            f" {device.title}, so this run would be its first",
         )
     ARGUMENTS.target = dataclasses.replace(target, installs=FireOs6(build=wanted))
     return True

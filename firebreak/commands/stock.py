@@ -40,7 +40,6 @@ from firebreak.reach.twrp import (
     wait_for_twrp_start,
     write,
 )
-from firebreak.run import screen
 from firebreak.run.fireos.common import DISCARD_READ_BACK, DISCARD_SEED, DISCARD_TARGET
 from firebreak.run.fireos.wipe import DISCARD_KEPT, discard_note
 from firebreak.run.report import whole
@@ -49,21 +48,16 @@ from firebreak.ui import (
     ARGUMENTS,
     PROGRESS,
     SESSION,
-    ANSIColor,
     FatalError,
-    Kind,
     again,
-    overwriting,
-    paint,
+    confirm,
     passed,
     show,
     title,
-    warn,
 )
 
 if TYPE_CHECKING:
     import pathlib
-    import threading
     from collections.abc import Generator
 
     from firebreak.formats.android.gpt import Partition, Table
@@ -71,13 +65,11 @@ if TYPE_CHECKING:
 
 
 CHAIN_TEE = ("tee2", "tee1")
-COUNTDOWN = 10
 DISCARD_UNCHECKED = "discard-unchecked"
 FORMATTED_OK = "formatted"
 MISC = "misc"
 NAMED = "device-named"
 STOCK_STEPS = 16
-TICKS = 10
 TWRP_VERSIONS = ("3.2.", "3.7.")
 
 
@@ -263,52 +255,16 @@ def check_twrp(*, device: Device) -> None:
         )
 
 
-def confirm(*, build: str, table: bool = True) -> None:
+def confirm_restore(*, build: str, table: bool = True) -> None:
     if table:
         passed(message=f"stock partition table built from this {title()}'s own table")
-    warn(
-        text=f"About to overwrite this {title()}'s bootloaders, system and data with"
-        f" stock {build}."
+    confirm(
+        force=SESSION.no_wait,
+        question=f"Restore stock {build}?",
+        what=f"this overwrites this {title()}'s bootloaders, system and data with"
+        f" stock {build}. Root is gone afterwards; firebreak puts it back",
     )
-    warn(text="Root is gone afterwards; firebreak puts it back.")
-    seconds = 0 if SESSION.no_wait else COUNTDOWN
-    try:
-        touched = screen.countdown(seconds=seconds)
-        stopped = (
-            any(counted(left=left, touched=touched) for left in range(seconds, 0, -1))
-            or screen.tapped()
-        )
-    except KeyboardInterrupt:
-        stopped = True
-    finally:
-        screen.resume()
-    if stopped:
-        print()
-        raise FatalError(message="stopped; nothing was written", prefix="")
-    starting = "Starting now."
-    show(
-        kind=Kind.WARN,
-        text=f"\r{paint(code=ANSIColor.YELLOW, text=starting)}"
-        if SESSION.no_wait
-        else overwriting(text=starting, width=33),
-    )
-
-
-def counted(*, left: int, touched: threading.Event) -> bool:
-    show(
-        end="",
-        flush=True,
-        kind=Kind.WARN,
-        text="\r"
-        + paint(
-            code=ANSIColor.YELLOW, text=f"Starting in {left:2d} s. Ctrl-C cancels."
-        ),
-    )
-    for _ in range(TICKS):
-        if touched.is_set():
-            return True
-        time.sleep(1 / TICKS)
-    return touched.is_set()
+    SESSION.erase_confirmed = True
 
 
 def ends_in_fastboot() -> bool:
@@ -510,7 +466,7 @@ def stage_restore_in(*, work: pathlib.Path) -> None:
     files = built_images(table=table, work=work)
     check_images_fit(files=files, table=table)
     boot0_image(work=work)
-    confirm(build=build)
+    confirm_restore(build=build)
     with restoring(build=build):
         restore(
             backup_sector=table.backup_sector,

@@ -95,21 +95,23 @@ raised build number against Amazon's updates. Amazon's update server offered
 nothing to that number on 2026-11-11, but `otad` still runs and the hosts file
 blocks nothing.
 
-On a Fire OS 6 build older than the default, 8888, run a plain `unlock`. It
-downloads the default, reboots the Echo into TWRP and installs it over the old
-build. It adds what is missing, and the Echo keeps its setup. The install
+On a Fire OS 6 build older than the default, 8888, run
+`unlock --no-factory-reset`. It downloads the default, reboots the Echo into
+TWRP and installs it over the old build. It adds what is missing, and the Echo
+keeps its setup. The install
 replaces `/system`, so the run asks first; anything added there has to be
 installed again.
 
-On the default build, a plain `unlock` says the Echo is rooted and stops. To
-add what is missing there and keep the setup, start in its TWRP:
+On the default build, a plain `unlock` from Fire OS adds what is missing and
+keeps the setup, if anyone can use the Echo's adb. If its adb is locked, the
+run says the Echo is rooted and stops. Then start in its TWRP:
 
 ```sh
 uvx firebreak@latest twrp
-uvx firebreak@latest unlock
+uvx firebreak@latest unlock --no-factory-reset
 ```
 
 From TWRP, the unlock installs `boot-root.zip` again, blocks updates and
-locks adb in each Fire OS 6 slot, and starts Fire OS.
-`unlock --factory-reset` also adds them, but installs Fire OS 6 again and
-erases the Echo.
+locks adb in each Fire OS 6 slot, and starts Fire OS. Without
+`--no-factory-reset` the unlock finds no mark of firebreak's root in such a
+slot, so it erases the Echo and installs Fire OS 6 again, after it asks.

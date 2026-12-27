@@ -7,10 +7,23 @@ This project adheres to [Semantic Versioning](https://semver.org).
 ### Added
 
 - `unlock --to BUILD` unlocks onto that Fire OS 6 build in place of the
-  target's. An Echo that already runs it is rooted in place; any other Echo is
-  erased, as with `--factory-reset`. A build nobody has unlocked onto yet asks
-  first. Requested by [Julian Imhof](https://github.com/Gamer92000), whose
-  echo-dot-assist targets one build per Echo.
+  target's. With `--no-factory-reset` it moves an older build forward to it,
+  and refuses a newer one. It asks before a build never verified on that
+  Echo. Requested by
+  [Julian Imhof](https://github.com/Gamer92000), whose echo-dot-assist targets
+  one build per Echo.
+
+### Changed
+
+- `unlock` erases the Echo by default when it installs Fire OS. An Echo
+  already rooted on the build it needs keeps its setup. `--no-factory-reset`
+  keeps the setup as `unlock` did before. A firebreak 1.1.x or older root has
+  no mark firebreak can read in TWRP, so such an Echo needs it there too.
+  `--factory-reset` still erases an Echo already rooted on that build, and now
+  asks first.
+- Every erase asks first: `unlock`'s, the Echo Dot (2nd Generation)'s Fire OS 5
+  install and `stock`, whose 10-second countdown is gone. A run with no
+  terminal stops at the question unless it has `--force`.
 
 ## 1.14.1 - 2026-12-20
 

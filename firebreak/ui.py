@@ -24,6 +24,7 @@ ARGUMENTS = argparse.Namespace(
     exact=False,
     factory_reset=False,
     insecure_adb=False,
+    reset_rooted=False,
     target="",
     verbose=False,
 )
@@ -167,6 +168,7 @@ class Session:
     carries: bool | None = None
     dd: str = "dd"
     device: Device | None = None
+    erase_confirmed: bool = False
     fastboot: bool = False
     hardware_code: int | None = None
     held: bool = False
@@ -333,6 +335,19 @@ def reseat() -> str:
     return (
         "A poor USB connection can cause this. Unplug both ends of the cable and"
         " plug them back in firmly. " + again()
+    )
+
+
+def reset_command() -> str:
+    return invocation(
+        options=[
+            *(
+                word
+                for word in sys.argv[1:]
+                if word not in {"--factory-reset", "--no-factory-reset"}
+            ),
+            "--factory-reset",
+        ]
     )
 
 

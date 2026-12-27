@@ -13,6 +13,7 @@ import shutil
 import sqlite3
 import subprocess
 import zipfile
+from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
@@ -90,6 +91,7 @@ def fireos5(
     monkeypatch.setattr(
         name="install_magisk", target=root, value=lambda **o: calls.append(o)
     )
+    wipe.SESSION.erase_confirmed = True
     adb.answers["slot_suffix"] = ["_b"]
     adb.answers["bs=4096 count=2"] = [lambda: md5(data=pushed[-1][0].read_bytes())]
     return calls
@@ -111,6 +113,7 @@ def fireos6(
         value=TARGETS[BISCUIT]["fireos6"],
     )
     monkeypatch.setattr(name="factory_reset", target=wipe.ARGUMENTS, value=True)
+    wipe.SESSION.erase_confirmed = True
     waited: list[str] = []
     monkeypatch.setattr(name="amonet_chain", target=install, value=lambda: None)
     monkeypatch.setattr(
@@ -130,8 +133,9 @@ def fireos6(
         name="wait_for_twrp", target=install, value=lambda: waited.append("twrp")
     )
     adb.answers["bcbtool get_active"] = [
-        f"0\n{slot}\nslot-ok" for slot in ("a", "b", "b", "a")
+        f"0\n{slot}\nslot-ok" for slot in ("a", "a", "b", "b", "a")
     ]
+    adb.answers["build-ok"] = ["mount-ok\nbuild-ok"]
     adb.answers["boot-root.zip"] = ["Installing\nDone"]
     adb.answers["Installing zip file"] = [ended(rc=0)]
     adb.answers["neutering ota updates"] = ["1\nzip-ok"]
@@ -297,6 +301,7 @@ def root_adb(
         name="target", target=wipe.ARGUMENTS, value=TARGETS[ROOK]["fireos5"]
     )
     monkeypatch.setattr(name="factory_reset", target=wipe.ARGUMENTS, value=False)
+    wipe.SESSION.erase_confirmed = True
     calls: dict[str, list[object]] = {"chain": [], "confirm": [], "system": []}
     monkeypatch.setattr(
         name="kaeru_chain", target=root, value=lambda **o: calls["chain"].append(o)
@@ -493,6 +498,14 @@ def test_a_boot_root_error_stops_the_run(*, adb: FakeAdb) -> None:
         install.stage_install_fireos6()
 
 
+@pytest.mark.usefixtures("fireos6")
+def test_a_cut_build_read_never_leads_to_a_wipe(*, adb: FakeAdb) -> None:
+    adb.answers["build-ok"] = ["error: device not found"]
+    with pytest.raises(FatalError, match="did not say which Fire OS slot a holds"):
+        install.stage_install_fireos6()
+    assert adb.commands(holding="wiped-ok") == []
+
+
 @pytest.mark.parametrize(
     ("said", "stops"),
     [
@@ -514,7 +527,7 @@ def test_a_migration_that_fails_stops_before_the_upgrade(
     adb.answers["migrated-ok"] = [said]
     with pytest.raises(FatalError, match=re.escape(stops)) as stopped:
         install.stage_install_fireos6()
-    assert "--factory-reset" in stopped.value.message
+    assert "erase" in stopped.value.message
     assert adb.commands(holding="twrp install /sdcard/update.zip") == []
 
 
@@ -553,6 +566,78 @@ def test_a_missing_or_empty_adb_key_stops_before_any_write(
     with pytest.raises(FatalError, match=f"adbkey {message}.*nothing was written"):
         root.adb_key()
     assert (["adb", "start-server"] in adb.asked) == (content is None)
+
+
+def test_a_newer_one_slot_seen_stock_takes_the_erase_already_agreed(
+    *,
+    adb: FakeAdb,
+    monkeypatch: pytest.MonkeyPatch,
+    root_adb: dict[str, list[object]],
+) -> None:
+    monkeypatch.setattr(name="factory_reset", target=wipe.ARGUMENTS, value=True)
+    wipe.SESSION.stock_seen = True
+    adb.answers["build-ok"] = ["mount-ok\nro.build.version.number=690918220\nbuild-ok"]
+    root.stage_install_root_adb()
+    assert len(adb.commands(holding="twrp format data")) == 1
+    assert len(root_adb["system"]) == 1
+
+
+def test_a_one_slot_mark_read_that_is_cut_stops_the_run(*, adb: FakeAdb) -> None:
+    adb.answers["mark-ok"] = ["mount-ok"]
+    with pytest.raises(FatalError, match="did not say whether firebreak rooted it"):
+        system.rooted_system(system="/dev/block/mmcblk0p11")
+
+
+@pytest.mark.parametrize(
+    ("build", "forced", "mark", "wipes"),
+    [
+        (BUILD, False, "rooted-slot\n", 0),
+        (BUILD, False, "", 1),
+        (BUILD, True, "rooted-slot\n", 1),
+        ("690917620", False, "rooted-slot\n", 1),
+        ("690918220", False, "rooted-slot\n", None),
+        ("690918220", True, "rooted-slot\n", 1),
+    ],
+)
+@pytest.mark.usefixtures("root_adb")
+def test_a_one_slot_reset_keeps_only_a_rooted_target_build(  # ruff: ignore[too-many-arguments]
+    *,
+    adb: FakeAdb,
+    build: str,
+    forced: bool,
+    mark: str,
+    monkeypatch: pytest.MonkeyPatch,
+    wipes: int | None,
+) -> None:
+    monkeypatch.setattr(name="factory_reset", target=wipe.ARGUMENTS, value=True)
+    monkeypatch.setattr(name="reset_rooted", target=wipe.ARGUMENTS, value=forced)
+    adb.answers["build-ok"] = [f"mount-ok\nro.build.version.number={build}\nbuild-ok"]
+    adb.answers["mark-ok"] = [f"mount-ok\n{mark}mark-ok"]
+    if wipes is None:
+        with pytest.raises(FatalError, match="newer than 690918120"):
+            root.stage_install_root_adb()
+    else:
+        root.stage_install_root_adb()
+    assert len(adb.commands(holding="twrp format data")) == (wipes or 0)
+
+
+@pytest.mark.parametrize("unknown", [False, True])
+@pytest.mark.usefixtures("fireos6")
+def test_a_rooted_build_is_erased_only_where_the_reset_is_explicit(
+    *, adb: FakeAdb, monkeypatch: pytest.MonkeyPatch, unknown: bool
+) -> None:
+    build = "8999" if unknown else "8888"
+    name = f"Fire OS 6575.1 (NS65751/{build})"
+    adb.answers["build-ok"] = [
+        f"mount-ok\nro.build.version.name={name}\nrooted-slot\nbuild-ok"
+    ]
+    if unknown:
+        with pytest.raises(FatalError, match="does not know"):
+            install.kept_build(slot="a")
+    else:
+        assert install.kept_build(slot="a") == "8888"
+    monkeypatch.setattr(name="reset_rooted", target=wipe.ARGUMENTS, value=True)
+    assert not install.kept_build(slot="a")
 
 
 def test_a_rooted_dot_swaps_its_twrp_for_the_target_s(
@@ -625,6 +710,42 @@ def test_a_system_image_is_built_once_from_the_package(
     assert system.system_image(package=download) == (slices, want, blocks)
 
 
+@pytest.mark.parametrize("read", ["installed_build", "system_build"])
+@pytest.mark.parametrize(
+    ("forced", "reset", "stock", "stops"),
+    [
+        (False, True, False, True),
+        (False, True, True, False),
+        (False, False, True, True),
+        (True, True, False, False),
+    ],
+)
+@pytest.mark.usefixtures("fireos6")
+def test_a_system_that_does_not_mount_is_erased_only_where_nothing_is_kept(  # ruff: ignore[too-many-arguments]
+    *,
+    adb: FakeAdb,
+    forced: bool,
+    monkeypatch: pytest.MonkeyPatch,
+    read: str,
+    reset: bool,
+    stock: bool,
+    stops: bool,
+) -> None:
+    monkeypatch.setattr(name="factory_reset", target=wipe.ARGUMENTS, value=reset)
+    monkeypatch.setattr(name="reset_rooted", target=wipe.ARGUMENTS, value=forced)
+    wipe.SESSION.stock_seen = stock
+    adb.answers["build-ok"] = ["build-ok"]
+    reads = {
+        "installed_build": partial(system.installed_build, slot="a"),
+        "system_build": partial(system.system_build, system="/dev/block/mmcblk0p11"),
+    }
+    if stops:
+        with pytest.raises(FatalError, match=r"did not mount .*--factory-reset"):
+            reads[read]()
+    else:
+        assert not reads[read]()
+
+
 @pytest.mark.parametrize(
     "transfer",
     [
@@ -668,6 +789,20 @@ def test_a_version_4_list_with_zero_ranges_builds_the_system(
     whole = b"".join(gzip.decompress(data=piece.read_bytes()) for piece in slices)
     assert whole == data + bytes(2 * BLOCK)
     assert (want, blocks) == (md5(data=whole), 4)
+
+
+@pytest.mark.parametrize("reset", [True, False])
+def test_an_erase_is_asked_about_once_and_force_skips_it(
+    *, monkeypatch: pytest.MonkeyPatch, reset: bool
+) -> None:
+    monkeypatch.setattr(name="factory_reset", target=wipe.ARGUMENTS, value=reset)
+    with pytest.raises(FatalError, match="erases this Echo Dot") as stopped:
+        wipe.confirm_erase()
+    assert ("--no-factory-reset keeps them" in stopped.value.message) is reset
+    wipe.SESSION.no_wait = True
+    wipe.confirm_erase()
+    wipe.SESSION.no_wait = False
+    wipe.confirm_erase()
 
 
 def test_an_updater_hidden_on_a_later_try_waits_twice_as_long_each_time(
@@ -908,7 +1043,11 @@ def test_fire_os_5_it_cannot_move_stops_with_the_command_that_erases_it(
     monkeypatch.setattr(
         name="target", target=wipe.ARGUMENTS, value=TARGETS[RADAR]["fireos6"]
     )
-    monkeypatch.setattr(name="argv", target=wipe.sys, value=["firebreak", "unlock"])
+    monkeypatch.setattr(
+        name="argv",
+        target=wipe.sys,
+        value=["firebreak", "unlock", "--no-factory-reset"],
+    )
     monkeypatch.setattr(name="isatty", target=wipe.sys.stdin, value=lambda: tty)
     monkeypatch.setattr(name="isatty", target=wipe.sys.stdout, value=lambda: tty)
     monkeypatch.setattr(name="input", target=builtins, value=typed)
@@ -1174,7 +1313,7 @@ def test_fire_os_6_4315_stops_on_a_moved_setup_with_no_usable_key(
     adb.answers["map.db"] = [lambda: copied(source=moved, target=adb.asked[-1][-1])]
     with pytest.raises(FatalError, match="no device key") as stopped:
         install.stage_install_fireos6()
-    assert "--factory-reset" in stopped.value.message
+    assert "erase" in stopped.value.message
     assert adb.commands(holding="twrp install /sdcard/update.zip") == []
 
 
@@ -1188,7 +1327,7 @@ def test_fire_os_6_4315_stops_when_twrp_does_not_mount_data(
     adb.answers["echo pending"] = ["staged-ok"]
     with pytest.raises(FatalError, match="could not mount") as stopped:
         install.stage_install_fireos6()
-    assert "--factory-reset" in stopped.value.message
+    assert "erase" in stopped.value.message
     assert adb.commands(holding="start otad") == []
 
 
@@ -1282,7 +1421,7 @@ def test_fire_os_6_counts_the_steps_of_a_reset_the_route_did_not_plan(
 ) -> None:
     monkeypatch.setattr(name="steps", target=wipe.PROGRESS, value=0)
     adb.answers["bcbtool get_active"] = [
-        f"0\n{slot}\nslot-ok" for slot in ("a", "b", "b", "a")
+        f"0\n{slot}\nslot-ok" for slot in ("a", "a", "b", "b", "a")
     ]
     install.stage_install_fireos6()
     assert wipe.PROGRESS.steps == wipe.PROGRESS.step
@@ -1463,7 +1602,7 @@ def test_fire_os_6_installs_where_no_fire_os_6_is_installed(
             "mount-ok\nro.build.version.name=Fire OS 6599.1 (NS6599/8999)\nbuild-ok",
             (
                 r"\(NS6599/8999\), a Fire OS 6 build firebreak does not know.*"
-                " --factory-reset"
+                " to erase it"
             ),
         ),
         ("adb: device 'G090' not found", "did not say which Fire OS slot a holds"),
@@ -1620,7 +1759,7 @@ def test_fire_os_6_reads_the_slot_past_output_adb_merged_in(
 ) -> None:
     clock(monkeypatch=monkeypatch)
     adb.answers["bcbtool get_active"] = [
-        f"ps: unknown option\n0\n{slot}\nslot-ok" for slot in ("a", "b", "b", "a")
+        f"ps: unknown option\n0\n{slot}\nslot-ok" for slot in ("a", "a", "b", "b", "a")
     ]
     install.stage_install_fireos6()
     assert adb.asked[-1] == ["adb", "reboot"]
@@ -1665,6 +1804,9 @@ def test_fire_os_6_restarts_a_donut_into_twrp_through_fastboot(
         target=install,
         value=lambda **options: asked.append(options["command"]),
     )
+    adb.answers["bcbtool get_active"] = [
+        f"0\n{slot}\nslot-ok" for slot in ("a", "b", "b", "a")
+    ]
     answers = iter((False, True))
     monkeypatch.setattr(name="in_fastboot", target=install, value=lambda: next(answers))
     install.install_fireos6(wipe=True)
@@ -1701,6 +1843,9 @@ def test_fire_os_6_restarts_an_echo_input_into_twrp_through_its_recovery_command
         target=install,
         value=lambda: pytest.fail("the Echo Input's kaeru has no fastboot command"),
     )
+    adb.answers["bcbtool get_active"] = [
+        f"0\n{slot}\nslot-ok" for slot in ("a", "b", "b", "a")
+    ]
     install.install_fireos6(wipe=True)
     assert asked == [(CUPCAKE.recovery_command, "TWRP")]
     assert ["adb", "reboot", "recovery"] not in adb.asked
@@ -1736,8 +1881,6 @@ def test_fire_os_6_roots_its_exact_build_in_place_and_erases_any_other(
     *, adb: FakeAdb, installed: str, installs: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(name="exact", target=wipe.ARGUMENTS, value=True)
-    monkeypatch.setattr(name="upgrade_confirmed", target=wipe.SESSION, value=True)
-    monkeypatch.setattr(name="factory_reset", target=wipe.ARGUMENTS, value=False)
     monkeypatch.setattr(
         name="target",
         target=wipe.ARGUMENTS,
@@ -1753,7 +1896,9 @@ def test_fire_os_6_roots_its_exact_build_in_place_and_erases_any_other(
         f"0\n{slot}\nslot-ok" for slot in ("a", "a", "b", "b", "a")
     ]
     name = f"Fire OS 6575.1 (NS65751/{installed})"
-    adb.answers["build-ok"] = [f"mount-ok\nro.build.version.name={name}\nbuild-ok"]
+    adb.answers["build-ok"] = [
+        f"mount-ok\nro.build.version.name={name}\nrooted-slot\nbuild-ok"
+    ]
     install.stage_install_fireos6()
     assert len(adb.commands(holding="twrp install /sdcard/update.zip")) == installs
     assert bool(adb.commands(holding="twrp wipe")) is bool(installs)
@@ -1774,8 +1919,11 @@ def test_fire_os_6_says_to_power_cycle_when_the_reboot_never_goes(
 
 @pytest.mark.usefixtures("fireos6")
 def test_fire_os_6_stops_when_a_donut_never_reaches_fastboot(
-    *, monkeypatch: pytest.MonkeyPatch
+    *, adb: FakeAdb, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    adb.answers["bcbtool get_active"] = [
+        f"0\n{slot}\nslot-ok" for slot in ("a", "b", "b", "a")
+    ]
     monkeypatch.setattr(
         name="target", target=wipe.ARGUMENTS, value=TARGETS[DONUT]["fireos6"]
     )
@@ -1840,7 +1988,7 @@ def test_fire_os_6_stops_when_boot_root_never_ends(
 ) -> None:
     adb.answers["Installing zip file"] = [f"{root.BOOT_ROOT_INSTALL}\nzip-ok"]
     adb.answers["bcbtool get_active"] = [
-        f"0\n{slot}\nslot-ok" for slot in ("a", "b", "b", "a")
+        f"0\n{slot}\nslot-ok" for slot in ("a", "a", "b", "b", "a")
     ]
     clock = itertools.count(step=100)
     monkeypatch.setattr(name="monotonic", target=common.time, value=lambda: next(clock))
@@ -1925,6 +2073,7 @@ def test_fire_os_6_waits_out_a_drop_and_a_running_install(
     clock(monkeypatch=monkeypatch)
     adb.answers["bcbtool get_active"] = [
         "0\na\nslot-ok",
+        "0\na\nslot-ok",
         "adb: device 'G090' not found",
         "1\na\nslot-ok",
         "0\nb\nslot-ok",
@@ -1932,7 +2081,7 @@ def test_fire_os_6_waits_out_a_drop_and_a_running_install(
         "0\na\nslot-ok",
     ]
     install.stage_install_fireos6()
-    assert len(adb.commands(holding="bcbtool get_active")) == 7
+    assert len(adb.commands(holding="bcbtool get_active")) == 8
 
 
 @pytest.mark.usefixtures("fireos6")
@@ -1942,7 +2091,7 @@ def test_fire_os_6_waits_out_an_adb_shell_that_hangs(
     clock(monkeypatch=monkeypatch)
     adb.answers["bcbtool get_active"] = [
         subprocess.TimeoutExpired(cmd="adb", timeout=30),
-        *(f"0\n{slot}\nslot-ok" for slot in ("a", "b", "b", "a")),
+        *(f"0\n{slot}\nslot-ok" for slot in ("a", "a", "b", "b", "a")),
     ]
     install.stage_install_fireos6()
     assert adb.asked[-1] == ["adb", "reboot"]
@@ -1970,6 +2119,41 @@ def test_fire_os_6_wipes_with_toybox_dd_where_twrp_has_it(*, adb: FakeAdb) -> No
         in wiped[0]
     )
     assert 'r=$(toybox dd if="$d" bs=4096 skip=$n count=256' in wiped[0]
+
+
+@pytest.mark.parametrize(
+    ("installed", "installs"), [("8138", 2), ("8349", 0), ("8888", None)]
+)
+@pytest.mark.usefixtures("fireos6")
+def test_fire_os_6_without_a_reset_moves_only_forward_to_its_exact_build(
+    *,
+    adb: FakeAdb,
+    installed: str,
+    installs: int | None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(name="exact", target=wipe.ARGUMENTS, value=True)
+    monkeypatch.setattr(name="factory_reset", target=wipe.ARGUMENTS, value=False)
+    monkeypatch.setattr(
+        name="target",
+        target=wipe.ARGUMENTS,
+        value=dataclasses.replace(
+            TARGETS[BISCUIT]["fireos6"], installs=FireOs6(build="8349")
+        ),
+    )
+    monkeypatch.setattr(name="confirm", target=install, value=lambda **_: None)
+    name = f"Fire OS 6575.1 (NS65751/{installed})"
+    adb.answers["build-ok"] = [
+        f"mount-ok\nro.build.version.name={name}\nrooted-slot\nbuild-ok"
+    ]
+    if installs is None:
+        with pytest.raises(FatalError, match="newer than 8349"):
+            install.stage_install_fireos6()
+        installs = 0
+    else:
+        install.stage_install_fireos6()
+    assert len(adb.commands(holding="twrp install /sdcard/update.zip")) == installs
+    assert adb.commands(holding="twrp wipe") == []
 
 
 def test_leaving_an_older_fire_os_5_stops_before_the_reboot(
@@ -2063,7 +2247,7 @@ def test_leaving_fire_os_5_on_a_radar_stops_before_the_reboot(
     adb.answers["ro.build.version.name"] = ["Fire OS 5.5.5.4 (680767620)"]
     with pytest.raises(FatalError, match="only on the Echo Dot") as stopped:
         migrate.leave_fireos5(reboot=lambda: pytest.fail("rebooted"))
-    assert "--factory-reset" in stopped.value.message
+    assert "erase" in stopped.value.message
 
 
 @pytest.mark.usefixtures("magisk")
@@ -2220,6 +2404,7 @@ def test_root_adb_with_a_factory_reset_under_a_cover_formats_without_twrp(
 ) -> None:
     monkeypatch.setattr(name="factory_reset", target=wipe.ARGUMENTS, value=True)
     monkeypatch.setattr(name="screen", target=wipe.SESSION, value=lambda **_: None)
+    wipe.SESSION.stock_seen = True
     root.stage_install_root_adb()
     assert adb.commands(holding="twrp ") == []
     wiped = adb.commands(holding="wiped-ok")
@@ -2236,8 +2421,9 @@ def test_root_adb_with_a_factory_reset_wipes_and_writes_system(
     root_adb: dict[str, list[object]],
 ) -> None:
     monkeypatch.setattr(name="factory_reset", target=wipe.ARGUMENTS, value=True)
+    wipe.SESSION.stock_seen = True
     root.stage_install_root_adb()
-    assert adb.commands(holding="build-ok") == []
+    assert len(adb.commands(holding="build-ok")) == 1
     assert len(adb.commands(holding="twrp format data")) == 1
     assert root_adb["confirm"] == []
     assert root_adb["system"] == ["/dev/block/mmcblk0p11"]
@@ -2341,6 +2527,32 @@ def test_the_bboe_twrp_replaces_v1_1_0_s(
     with pytest.raises(FatalError, match="did not verify in recovery"):
         install.stage_replace_twrp()
     assert ["adb", "reboot", "recovery"] not in adb.asked
+
+
+@pytest.mark.parametrize("booted", [False, True])
+@pytest.mark.usefixtures("fireos6")
+def test_the_fire_os_5_move_refuses_a_build_below_its_bridge(
+    *, adb: FakeAdb, booted: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(name="exact", target=wipe.ARGUMENTS, value=True)
+    monkeypatch.setattr(name="factory_reset", target=wipe.ARGUMENTS, value=False)
+    monkeypatch.setattr(
+        name="target",
+        target=wipe.ARGUMENTS,
+        value=dataclasses.replace(
+            TARGETS[BISCUIT]["fireos6"], installs=FireOs6(build="4310")
+        ),
+    )
+    name = "Fire OS 5.5.5.4 (680767620)"
+    adb.answers["build-ok"] = [f"mount-ok\nro.build.version.name={name}\nbuild-ok"]
+    adb.answers["getprop ro.build.version.name"] = [name]
+    move = (
+        partial(migrate.leave_fireos5, reboot=lambda: pytest.fail("it left Fire OS 5"))
+        if booted
+        else install.stage_install_fireos6
+    )
+    with pytest.raises(FatalError, match="build 4315, newer than 4310"):
+        move()
 
 
 @pytest.mark.parametrize(

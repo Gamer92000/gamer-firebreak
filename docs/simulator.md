@@ -45,8 +45,10 @@ python3 simulator/trace.py --commands OUT.jsonl  # with the payload commands per
   one device's. The route tests cover one route each: `unlock` on each device
   from its simulated stock, 8349, which it replaces with the default 8888,
   `unlock` on a biscuit from 8146 and a radar from 6436, which fastbricks on the
-  2022 LK and then installs the default, the Fire OS 5 move, `--factory-reset`,
-  which writes Fire OS 6 over userdata, `stock` on a biscuit and a donut, a
+  2022 LK and then installs the default, the Fire OS 5 move with
+  `--no-factory-reset`, `--factory-reset`, a donut's
+  `--no-factory-reset`, which installs 8888 over 8349's data, `stock` on a
+  biscuit and a donut, a
   radar backup and its restore, and on a biscuit made on 8146 a `stock` and then
   an `unlock`, which must take 8888's fastbrick, and on a rook `unlock` from
 stock fastboot, from 690917620, which writes 690918120's `/system`, with
@@ -57,8 +59,8 @@ and on a cronos `unlock` from stock fastboot, with `--factory-reset` from
 TWRP, a backup and its `restore --only-userdata`, and a `stock` from TWRP,
 checked as the rook's, then an `unlock` from it, on a cupcake `unlock` from
 stock 8338, which installs 8888, and a `stock` from TWRP, and on a sapphire
-`unlock` from stock 5411, which keeps that build, the only one, and installs
-only `boot-root.zip`, and a `stock` from TWRP. The
+`unlock` from stock 5411, which erases it and installs that build again, the
+only one, and a `stock` from TWRP. Each run that erases passes `--force`. The
 entry tests cover the entry
   commands. The two older stocks are there for the 2022 fastbrick, which a start
   on 8349 never reaches. Otherwise which build a route starts from is the unit

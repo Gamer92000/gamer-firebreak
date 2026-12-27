@@ -4,7 +4,6 @@ import hashlib
 import os
 import pathlib
 import subprocess
-import threading
 import types
 import zipfile
 from typing import TYPE_CHECKING
@@ -58,6 +57,7 @@ def twrp(
 ) -> list[dict[str, object]]:
     monkeypatch.setenv(name="ANDROID_SERIAL", value="G000")
     monkeypatch.setattr(name="build", target=stock.ARGUMENTS, value="8146")
+    stock.SESSION.no_wait = True
     monkeypatch.setattr(
         name="target", target=stock.ARGUMENTS, value=TARGETS[BISCUIT]["stock"]
     )
@@ -438,18 +438,6 @@ def test_a_stock_stage_that_stops_part_way_says_whether_to_reboot(
         stock.stage_restore()
 
 
-def test_a_tap_on_the_screen_cancels_the_countdown(
-    *, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    touched = threading.Event()
-    touched.set()
-    monkeypatch.setattr(
-        name="countdown", target=stock.screen, value=lambda **_: touched
-    )
-    with pytest.raises(FatalError, match="stopped; nothing was written"):
-        stock.confirm(build="5.5.6.9", table=False)
-
-
 def test_chain_writes_put_the_live_lk_slot_after_the_spare(*, adb: FakeAdb) -> None:
     adb.answers["slot_suffix"] = ["_b"]
     assert [step.partition for step in stock.chain_writes()] == [
@@ -482,6 +470,15 @@ def test_made_for_names_the_device_an_ota_is_for(
     assert stock.made_for(update=update) == made
 
 
+def test_the_stock_stage_asks_before_it_writes(
+    *, twrp: list[dict[str, object]]
+) -> None:
+    stock.SESSION.no_wait = False
+    with pytest.raises(FatalError, match=r"data with stock 8146.*Pass --force"):
+        stock.stage_restore()
+    assert twrp == []
+
+
 def test_the_stock_stage_builds_its_images_from_the_dot(
     *,
     capsys: pytest.CaptureFixture[str],
@@ -511,23 +508,6 @@ def test_the_stock_stage_builds_its_images_from_the_dot(
         "stock partition table built from this Echo Dot (2nd Generation)'s own table"
         in out
     )
-    assert "Starting now." in out
-
-
-def test_the_stock_stage_can_be_canceled_in_its_countdown(
-    *, monkeypatch: pytest.MonkeyPatch, twrp: list[dict[str, object]]
-) -> None:
-    slept: list[float] = []
-
-    def interrupt(seconds: float) -> None:
-        slept.append(seconds)
-        if len(slept) > 1:
-            raise KeyboardInterrupt
-
-    monkeypatch.setattr(name="sleep", target=stock.time, value=interrupt)
-    with pytest.raises(FatalError, match="stopped; nothing was written"):
-        stock.stage_restore()
-    assert twrp == []
 
 
 def test_the_stock_stage_checks_the_device_of_the_target(
@@ -556,19 +536,6 @@ def test_the_stock_stage_clears_a_folder_a_killed_run_left(
     stock.stage_restore()
     assert "stale.img" not in twrp[0]["built"]
     assert not left.parent.exists()
-
-
-def test_the_stock_stage_counts_down_before_it_writes(
-    *,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: pathlib.Path,
-    twrp: list[dict[str, object]],
-) -> None:
-    del tmp_path, twrp
-    stock.stage_restore()
-    out = capsys.readouterr().out
-    assert "Starting in 10 s. Ctrl-C cancels." in out
-    assert "Starting now." in out
 
 
 def test_the_stock_stage_gives_up_on_a_twrp_that_never_starts(
@@ -673,21 +640,6 @@ def test_the_stock_stage_waits_for_twrp_to_finish_starting(
     stock.stage_restore()
     assert len(adb.commands(holding="ro.twrp.version")) == 3
     assert twrp
-
-
-def test_the_stock_stage_with_no_wait_skips_the_countdown(
-    *,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: pathlib.Path,
-    twrp: list[dict[str, object]],
-) -> None:
-    del tmp_path, twrp
-    stock.SESSION.no_wait = True
-    stock.stage_restore()
-    out = capsys.readouterr().out
-    assert "Starting in" not in out
-    assert "Starting now." in out
-    assert "Starting now.  " not in out
 
 
 @pytest.mark.parametrize(

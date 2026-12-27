@@ -4,7 +4,6 @@ import contextlib
 import pathlib
 import shlex
 import sqlite3
-import sys
 import tempfile
 import time
 import zipfile
@@ -37,6 +36,7 @@ from firebreak.ui import (
     again,
     confirm,
     invocation,
+    reset_command,
     this_command,
     title,
     warn,
@@ -136,6 +136,12 @@ def check_fireos5(*, version: str) -> None:
             f" {LAST_FIREOS5} can move the Wi-Fi and Alexa registration to Fire"
             " OS 6"
         )
+    elif int(ARGUMENTS.target.installs.build) < int(MIGRATE_BUILD):
+        offer_factory_reset(
+            why=f"this {title()} has Fire OS {version} installed. Its setup moves"
+            f" to Fire OS 6 through build {MIGRATE_BUILD}, newer than"
+            f" {ARGUMENTS.target.installs.build}"
+        )
 
 
 def check_staged(*, booted: bool) -> None:
@@ -172,11 +178,12 @@ def check_staged(*, booted: bool) -> None:
         if booted
         else " Run"
     )
+    retry += f" {reset_command()}"
     raise FatalError(
         message=f"Fire OS {LAST_FIREOS5} copies this {title()}'s setup for Fire OS"
         f" 6 each time it starts, and here {why}, so Fire OS 6 was not"
         f" written.{retry}"
-        " again with --factory-reset to erase it and install Fire OS 6"
+        " to erase it and install Fire OS 6"
         f" {ARGUMENTS.target.installs.build}."
     )
 
@@ -192,7 +199,7 @@ def confirm_migration() -> None:
         " starts it once so it moves the setup over and reaches Alexa on its"
         " Wi-Fi, then installs Fire OS 6"
         f" {ARGUMENTS.target.installs.build}. That takes about 3 minutes more"
-        f" than --factory-reset, which erases the {title()}",
+        f" than a run without --no-factory-reset, which erases the {title()}",
     )
     SESSION.migration_confirmed = True
 
@@ -228,7 +235,7 @@ def from_fireos5_twrp(*, install: Callable[[], object]) -> object:
             f" so nothing was written. Start it with {invocation(options=['reboot'])},"
             f" wait for it to finish starting, then run {this_command()} again. If"
             " Fire OS 5 refuses this computer's adb key, or to erase it instead,"
-            f" run {invocation(options=[*sys.argv[1:], '--factory-reset'])}, which"
+            f" run {reset_command()}, which"
             " installs Fire OS 6"
             f" {ARGUMENTS.target.installs.build}."
         )
@@ -343,7 +350,8 @@ def setup_state() -> list[str]:
             message=f"TWRP could not mount the {title()}'s data, so it cannot tell"
             f" whether Fire OS 6 {MIGRATE_BUILD} has a setup to move. "
             + again()
-            + " Data that never mounts needs --factory-reset, which erases it and"
+            + " Data that never mounts needs a run without --no-factory-reset, which"
+            " erases it and"
             f" installs Fire OS 6 {ARGUMENTS.target.installs.build}."
         )
     return said
@@ -404,8 +412,8 @@ def signature_added(*, path: pathlib.Path) -> bool:
     unknown = FatalError(
         message=f"the {title()}'s moved setup holds no device key Fire OS 6 can sign"
         f" with, so Fire OS 6 {ARGUMENTS.target.installs.build} was not installed."
-        f" Fire OS 6 {MIGRATE_BUILD} still runs with the setup. Run again with"
-        " --factory-reset to erase it and install Fire OS 6"
+        f" Fire OS 6 {MIGRATE_BUILD} still runs with the setup. Run"
+        f" {reset_command()} to erase it and install Fire OS 6"
         f" {ARGUMENTS.target.installs.build}."
     )
     try:
@@ -454,8 +462,8 @@ def wait_migrated(*, since: float) -> None:
                     message=f"Fire OS 6 {MIGRATE_BUILD} did not move this"
                     f" {title()}'s setup: Amazon's migration ended {state}"
                     f"{'' if state in MIGRATION_FAILED else ' with no registration'}."
-                    " Its data is still there. Run again with --factory-reset to"
-                    " erase it and install Fire OS 6"
+                    " Its data is still there. Run"
+                    f" {reset_command()} to erase it and install Fire OS 6"
                     f" {ARGUMENTS.target.installs.build}."
                 )
         if time.monotonic() > deadline:

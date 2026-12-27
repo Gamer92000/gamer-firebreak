@@ -172,10 +172,10 @@ commands for the Echo Dot (2nd Generation):
       Dot.
   unlock [TARGET], where TARGET is one of:
     fireos6, the default
-        boot-root.zip's root adb on Fire OS 6 8888, installed over an older
-        Fire OS 6, or over Fire OS 5.5.5.4 through Amazon's bridge build
-        4315, if need be, which keeps the Dot's setup; with --factory-reset,
-        Fire OS 6 8888 with TWRP 3.7.0, with the Dot erased.
+        boot-root.zip's root adb on Fire OS 6 8888 with TWRP 3.7.0, with the
+        Dot erased; with --no-factory-reset, installed over an older Fire OS
+        6, or over Fire OS 5.5.5.4 through Amazon's bridge build 4315, if
+        need be, which keeps the Dot's setup.
     fireos5
         rooted Fire OS 5.5.5.4 on amonet v1.1.0, with TWRP 3.7.0_9-bboe2.
 
@@ -185,9 +185,9 @@ commands for the Echo Show 5 (2nd Generation):
       Echo.
   unlock [TARGET], where TARGET is one of:
     fireos6, the default
-        root adb on Fire OS 6 8892, installed over an older build if need
-        be, which keeps the Echo's setup; with --factory-reset, the Echo
-        erased.
+        root adb on Fire OS 6 8892, with the Echo erased; with
+        --no-factory-reset, installed over an older build if need be, which
+        keeps the Echo's setup.
 
 commands for the Echo Input:
   stock [BUILD]
@@ -195,9 +195,9 @@ commands for the Echo Input:
       Echo and locks it again.
   unlock [TARGET], where TARGET is one of:
     fireos6, the default
-        boot-root.zip's root adb on Fire OS 6 8888, installed over an older
-        Fire OS 6 if need be, which keeps the Echo's setup; with
-        --factory-reset, Fire OS 6 8888, with the Echo erased.
+        boot-root.zip's root adb on Fire OS 6 8888, with the Echo erased;
+        with --no-factory-reset, installed over an older Fire OS 6 if need
+        be, which keeps the Echo's setup.
 
 commands for the Echo Dot (3rd Generation):
   stock [BUILD]
@@ -205,9 +205,9 @@ commands for the Echo Dot (3rd Generation):
       Echo and locks it again.
   unlock [TARGET], where TARGET is one of:
     fireos6, the default
-        boot-root.zip's root adb on Fire OS 6 8888, installed over an older
-        Fire OS 6 if need be, which keeps the Echo's setup; with
-        --factory-reset, Fire OS 6 8888, with the Echo erased.
+        boot-root.zip's root adb on Fire OS 6 8888, with the Echo erased;
+        with --no-factory-reset, installed over an older Fire OS 6 if need
+        be, which keeps the Echo's setup.
 
 commands for the Echo (2nd Generation):
   stock [BUILD]
@@ -215,9 +215,9 @@ commands for the Echo (2nd Generation):
       Echo.
   unlock [TARGET], where TARGET is one of:
     fireos6, the default
-        boot-root.zip's root adb on Fire OS 6 8888, installed over an older
-        Fire OS 6 if need be, which keeps the Echo's setup; with
-        --factory-reset, Fire OS 6 8888, with the Echo erased.
+        boot-root.zip's root adb on Fire OS 6 8888, with the Echo erased;
+        with --no-factory-reset, installed over an older Fire OS 6 if need
+        be, which keeps the Echo's setup.
 
 commands for the Echo Spot (1st Generation):
   stock [BUILD]
@@ -225,9 +225,9 @@ commands for the Echo Spot (1st Generation):
       whole Echo.
   unlock [TARGET], where TARGET is one of:
     fireos5, the default
-        root adb on Fire OS 5.5.6.9-9181 (690918120), installed over an
-        older Fire OS 5 if need be, which keeps the Echo's setup; with
-        --factory-reset, the Echo erased.
+        root adb on Fire OS 5.5.6.9-9181 (690918120), with the Echo erased;
+        with --no-factory-reset, installed over an older Fire OS 5 if need
+        be, which keeps the Echo's setup.
 
 commands for the Echo Link:
   stock [BUILD]
@@ -235,9 +235,9 @@ commands for the Echo Link:
       Echo and locks it again.
   unlock [TARGET], where TARGET is one of:
     fireos6, the default
-        boot-root.zip's root adb on Fire OS 6 5411, installed over an older
-        Fire OS 6 if need be, which keeps the Echo's setup; with
-        --factory-reset, Fire OS 6 5411, with the Echo erased.
+        boot-root.zip's root adb on Fire OS 6 5411, with the Echo erased;
+        with --no-factory-reset, installed over an older Fire OS 6 if need
+        be, which keeps the Echo's setup.
 
 Run it again with another of these to move the Echo there.
 
@@ -325,8 +325,8 @@ any computer. TWRP is not locked, so to move to another computer, or after
 losing the key, run `firebreak unlock` from that computer. It asks for the
 button gesture, and the install it does from TWRP lets in that computer's key
 in place of the old one. On the Echo Dot (2nd Generation)'s Fire OS 5 that
-install needs `--factory-reset`, which erases the Echo's setup: the move that
-keeps it starts only from a Fire OS 5 that lets in the computer's key.
+install erases the Echo's setup: `--no-factory-reset`, the move that keeps it,
+starts only from a Fire OS 5 that lets in the computer's key.
 
 `unlock --insecure-adb` lets in any computer instead, with no key, over USB
 and over Wi-Fi on port 5555, Fire OS 5 included. Anyone on the Echo's network
@@ -335,11 +335,16 @@ A later `unlock` without it locks the Echo again, from TWRP. On the Echo Dot
 (2nd Generation)'s Fire OS 5, either change erases the Echo, and the run asks
 first.
 
+An unlock that installs Fire OS erases the Echo first, and asks before it
+does; `--force` skips the question. An Echo already rooted on the build it
+needs keeps its setup. `unlock --no-factory-reset` keeps the setup instead: it
+roots the build installed, or installs the target's over an older one. It
+never installs an older build over a newer one. `unlock --factory-reset`
+erases an Echo that is already rooted on the build too, and asks first as well.
+
 `unlock --to BUILD` unlocks onto that Fire OS 6 build in place of the
-target's, for a tool that expects one exact build. An Echo that already runs
-BUILD is rooted in place and keeps its setup. Any other Echo is erased, as with
-`--factory-reset`, and BUILD goes in both slots. `firebreak builds` lists the
-builds each Echo takes.
+target's, for a tool that expects one exact build. `firebreak builds` lists
+the builds each Echo takes.
 
 ## Documentation
 

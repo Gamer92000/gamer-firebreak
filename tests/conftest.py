@@ -135,6 +135,7 @@ def adb_home(*, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path) -> None
 @pytest.fixture(autouse=True)
 def fresh_session() -> Iterator[None]:
     ui.ARGUMENTS.target = TARGETS[BISCUIT][DEFAULTS[BISCUIT]]
+    ui.ARGUMENTS.reset_rooted = False
     ui.ARGUMENTS.verbose = False
     vars(ui.SESSION).update(vars(ui.Session()))
     vars(ui.PROGRESS).update(vars(ui.Progress()))

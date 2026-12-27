@@ -31,6 +31,7 @@ from firebreak.ui import (
     SESSION,
     FatalError,
     again,
+    reset_command,
     title,
 )
 
@@ -42,6 +43,9 @@ BUILD_NAME = "ro.build.version.name="
 
 
 BUILD_OK = "build-ok"
+
+
+MARK_OK = "mark-ok"
 
 
 MOUNT_OK = "mount-ok"
@@ -112,12 +116,14 @@ def installed_build(*, slot: str) -> str:
             " its Fire OS and data are as they were. " + again()
         )
     if MOUNT_OK not in said:
+        if ARGUMENTS.reset_rooted or (ARGUMENTS.factory_reset and SESSION.stock_seen):
+            return ""
         raise FatalError(
             message=f"the {title()} did not mount slot {slot}'s system, so this run"
             " cannot tell what it holds; its Fire OS and data are as they were. "
             + again()
-            + " A slot that never mounts needs --factory-reset, which installs Fire"
-            f" OS 6 {ARGUMENTS.target.installs.build} without reading it."
+            + f" If it never mounts, run {reset_command()} to erase it and install"
+            f" Fire OS 6 {ARGUMENTS.target.installs.build} without reading it."
         )
     if ROOTED_SLOT not in said:
         SESSION.stock_seen = True
@@ -130,10 +136,12 @@ def installed_build(*, slot: str) -> str:
         return ""
     build = build_number(name=name)
     if build not in BUILDS[ARGUMENTS.target.device] and not outdated(build=build):
+        if ARGUMENTS.reset_rooted or (ARGUMENTS.factory_reset and SESSION.stock_seen):
+            return ""
         raise FatalError(
             message=f"slot {slot} holds {name}, a Fire OS 6 build firebreak does not"
             " know, so it does not patch it; its Fire OS and data are as they were."
-            f" Run again with --factory-reset to erase it and install Fire OS 6"
+            f" Run {reset_command()} to erase it and install Fire OS 6"
             f" {ARGUMENTS.target.installs.build}."
         )
     return build
@@ -144,6 +152,22 @@ def outdated(*, build: str) -> bool:
     if ARGUMENTS.exact:
         return build.isdigit() and build != want
     return build.isdigit() and int(build) < int(want)
+
+
+def rooted_system(*, system: str) -> bool:
+    said = adb_shell(
+        command="m=/tmp/installed-system; mkdir -p $m; umount $m 2>/dev/null;"
+        f" mount -o ro {system} $m && echo {MOUNT_OK};"
+        " grep -qs ' softwareupdates.amazon.com$' $m/etc/hosts"
+        f" && echo {ROOTED_SLOT}; umount $m; echo {MARK_OK}",
+        timeout=60,
+    ).split(sep="\n")
+    if said[-1:] != [MARK_OK] or MOUNT_OK not in said:
+        raise FatalError(
+            message=f"the {title()} did not say whether firebreak rooted it;"
+            " its Fire OS and data are as they were. " + again()
+        )
+    return ROOTED_SLOT in said
 
 
 def system_build(*, system: str) -> str:
@@ -161,12 +185,14 @@ def system_build(*, system: str) -> str:
             " its Fire OS and data are as they were. " + again()
         )
     if MOUNT_OK not in said:
+        if ARGUMENTS.reset_rooted or (ARGUMENTS.factory_reset and SESSION.stock_seen):
+            return ""
         raise FatalError(
             message=f"the {title()} did not mount its system, so this run cannot"
             " tell which build it holds; its Fire OS and data are as they were. "
             + again()
-            + " A system that never mounts needs --factory-reset, which installs"
-            f" build {ARGUMENTS.target.installs.build}'s /system without reading it."
+            + f" If it never mounts, run {reset_command()} to erase it and install"
+            f" build {ARGUMENTS.target.installs.build} without reading it."
         )
     return next(
         (
