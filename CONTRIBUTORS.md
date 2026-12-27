@@ -38,7 +38,8 @@ These people reported, tested or changed firebreak. The README's
   ([#250](https://github.com/bboe/firebreak/pull/250)).
 - [Julian Imhof](https://github.com/Gamer92000) asked for root adb that any
   computer can use, over USB and Wi-Fi
-  ([#282](https://github.com/bboe/firebreak/pull/282)).
+  ([#282](https://github.com/bboe/firebreak/pull/282)), and for `unlock --to`
+  to leave one exact build.
 - [mbaryol](https://github.com/mbaryol) reported the missing fastboot driver
   on Windows ([#72](https://github.com/bboe/firebreak/issues/72)).
 - momro reported a radar run that stopped at `waiting for TWRP` on a USB path

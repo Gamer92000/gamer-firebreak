@@ -335,6 +335,12 @@ A later `unlock` without it locks the Echo again, from TWRP. On the Echo Dot
 (2nd Generation)'s Fire OS 5, either change erases the Echo, and the run asks
 first.
 
+`unlock --to BUILD` unlocks onto that Fire OS 6 build in place of the
+target's, for a tool that expects one exact build. An Echo that already runs
+BUILD is rooted in place and keeps its setup. Any other Echo is erased, as with
+`--factory-reset`, and BUILD goes in both slots. `firebreak builds` lists the
+builds each Echo takes.
+
 ## Documentation
 
 - [docs/troubleshooting.md][troubleshooting]: USB and cable problems, Windows

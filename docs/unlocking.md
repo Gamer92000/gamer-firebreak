@@ -1871,8 +1871,19 @@ unlock's, not the stock bytes.
 | `unlock fireos5` | amonet v1.1.0, TWRP 3.7.0_9-bboe2, rooted Fire OS 5.5.5.4 | amonet-fireos5-bboe-booted |
 | `unlock fireos5 [--factory-reset]` on the Echo Spot | amonet-rook v2.0.0's TWRP, root adb on Fire OS 5.5.6.9-9181 (690918120); its `/system` written only over an older build, or with `--factory-reset` | rooted |
 | `unlock fireos6 [--factory-reset]`, the default | amonet v2.0.1's TWRP, `boot-root.zip` on the Fire OS 6 installed; with `--factory-reset`, or no Fire OS 6 installed, on the default build, 8888, in both slots | unlocked-booted |
+| `unlock fireos6 --to BUILD` | the same on `BUILD`: rooted in place where `BUILD` is installed; otherwise the Echo erased and `BUILD` in both slots | unlocked-booted |
 | `stock [BUILD]` | Amazon's Fire OS 6 `BUILD`, the default build when left out, the whole Echo erased | stock-booted |
 
+- `--to` is for a tool that expects one exact build, such as
+  echo-dot-assist. Any build other than `BUILD` counts as one to replace,
+  newer ones too, and the install erases userdata first. An older build over
+  a newer one's `/data` was never measured, and an erase leaves nothing for it
+  to meet, so the run asks nothing more than `--factory-reset` does. An Echo
+  already on `BUILD` is rooted in place, as a plain unlock roots the target's
+  build. Measured on 2026-12-27 on a rooted 8888 biscuit: `--to 8138` erased
+  it and installed 8138 in both slots in 7 steps, 3 min 39 s. A second
+  `--to 8138`, booted and from TWRP, rooted it in place and kept a file in
+  `/data`. A plain `unlock` then put 8888 back over its data.
 - Each poll picks the stage for the state found and the target, so a run
   goes from any state to any target, a rooted Echo included. Every state has
   at most one stage per target, so a table does what a search over the

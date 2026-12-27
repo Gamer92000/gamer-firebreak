@@ -20,7 +20,12 @@ if TYPE_CHECKING:
 
 ANSI_ESCAPE = re.compile(pattern=r"\033\[[0-9;]*[A-Za-z]")
 ARGUMENTS = argparse.Namespace(
-    build="", factory_reset=False, insecure_adb=False, target="", verbose=False
+    build="",
+    exact=False,
+    factory_reset=False,
+    insecure_adb=False,
+    target="",
+    verbose=False,
 )
 BOOT0_EMPTY = (
     "boot0 may hold no preloader until the last step, so an Echo that restarts"

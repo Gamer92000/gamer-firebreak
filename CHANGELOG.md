@@ -2,6 +2,16 @@
 
 This project adheres to [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Added
+
+- `unlock --to BUILD` unlocks onto that Fire OS 6 build in place of the
+  target's. An Echo that already runs it is rooted in place; any other Echo is
+  erased, as with `--factory-reset`. A build nobody has unlocked onto yet asks
+  first. Requested by [Julian Imhof](https://github.com/Gamer92000), whose
+  echo-dot-assist targets one build per Echo.
+
 ## 1.14.1 - 2026-12-20
 
 ### Fixed

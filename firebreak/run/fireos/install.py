@@ -98,7 +98,7 @@ def install_and_root() -> None:
     bridged = "." in build
     if bridged:
         check_fireos5(version=build)
-    if ARGUMENTS.factory_reset:
+    if ARGUMENTS.factory_reset or (ARGUMENTS.exact and outdated(build=build)):
         build = ""
     elif bridged:
         write_bridge()

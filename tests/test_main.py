@@ -646,3 +646,42 @@ def test_the_stock_help_names_each_default_and_the_builds_command() -> None:
     assert "8888 on the Echo (2nd Generation)" in text
     assert "8888 on the Echo Dot (3rd Generation)" in text
     assert "`firebreak builds` lists every build" in text
+
+
+def test_to_installs_its_build_exactly(*, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[str] = []
+    monkeypatch.setattr(
+        name="confirm",
+        target=main,
+        value=lambda *, question, **_: asked.append(question),
+    )
+    ran(device=DONUT, monkeypatch=monkeypatch)
+    monkeypatch.setattr(
+        name="argv", target=sys, value=["firebreak", "unlock", "--to", "8138"]
+    )
+    with pytest.raises(SystemExit):
+        main.cli()
+    assert main.ARGUMENTS.target.installs.build == "8138"
+    assert main.ARGUMENTS.target.name == "fireos6"
+    assert main.ARGUMENTS.exact is True
+    assert main.ARGUMENTS.factory_reset is False
+    assert asked == ["Unlock onto 8138 anyway?"]
+    assert TARGETS[DONUT]["fireos6"].installs.build != "8138"
+
+
+@pytest.mark.parametrize(
+    ("argv", "match"),
+    [
+        (["unlock", "fireos5", "--to", "8138"], "fireos5 takes no --to"),
+        (["unlock", "--to", "5.5.5.4"], "no Fire OS 6 build 5.5.5.4"),
+        (["unlock", "--to", "1"], "no Fire OS 6 build 1"),
+    ],
+    ids=["fire-os-5-target", "fire-os-5-build", "unknown-build"],
+)
+def test_to_is_refused_where_no_fire_os_6_build_fits(
+    *, argv: list[str], match: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ran(device=BISCUIT, monkeypatch=monkeypatch)
+    monkeypatch.setattr(name="argv", target=sys, value=["firebreak", *argv])
+    with pytest.raises(main.FatalError, match=match):
+        main.cli()

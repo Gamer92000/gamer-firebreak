@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import functools
 import os
 import pathlib
@@ -343,6 +344,14 @@ other commands:
                 metavar="TARGET",
                 nargs="?",
             )
+            made.add_argument(
+                "--to",
+                default=None,
+                help="the Fire OS 6 build to install in place of the target's;"
+                " `firebreak builds` lists them. An Echo on another build is erased,"
+                " as with --factory-reset",
+                metavar="BUILD",
+            )
     return parser
 
 
@@ -446,6 +455,8 @@ def cli() -> None:
     ARGUMENTS.target = choose_target(
         device=chosen_device(name=name), name=name, reader=bootrom_device
     )
+    ARGUMENTS.exact = unlock_build(force=options.force, wanted=options.to)
+    SESSION.upgrade_confirmed = ARGUMENTS.exact
     ARGUMENTS.factory_reset = options.factory_reset
     ARGUMENTS.insecure_adb = options.insecure_adb
     if ARGUMENTS.factory_reset and not (
@@ -628,6 +639,7 @@ def parsed() -> argparse.Namespace:
         ("no_wait", False),
         ("only_userdata", False),
         ("target", None),
+        ("to", ""),
         ("verbose", False),
     ):
         setattr(options, option, getattr(options, option, None) or default)
@@ -771,6 +783,33 @@ def target_help() -> str:
                 "  " + line for line in listed(label=label, summary=target.summary)
             )
     return "\n".join(lines)
+
+
+def unlock_build(*, force: bool, wanted: str) -> bool:
+    if not wanted:
+        return False
+    target = ARGUMENTS.target
+    device = target.device
+    if not isinstance(target.installs, FireOs6):
+        raise FatalError(
+            message=f"{target.name} takes no --to for the {device.title}: only a"
+            " Fire OS 6 target installs a build it is given."
+        )
+    if wanted not in BUILDS[device] or wanted in FIREOS5_BUILDS[device]:
+        raise FatalError(
+            message=f"the {device.title} has no Fire OS 6 build {wanted}."
+            " `firebreak builds` lists them."
+        )
+    if wanted != target.installs.build:
+        confirm(
+            force=force,
+            question=f"Unlock onto {wanted} anyway?",
+            what=f"firebreak unlocks onto {target.installs.build} on an"
+            f" {device.title}, and {wanted} was not unlocked onto there, so this"
+            " run would be its first",
+        )
+    ARGUMENTS.target = dataclasses.replace(target, installs=FireOs6(build=wanted))
+    return True
 
 
 def unlock_targets() -> list[str]:

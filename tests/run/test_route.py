@@ -13,7 +13,7 @@ from firebreak.devices.biscuit import BUILDS
 from firebreak.devices.cupcake import CUPCAKE
 from firebreak.devices.rook import ROOK
 from firebreak.devices.sapphire import SAPPHIRE
-from firebreak.plugin import Author, ClearBoot0Header, Device
+from firebreak.plugin import Author, ClearBoot0Header, Device, FireOs6
 from firebreak.reach import twrp
 from firebreak.run import identify, route, unlock
 from firebreak.run.fireos import install, migrate, root
@@ -807,6 +807,44 @@ def test_a_rooted_dot_on_an_older_build_installs_the_default_from_twrp(  # ruff:
     assert "on an unlocked bootloader" not in out
     assert out.index("] boot ") < out.index(f"rooted: {version}, with root adb")
     assert not route.PROGRESS.open
+
+
+def test_a_rooted_dot_on_another_build_than_to_says_it_is_erased(
+    *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, run: Run
+) -> None:
+    monkeypatch.setattr(
+        name="target",
+        target=route.ARGUMENTS,
+        value=dataclasses.replace(
+            TARGETS[BISCUIT]["fireos6"], installs=FireOs6(build="8138")
+        ),
+    )
+    monkeypatch.setattr(name="exact", target=route.ARGUMENTS, value=True)
+    monkeypatch.setattr(name="upgrade_confirmed", target=route.SESSION, value=True)
+    ran: list[str] = []
+    table = {
+        route.State.UNLOCKED_BOOTED: route.Stage(
+            run=lambda: ran.append("reboot"),
+            steps=1,
+            then=route.State.UNLOCKED_TWRP,
+        ),
+        route.State.UNLOCKED_TWRP: route.Stage(
+            run=lambda: ran.append("install"),
+            steps=None,
+            then=route.State.UNLOCKED_BOOTED,
+        ),
+    }
+    monkeypatch.setattr(name="stages", target=route, value=lambda: table)
+    run.said["getprop ro.build.version.name"] = "Fire OS 6575.1 (NS65751/8888)"
+    run.states = [
+        route.State.UNLOCKED_BOOTED,
+        route.State.UNLOCKED_BOOTED,
+        route.State.UNLOCKED_TWRP,
+        route.State.UNLOCKED_BOOTED,
+    ]
+    route.root()
+    assert ran == ["reboot", "install"]
+    assert "Rebooting it into TWRP to erase it and install 8138." in said(capsys=capsys)
 
 
 @pytest.mark.parametrize(

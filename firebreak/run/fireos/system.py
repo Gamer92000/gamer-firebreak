@@ -140,7 +140,10 @@ def installed_build(*, slot: str) -> str:
 
 
 def outdated(*, build: str) -> bool:
-    return build.isdigit() and int(build) < int(ARGUMENTS.target.installs.build)
+    want = ARGUMENTS.target.installs.build
+    if ARGUMENTS.exact:
+        return build.isdigit() and build != want
+    return build.isdigit() and int(build) < int(want)
 
 
 def system_build(*, system: str) -> str:

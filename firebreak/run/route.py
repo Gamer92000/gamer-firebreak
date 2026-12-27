@@ -762,9 +762,15 @@ def root() -> None:  # ruff: ignore[complex-structure, too-many-branches, too-ma
             build = build_number(name=version)
             if not installed and outdated(build=build):
                 confirm_upgrade(build=build)
+                wanted = target.installs.build
                 say(
                     text=f"This {title()} runs rooted Fire OS 6 {build}. Rebooting it"
-                    f" into TWRP to install {target.installs.build} over it."
+                    " into TWRP to "
+                    + (
+                        f"erase it and install {wanted}."
+                        if ARGUMENTS.exact
+                        else f"install {wanted} over it."
+                    )
                 )
                 prefetch(needs=needed(start=State.UNLOCKED_TWRP, table=table))
                 upgrading = True

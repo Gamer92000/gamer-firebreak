@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import builtins
 import contextlib
+import dataclasses
 import gzip
 import hashlib
 import io
@@ -20,6 +21,7 @@ from conftest import ADB_KEY
 from firebreak.devices import BISCUIT, DONUT, RADAR, TARGETS, biscuit
 from firebreak.devices.cupcake import CUPCAKE
 from firebreak.devices.rook import BUILD, ROOK
+from firebreak.plugin import FireOs6
 from firebreak.run.fireos import common, install, migrate, root, system, wipe
 from firebreak.ui import FatalError
 
@@ -1724,6 +1726,38 @@ def test_fire_os_6_roots_a_build_newer_than_the_target_in_place(
     ]
     assert adb.commands(holding="twrp install /sdcard/update.zip") == []
     assert adb.commands(holding="twrp wipe") == []
+
+
+@pytest.mark.parametrize(
+    ("installed", "installs"), [("8138", 0), ("8349", 2), ("8888", 2)]
+)
+@pytest.mark.usefixtures("fireos6")
+def test_fire_os_6_roots_its_exact_build_in_place_and_erases_any_other(
+    *, adb: FakeAdb, installed: str, installs: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(name="exact", target=wipe.ARGUMENTS, value=True)
+    monkeypatch.setattr(name="upgrade_confirmed", target=wipe.SESSION, value=True)
+    monkeypatch.setattr(name="factory_reset", target=wipe.ARGUMENTS, value=False)
+    monkeypatch.setattr(
+        name="target",
+        target=wipe.ARGUMENTS,
+        value=dataclasses.replace(
+            TARGETS[BISCUIT]["fireos6"], installs=FireOs6(build="8138")
+        ),
+    )
+    asked: list[dict[str, object]] = []
+    monkeypatch.setattr(
+        name="confirm", target=install, value=lambda **o: asked.append(o)
+    )
+    adb.answers["bcbtool get_active"] = [
+        f"0\n{slot}\nslot-ok" for slot in ("a", "a", "b", "b", "a")
+    ]
+    name = f"Fire OS 6575.1 (NS65751/{installed})"
+    adb.answers["build-ok"] = [f"mount-ok\nro.build.version.name={name}\nbuild-ok"]
+    install.stage_install_fireos6()
+    assert len(adb.commands(holding="twrp install /sdcard/update.zip")) == installs
+    assert bool(adb.commands(holding="twrp wipe")) is bool(installs)
+    assert asked == []
 
 
 @pytest.mark.usefixtures("fireos6")
