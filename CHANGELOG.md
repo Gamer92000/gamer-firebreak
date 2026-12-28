@@ -25,6 +25,10 @@ This project adheres to [Semantic Versioning](https://semver.org).
   install and `stock`, whose 10-second countdown is gone. A run with no
   terminal stops at the question unless it has `--force`.
 
+### Removed
+
+- `stock --no-wait`, deprecated since 1.1.0. Use `--force`.
+
 ## 1.14.1 - 2026-12-20
 
 ### Fixed

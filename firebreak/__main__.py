@@ -125,7 +125,6 @@ mtkclient, by bkerler, agrees with two of firebreak's bootrom addresses.
 ftvdb keeps an archive of Fire OS builds.
   https://ftvdb.com/"""
 DEVICES = {device.name: device for device in (*TARGETS, *KAMAKIRI_UNLOCKS)}
-NO_WAIT = "--no-wait"
 NS_VERSION = re.compile(pattern=r"-NS(\d{4})(\d*)_")
 REPORT = "report"
 RESTORE = "restore"
@@ -196,7 +195,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--end-in-fireos",
         "--force",
         "--no-update-check",
-        "--no-wait",
         "--verbose",
     ]
     rooting = [
@@ -273,7 +271,6 @@ other commands:
                     "--force",
                     "--insecure-adb",
                     "--no-factory-reset",
-                    "--no-wait",
                 }
                 else parents
             )[name]
@@ -300,7 +297,7 @@ other commands:
             if name == STOCK
             else argparse.HelpFormatter,
             parents=[
-                (parents if each in uses[name] and each != NO_WAIT else quiet)[each]
+                (parents if each in uses[name] else quiet)[each]
                 for each in sorted({*uses[name], "--device"})
             ],
         )
@@ -569,10 +566,6 @@ def option_parents(*, hidden: bool = False) -> dict[str, argparse.ArgumentParser
         ),
         ("--no-update-check", "do not ask PyPI whether a newer firebreak exists"),
         (
-            "--no-wait",
-            ("start the writes at once, without the 10 seconds that Ctrl-C cancels in"),
-        ),
-        (
             "--force",
             (
                 "do not ask before a write that a command needs to reach the"
@@ -652,7 +645,6 @@ def parsed() -> argparse.Namespace:
         ("insecure_adb", False),
         ("no_factory_reset", False),
         ("no_update_check", False),
-        ("no_wait", False),
         ("only_userdata", False),
         ("target", None),
         ("to", ""),
@@ -670,7 +662,7 @@ def parsed() -> argparse.Namespace:
         REPORT: set(),
         RESTORE: {"force"},
         SHORT: {"device"},
-        STOCK: {"end_in_fireos", "force", "no_wait"},
+        STOCK: {"end_in_fireos", "force"},
         SURVEY: set(),
         TWRP: {"force"},
         WRITE_TEST: set(),
@@ -686,7 +678,6 @@ def parsed() -> argparse.Namespace:
             "force",
             "insecure_adb",
             "no_factory_reset",
-            "no_wait",
         }
         - takes
     ):
@@ -707,12 +698,6 @@ def parsed() -> argparse.Namespace:
         parser.error(
             message="--factory-reset and --no-factory-reset exclude each other"
         )
-    if options.no_wait:
-        warn(
-            text=f"{NO_WAIT} is deprecated and goes away in firebreak 3.0. It is"
-            " --force now, which this run takes in its place."
-        )
-        options.force = True
     return options
 
 

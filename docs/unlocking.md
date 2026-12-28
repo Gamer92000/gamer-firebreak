@@ -2558,8 +2558,8 @@ locked fastboot gets the fastbrick, and in any TWRP the restore runs.
 - `--no-wait` was the flag that started the writes without the 10-second
   countdown. The countdown is gone: a script ran through it, so `stock` asks
   yes or no before its writes now, as every erase does, and a run with no
-  terminal stops there. `--force` answers it, and `--no-wait` is a hidden
-  alias for `--force` until 3.0, with a warning.
+  terminal stops there. `--force` answers it. `--no-wait` was then a hidden
+  alias for `--force`, and 2.0 removed it.
 - Each device has its own builds. biscuit's and radar's OTAs share build
   numbers but not firmware, so the run picks the build only after it knows
   the device. radar has 22, and 8888, Fire OS 6575.1, is what both of its

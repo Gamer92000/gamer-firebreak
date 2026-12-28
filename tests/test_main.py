@@ -176,7 +176,7 @@ def test_a_fifth_codename_digit_names_a_patch_not_another_dot(
             "unrecognized arguments: --end-in-fireos",
         ),
         (["--end-in-fireos", "report"], "report takes no --end-in-fireos"),
-        (["--no-wait", "unlock", "fireos6"], "unlock takes no --no-wait"),
+        (["stock", "--no-wait"], "unrecognized arguments: --no-wait"),
         (["bootrom", "--device", "biscuit"], "bootrom takes no --device"),
         (["--device", "radar", "bootrom"], "bootrom takes no --device"),
         (["stock", "--device", "biscuit"], "stock takes no --device"),
@@ -560,14 +560,6 @@ def test_stock_asks_before_a_build_not_verified(
     ]
 
 
-def test_stock_help_hides_no_wait(*, capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit):
-        main.build_parser().parse_args(["stock", "--help"])
-    said = capsys.readouterr().out
-    assert "--no-wait" not in said
-    assert "--force" in said
-
-
 @pytest.mark.parametrize("build", [[], ["8338"]])
 def test_stock_takes_end_in_fireos(
     *, build: list[str], monkeypatch: pytest.MonkeyPatch
@@ -583,21 +575,6 @@ def test_stock_takes_force(*, monkeypatch: pytest.MonkeyPatch) -> None:
         name="argv", target=sys, value=["firebreak", "stock", "4405", "--force"]
     )
     assert main.parsed().force is True
-
-
-def test_stock_takes_no_wait_as_force(
-    *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(
-        name="argv", target=sys, value=["firebreak", "stock", "--no-wait"]
-    )
-    assert main.parsed().force is True
-    assert "--no-wait is deprecated and goes away in firebreak 3.0" in (
-        capsys.readouterr().out
-    )
-    monkeypatch.setattr(name="argv", target=sys, value=["firebreak", "stock"])
-    assert main.parsed().force is False
-    assert not capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
