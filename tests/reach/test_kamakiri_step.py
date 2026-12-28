@@ -19,6 +19,7 @@ from firebreak.mediatek.usbdl import HandshakeTimeoutError, ShortReadError
 from firebreak.plugin import ClearBoot0Header
 from firebreak.reach import kamakiri_step
 from firebreak.reach.host import NO_ACCESS
+from firebreak.states import State
 from firebreak.ui import FatalError
 
 HARDWARE = 0x8167
@@ -171,6 +172,30 @@ def test_a_device_that_declares_no_type_id_skips_the_idme_check() -> None:
         live=live, unlock=dataclasses.replace(KAMAKIRI_V1_0_0, device=plain)
     )
     assert live.areas == []
+
+
+@pytest.mark.parametrize(
+    argnames=("ports", "said"),
+    argvalues=[
+        ([State.BOOTROM, None], "went back to its bootrom"),
+        ([None, None], "did not come back in kamakiri's fastboot"),
+        ([State.PRELOADER, None], "did not come back in kamakiri's fastboot"),
+    ],
+    ids=["bootrom", "nothing", "preloader"],
+)
+def test_a_donut_that_falls_back_to_its_bootrom_is_told_apart(
+    *, monkeypatch: pytest.MonkeyPatch, ports: list[State | None], said: str
+) -> None:
+    seen = iter(ports)
+    monkeypatch.setattr(name="FASTBOOT_TRIES", target=kamakiri_step, value=4)
+    monkeypatch.setattr(name="sleep", target=kamakiri_step.time, value=lambda _: None)
+    monkeypatch.setattr(name="in_fastboot", target=kamakiri_step, value=lambda: False)
+    monkeypatch.setattr(
+        name="port_state", target=kamakiri_step, value=lambda: next(seen)
+    )
+    with pytest.raises(expected_exception=FatalError, match=said):
+        kamakiri_step.await_fastboot()
+    assert next(seen, "spent") == "spent"
 
 
 def test_a_second_boot_area_without_idme_stops_the_run() -> None:
@@ -344,6 +369,7 @@ def test_fastboot_that_never_unlocks_is_reported(
     *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(name="FASTBOOT_TRIES", target=kamakiri_step, value=1)
+    monkeypatch.setattr(name="port_state", target=kamakiri_step, value=lambda: None)
     monkeypatch.setattr(name="sleep", target=kamakiri_step.time, value=lambda _: None)
     monkeypatch.setattr(name="in_fastboot", target=kamakiri_step, value=lambda: False)
     with pytest.raises(expected_exception=FatalError, match="kamakiri's fastboot"):

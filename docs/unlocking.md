@@ -232,7 +232,15 @@ others, and [Back to stock](#back-to-stock-the-stock-target) the `stock` target.
 - Two devices can have a target of the same name: `stock`, `fireos5`,
   `fireos6`, and the default when no target is named. Then the device found
   chooses which one runs. Until one is found, the run waits, as it waits for
-  an Echo, and says once that an Echo that shows no light never names one. It
+  an Echo, and says once that an Echo that shows no light never names one. A
+  donut, cupcake or sapphire takes no short, so where `--device`, USB or the
+  target names one, that advice is its button hold and not `short`. A run that
+  waits for TWRP gives the hold too, and goes on from the bootrom. The other
+  commands name `twrp`, not `unlock`: it reaches the bootrom, and does not
+  erase an Echo that someone wants to back up. These waits do not ask for the
+  password that macOS needs, because most of them end by themselves as the Echo
+  boots. Nobody can hold the button and type, so where sudo would ask, the
+  advice is to run `sudo -v` in the same terminal before the hold. It
   never guesses: each unlock writes a preloader made for its own device, and
   nothing here has run one device's preloader on another. A target name that
   only one device has is checked as above.
@@ -4158,6 +4166,13 @@ Three things in the plan are this project's choice rather than the kit's:
   flash and does not outlive a power cycle. The command therefore has to come
   in the same payload session as the reboot, which is the order the kit uses,
   with five seconds after it for the eMMC to settle.
+- A donut that never reaches kamakiri's fastboot can be back in its bootrom.
+  One was reported on 2026-12-28 (#338): every write was a skip, and
+  `0e8d:0003` then came and went every few seconds with a dark ring. The run
+  only said to run it again. So the wait looks for the bootrom in its second
+  half and names it, with the power, the USB wiring and the button to check. A
+  donut that starts is in fastboot in about 8 seconds, before the run looks.
+  No donut here falls back like that, so only the unit tests cover it.
 - The kit resets the bootloader control block, but the plan does not.
   `ResetBcb` writes `\0ABB\x01\x8f\0` at `0x360` of `misc`, and on a donut
   that offset holds A/B slot metadata, read as `\0ABB\x01\x8e\x8f\0`, so

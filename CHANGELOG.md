@@ -2,6 +2,19 @@
 
 This project adheres to [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Fixed
+
+- An Echo Dot (3rd Generation), an Echo Input, or an Echo Link that goes back
+  to its bootrom in place of kamakiri's fastboot is reported as that, with what
+  to check. The run only said to run it again
+  ([#338](https://github.com/bboe/firebreak/issues/338)). Reported by
+  [Pascal76480](https://github.com/Pascal76480).
+- Those three Echoes are no longer sent to `firebreak short`, which refuses
+  them, when they show no light. `unlock`, `twrp`, `backup` and `restore` give
+  the button hold, and go on from the bootrom.
+
 ## 2.0.0 - 2026-12-28
 
 ### Added

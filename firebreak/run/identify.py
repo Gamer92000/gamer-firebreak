@@ -10,8 +10,12 @@ import time
 import xml.parsers.expat
 from typing import TYPE_CHECKING
 
-from firebreak.devices import DEFAULTS, DEVICES, TARGETS
-from firebreak.mediatek.libusb import SeveralBootromsError, bootrom_seen
+from firebreak.devices import DEFAULTS, DEVICES, KAMAKIRI_UNLOCKS, TARGETS
+from firebreak.mediatek.libusb import (
+    SeveralBootromsError,
+    authorized_already,
+    bootrom_seen,
+)
 from firebreak.mediatek.usbdl import MEDIATEK_VENDOR_ID, ProductId, mediatek_ports
 from firebreak.reach.host import (
     MORE_THAN_ONE,
@@ -24,7 +28,7 @@ from firebreak.reach.host import (
 )
 from firebreak.run.report import labeled, whole
 from firebreak.states import State
-from firebreak.ui import SESSION, FatalError, asked_for, status, warn
+from firebreak.ui import ARGUMENTS, SESSION, FatalError, asked_for, status, warn
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -148,6 +152,22 @@ def bootrom_appeared() -> bool:
         if port_state() == State.BOOTROM:
             return True
     return False
+
+
+def button_device() -> Device | None:
+    device = SESSION.device or SESSION.bootrom_answer or SESSION.backup_device
+    if device is None and ARGUMENTS.target:
+        device = ARGUMENTS.target.device
+    return device if device in KAMAKIRI_UNLOCKS else None
+
+
+def button_hold(*, device: Device) -> str:
+    return (
+        ""
+        if authorized_already()
+        else "First stop this run with Ctrl+C, run `sudo -v` in this terminal, and"
+        " start it again, so that no password is asked during the hold. "
+    ) + device.short_gesture
 
 
 def check_target(*, target: Target) -> None:
@@ -335,10 +355,7 @@ def named_device() -> Identity:
             warn(
                 text="Waiting for the Echo to say which device it is, which it"
                 " does in fastboot, in a recovery and in a Fire OS that answers adb."
-                " This continues by itself once"
-                " it does. An Echo that shows no light never says: hold its"
-                " bootrom with `firebreak short` first, and the run after that"
-                " reads the name from its flash."
+                " This continues by itself once it does. " + nameless()
             )
         if watch.confirmed():
             if waiting:
@@ -352,6 +369,34 @@ def named_device() -> Identity:
     if waiting:
         print()
     return identity
+
+
+def nameless() -> str:
+    device = button_device()
+    if device is None:
+        return (
+            "An Echo that shows no light never says: hold its bootrom with"
+            " `firebreak short` first, and the run after that reads the name from"
+            " its flash."
+        )
+    return (
+        f"An {device.title} that shows no light never says: start it in its"
+        " bootrom. " + button_hold(device=device)
+    )
+
+
+def no_light() -> str:
+    device = button_device()
+    if device is None:
+        return (
+            "An Echo that shows no light never comes back on its own:"
+            " `firebreak short` reaches that one."
+        )
+    return (
+        f"An {device.title} that shows no light never comes back on its own:"
+        " only its bootrom reaches that one, and"
+        f" `firebreak twrp --device {device.name}` says how."
+    )
 
 
 def port_state() -> State | None:
@@ -398,6 +443,15 @@ def stdout_of(*, arguments: list[str]) -> str:
         )
         .stdout.decode(encoding="utf-8", errors="replace")
         .replace("\r", "")
+    )
+
+
+def sudo_first() -> str:
+    return (
+        ""
+        if authorized_already()
+        else "First run `sudo -v` in this terminal, so that no password is asked"
+        " during the hold. "
     )
 
 

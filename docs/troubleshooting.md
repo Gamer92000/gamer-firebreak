@@ -46,10 +46,11 @@ by shorting its eMMC bus as it powers up, and holds it there. The run after it
 joins that payload with no second short, so this is how a target run starts
 on an Echo that cannot reach fastboot.
 
-The short does not apply to an Echo Dot (3rd Generation), and `short` refuses
-one. Run the target you want, such as `uvx firebreak@latest unlock`, and when
-it asks, hold the action button from before you plug it in until the run says
-the bootrom answered. That reaches its bootrom with the case closed.
+The short does not apply to an Echo Dot (3rd Generation), an Echo Input, or an
+Echo Link, and `short` refuses one. Run the target you want, such as
+`uvx firebreak@latest unlock`, and when it asks, hold the action button from
+before you plug it in until the run says the bootrom answered. That reaches its
+bootrom with no short.
 
 1. Open the Echo with a Torx T8 screwdriver. On an Echo (2nd Generation),
    follow [iFixit's main board

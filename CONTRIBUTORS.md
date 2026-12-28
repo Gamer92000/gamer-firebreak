@@ -45,6 +45,9 @@ These people reported, tested or changed firebreak. The README's
 - momro reported a radar run that stopped at `waiting for TWRP` on a USB path
   that lost fastboot's replies, and asked whether a power cycle needs a
   button held.
+- [Pascal76480](https://github.com/Pascal76480) reported an Echo Dot (3rd
+  Generation) that fell back to its bootrom, and the wrong advice the run gave
+  ([#338](https://github.com/bboe/firebreak/issues/338)).
 - [Peter Petrov](https://github.com/dilirity) proposed the Homebrew uv formula
   ([#187](https://github.com/bboe/firebreak/pull/187)).
 - [Th0masMa](https://github.com/Th0masMa) reported an Echo Dot (2nd

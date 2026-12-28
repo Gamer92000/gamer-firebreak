@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from firebreak.devices import BISCUIT, CROWN, RADAR, TARGETS
+from firebreak.devices import BISCUIT, CROWN, DONUT, RADAR, TARGETS
 from firebreak.devices.rook import ROOK
 from firebreak.run import identify
 from firebreak.states import State
@@ -193,6 +193,26 @@ def test_a_device_with_no_target_is_refused_without_asking_usb(
     )
 
 
+@pytest.mark.parametrize("name", ["bootrom_answer", "device", "target"])
+def test_a_donut_that_shows_no_light_is_never_sent_to_a_short(
+    *, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    for each in ("backup_device", "bootrom_answer", "device"):
+        monkeypatch.setattr(name=each, target=identify.SESSION, value=None)
+    monkeypatch.setattr(name="target", target=identify.ARGUMENTS, value=None)
+    assert "`firebreak short`" in identify.nameless()
+    assert "`firebreak short`" in identify.no_light()
+    if name == "target":
+        monkeypatch.setattr(
+            name="target", target=identify.ARGUMENTS, value=TARGETS[DONUT]["fireos6"]
+        )
+    else:
+        monkeypatch.setattr(name=name, target=identify.SESSION, value=DONUT)
+    assert DONUT.short_gesture in identify.nameless()
+    assert "`firebreak twrp --device donut`" in identify.no_light()
+    assert "firebreak short" not in identify.nameless() + identify.no_light()
+
+
 def test_a_dot_in_fastboot_is_named_by_its_product(
     *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -258,6 +278,18 @@ def test_a_fire_os_that_answers_adb_names_its_device(
 ) -> None:
     connected(monkeypatch=monkeypatch, recovery="rook", state=state, usb=[ALEXA_ROOK])
     assert identify.identify().device == device
+
+
+@pytest.mark.parametrize("cached", [True, False])
+def test_a_hold_comes_after_the_password_where_one_is_asked(
+    *, cached: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        name="authorized_already", target=identify, value=lambda: cached
+    )
+    said = identify.button_hold(device=DONUT)
+    assert said.endswith(DONUT.short_gesture)
+    assert ("run `sudo -v` in this terminal" in said) is not cached
 
 
 def test_a_long_wait_for_a_device_name_says_so_once(

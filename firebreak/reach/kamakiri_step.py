@@ -32,6 +32,8 @@ from firebreak.plan import bootrom
 from firebreak.plugin import ClearBoot0Header
 from firebreak.reach.bootrom_step import bootloader_plan, unwritten
 from firebreak.reach.host import MORE_THAN_ONE, NO_ACCESS, getvar, in_fastboot, rerun
+from firebreak.run.identify import port_state
+from firebreak.states import State
 from firebreak.ui import (
     MINUTE,
     PROGRESS,
@@ -41,6 +43,7 @@ from firebreak.ui import (
     asked_for,
     say,
     show,
+    this_command,
     title,
 )
 
@@ -103,12 +106,26 @@ def authorized(
 
 def await_fastboot() -> None:
     PROGRESS.begin(estimate=30, label="waiting for kamakiri's fastboot")
-    for _ in range(FASTBOOT_TRIES):
+    fell_back = False
+    for attempt in range(FASTBOOT_TRIES):
         with contextlib.suppress(OSError, subprocess.TimeoutExpired):
             if in_fastboot() and getvar(name="unlock_status").lower() == "true":
                 PROGRESS.end()
                 return
+        if attempt >= FASTBOOT_TRIES // 2 and port_state() == State.BOOTROM:
+            fell_back = True
         time.sleep(2)
+    if fell_back:
+        raise FatalError(
+            message=f"the {title()} went back to its bootrom and never started"
+            " kamakiri's fastboot. Every bootloader write went through or was"
+            " already there, so another run alone is unlikely to help. Unplug the"
+            f" {title()}. Check that its power is steady, that its USB connection"
+            " is sound, and that its action button is not held or stuck. Then run"
+            f" {this_command()} once more. If it goes back to its bootrom again,"
+            " paste this run's output in #firebreak-support in the 0x7E Labs"
+            " Discord, https://discord.gg/huE5XhWbsz."
+        )
     raise FatalError(
         message=f"the {title()} did not come back in kamakiri's fastboot. " + again()
     )

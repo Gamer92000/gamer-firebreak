@@ -615,6 +615,27 @@ def test_a_preloader_is_waited_through_and_keeps_the_markers(
     assert route.SESSION.boot0_erased is True
 
 
+def test_a_preloader_that_never_chains_names_a_donuts_button(
+    *, monkeypatch: pytest.MonkeyPatch, run: Run
+) -> None:
+    monkeypatch.setattr(name="authorized_already", target=identify, value=lambda: False)
+    monkeypatch.setattr(name="stages", target=route, value=dict)
+    monkeypatch.setattr(
+        name="target", target=route.ARGUMENTS, value=TARGETS[DONUT]["fireos6"]
+    )
+    run.tick = route.WAIT
+    run.states = [route.State.PRELOADER, route.State.PRELOADER]
+    with pytest.raises(route.FatalError, match="hold its action button") as raised:
+        route.root()
+    said = raised.value.message
+    assert "firebreak short" not in said
+    assert (
+        said.index("`sudo -v`")
+        < said.index("again.")
+        < said.index("hold its action button")
+    )
+
+
 def test_a_preloader_that_never_chains_names_the_test_point(
     *, monkeypatch: pytest.MonkeyPatch, run: Run
 ) -> None:

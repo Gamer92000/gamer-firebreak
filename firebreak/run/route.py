@@ -63,7 +63,12 @@ from firebreak.run.fireos.root import (
 )
 from firebreak.run.fireos.system import build_number, outdated, system_image
 from firebreak.run.fireos.wipe import confirm_erase
-from firebreak.run.identify import NO_FASTBOOT_DRIVER, DriverWatch, check_target
+from firebreak.run.identify import (
+    NO_FASTBOOT_DRIVER,
+    DriverWatch,
+    check_target,
+    sudo_first,
+)
 from firebreak.run.probe import state
 from firebreak.run.unlock import (
     amonet_chain,
@@ -990,8 +995,16 @@ def root() -> None:  # ruff: ignore[complex-structure, too-many-branches, too-ma
                     raise FatalError(
                         message=f"the {title()}'s preloader has run for"
                         f" {WAIT // 60} minutes without starting a bootloader,"
-                        " so the test point is the only way in: run"
-                        " `firebreak short`."
+                        + (
+                            " so only its bootrom reaches it. "
+                            + sudo_first()
+                            + again()
+                            + " Once it waits for the Echo: "
+                            + target.device.short_gesture
+                            if target.device in KAMAKIRI_UNLOCKS
+                            else " so the test point is the only way in: run"
+                            " `firebreak short`."
+                        )
                     )
                 raise FatalError(
                     message=f"the {title()} has been"

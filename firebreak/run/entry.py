@@ -35,7 +35,15 @@ from firebreak.reach.twrp import (
     reboot,
     restart_into_twrp,
 )
-from firebreak.run.identify import POLL, echo_devices, identify
+from firebreak.run.identify import (
+    POLL,
+    button_device,
+    button_hold,
+    echo_devices,
+    identify,
+    no_light,
+    sudo_first,
+)
 from firebreak.run.probe import state
 from firebreak.run.route import TWRPS, password_first
 from firebreak.run.unlock import (
@@ -140,8 +148,6 @@ TWRP = "twrp"
 WAYS_OUT = {
     State.NO_SYSTEM: " Its system partition holds no Fire OS:"
     " `firebreak unlock` or `firebreak stock` installs one.",
-    State.NONE: " An Echo that shows no light never comes back on its own:"
-    " `firebreak short` reaches that one through its test point.",
     State.BOOTROM: " A chain written through the payload there is the way out:"
     " run `firebreak unlock` or `firebreak stock`.",
     State.PRELOADER: " A preloader that never starts a bootloader leaves the"
@@ -248,8 +254,7 @@ def awaited() -> State:
         if time.monotonic() - since > STUCK:
             raise FatalError(
                 message=f"the {known()} has read as {shown(current=current)} for"
-                f" {STUCK // 60} minutes, so this run stops."
-                + WAYS_OUT.get(current, "")
+                f" {STUCK // 60} minutes, so this run stops." + way_out(current=current)
             )
         time.sleep(POLL)
 
@@ -540,8 +545,7 @@ def quiet() -> str:
         f"the {known()} has shown nothing on USB for {QUIET // 60} minutes."
         " Stock Fire OS turns adb off once an Echo is registered, so one that"
         " runs its firmware can show nothing: if its light ring says it has"
-        " started, it is running. An Echo that shows no light never comes back"
-        f" on its own: `firebreak {SHORT}` reaches that one."
+        " started, it is running. " + no_light()
     )
 
 
@@ -715,6 +719,7 @@ def to_twrp() -> None:
 def twrp_entry(  # ruff: ignore[complex-structure]
     *, finishes_moved_table: bool = False, force: bool, named: Device | None = None
 ) -> None:
+    SESSION.backup_device = named
     unlocked_here: list[bool] = []
 
     def amonet_recovery() -> None:
@@ -765,6 +770,7 @@ def twrp_entry(  # ruff: ignore[complex-structure]
             " goes in reaches fastboot, so start the hold first.\n\n"
             + device.short_gesture
         )
+        SESSION.hold_said = True
         while state() in LOCKED:
             time.sleep(POLL)
 
@@ -849,11 +855,17 @@ def unseen(
     gesture = adb_off(since=since, what=what)
     if gesture:
         say(text=gesture)
-    elif not said and not SESSION.adb_off_said:
+    elif not (said or SESSION.adb_off_said or SESSION.hold_said):
         say(
             text=f"Waiting for the {known()} on USB. A reboot reads this way"
-            " until it comes back. An Echo that shows no light never does:"
-            f" `firebreak {SHORT}` reaches that one."
+            " until it comes back. "
+            + (
+                f"If it still shows no light after {QUIET // 60} minutes, only its"
+                " bootrom reaches it, and this run goes on from there. "
+                + button_hold(device=device)
+                if what == TWRP and (device := button_device())
+                else no_light()
+            )
         )
     return True
 
@@ -896,7 +908,7 @@ def walk(
             raise FatalError(
                 message=f"the {known()} reads as {shown(current=current)},"
                 f" which nothing here can reach a {what} from."
-                + WAYS_OUT.get(current, "")
+                + way_out(current=current)
             )
         if current == State.NONE:
             said = unseen(said=said, silent=silent, since=since, what=what)
@@ -909,7 +921,20 @@ def walk(
         elif current not in patient and time.monotonic() - since > STUCK:
             raise FatalError(
                 message=f"the {known()} has read as {shown(current=current)} for"
-                f" {STUCK // 60} minutes, so this run stops."
-                + WAYS_OUT.get(current, "")
+                f" {STUCK // 60} minutes, so this run stops." + way_out(current=current)
             )
         time.sleep(POLL)
+
+
+def way_out(*, current: State) -> str:
+    device = button_device()
+    if current in {State.NONE, State.PRELOADER} and device is not None:
+        return (
+            " If it shows no light, only its bootrom reaches it. "
+            + sudo_first()
+            + f"Run `firebreak {TWRP} --device {device.name}`, and while that waits: "
+            + device.short_gesture
+        )
+    if current == State.NONE:
+        return " " + no_light()
+    return WAYS_OUT.get(current, "")

@@ -12,7 +12,7 @@ from firebreak.devices import BISCUIT, CROWN, DONUT, RADAR
 from firebreak.devices.cupcake import CUPCAKE
 from firebreak.devices.sapphire import SAPPHIRE
 from firebreak.reach import twrp
-from firebreak.run import entry
+from firebreak.run import entry, identify
 from firebreak.run.identify import UsbDevice
 from firebreak.states import State
 from firebreak.ui import ARGUMENTS, SESSION, FatalError
@@ -669,6 +669,31 @@ def test_a_bootrom_wait_gives_no_adb_off_advice(
     assert said[0].startswith("Waiting for the")
 
 
+@pytest.mark.parametrize("name", ["backup_device", "bootrom_answer", "device"])
+@pytest.mark.parametrize("what", [entry.FASTBOOT, entry.TWRP])
+def test_a_dark_donut_is_told_its_hold_where_the_run_takes_its_bootrom(
+    *, monkeypatch: pytest.MonkeyPatch, name: str, what: str
+) -> None:
+    said: list[str] = []
+    for each in ("backup_device", "bootrom_answer", "device"):
+        monkeypatch.setattr(name=each, target=SESSION, value=None)
+    monkeypatch.setattr(name=name, target=SESSION, value=DONUT)
+    monkeypatch.setattr(name="adb_off_said", target=SESSION, value=False)
+    monkeypatch.setattr(name="hold_said", target=SESSION, value=False)
+    monkeypatch.setattr(name="boot0_erased", target=SESSION, value=False)
+    monkeypatch.setattr(name="open", target=entry.PROGRESS, value=False)
+    monkeypatch.setattr(name="adb_off", target=entry, value=lambda **_: "")
+    monkeypatch.setattr(
+        name="say", target=entry, value=lambda *, text: said.append(text)
+    )
+    assert entry.unseen(said=False, silent=None, since=0.0, what=what)
+    assert entry.unseen(said=True, silent=None, since=0.0, what=what)
+    assert len(said) == 1
+    assert "firebreak short" not in said[0]
+    assert (DONUT.short_gesture in said[0]) is (what == entry.TWRP)
+    assert ("`firebreak twrp --device donut`" in said[0]) is (what != entry.TWRP)
+
+
 def test_a_device_the_run_was_given_is_not_corrected_but_refused(
     *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1217,6 +1242,7 @@ def test_a_twrp_entry_takes_no_told_name_its_bootrom_cannot_unlock(
 def test_a_twrp_entry_unlocks_a_locked_donut_through_its_bootrom(
     *, monkeypatch: pytest.MonkeyPatch, start: State
 ) -> None:
+    monkeypatch.setattr(name="hold_said", target=SESSION, value=False)
     done = donut_reads(
         monkeypatch=monkeypatch,
         states=[start, start, State.NONE, State.BOOTROM, State.UNLOCKED_FASTBOOT],
@@ -1225,6 +1251,7 @@ def test_a_twrp_entry_unlocks_a_locked_donut_through_its_bootrom(
         entry.twrp_entry(force=False)
     assert done[0] == "sudo donut"
     assert "start it in its bootrom" in done[1]
+    assert sum("Waiting for the" in said for said in done) == 0
     assert done[-3].startswith("asked: the Echo Dot (3rd Generation) is in its bootrom")
     assert done[-2:] == ["kamakiri_step kit", "stage_kamakiri_recovery"]
 
@@ -1366,6 +1393,27 @@ def test_a_walk_stops_waiting_for_an_echo_that_never_comes(
     monkeypatch.setattr(name="monotonic", target=entry.time, value=monotonic)
     with pytest.raises(FatalError, match="firebreak short` reaches that one"):
         entry.fastboot_entry()
+
+
+@pytest.mark.parametrize("current", [State.NONE, State.PRELOADER])
+def test_a_way_out_for_a_donut_is_its_bootrom_not_a_short(
+    *, current: State, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(name="device", target=SESSION, value=DONUT)
+    said = entry.way_out(current=current)
+    assert "`firebreak twrp --device donut`" in said
+    assert DONUT.short_gesture in said
+    assert "short" not in said
+
+
+def test_a_way_out_gives_the_password_before_the_run(
+    *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(name="device", target=SESSION, value=DONUT)
+    monkeypatch.setattr(name="authorized_already", target=identify, value=lambda: False)
+    said = entry.way_out(current=State.NONE)
+    assert said.index("`sudo -v`") < said.index("`firebreak twrp")
+    assert "Ctrl+C" not in said
 
 
 @pytest.mark.parametrize(
