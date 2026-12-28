@@ -21,14 +21,6 @@ ROW = SIZE * 4
 TEXT = (0xF0, 0xF1, 0xEF, 0xFF)
 FRAMES = {
     "running": (500, (("Running", 64, TEXT), ("firebreak", 64, ACCENT))),
-    "starting": (
-        200,
-        (
-            ("Starting", 64, TEXT),
-            ("firebreak", 64, ACCENT),
-            ("Tap to cancel", 32, TEXT),
-        ),
-    ),
 }
 TRACK = (0x30, 0x30, 0x30)
 WIDTH = 6

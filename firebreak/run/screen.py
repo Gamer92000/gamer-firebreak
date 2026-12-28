@@ -6,7 +6,6 @@ import pathlib
 import struct
 import subprocess
 import tempfile
-import threading
 import zlib
 from typing import TYPE_CHECKING
 
@@ -19,7 +18,6 @@ if TYPE_CHECKING:
 
 BUTTONS = "/dev/input/event4"
 CAPPED = 90
-COUNTDOWN_POSITIONS = 200
 COVERED = "screen-covered"
 DELTA = struct.Struct("<HI")
 DEVICES = pathlib.Path(__file__).parents[1] / "devices"
@@ -113,7 +111,6 @@ START = (
     f" && echo {STARTED}"
 )
 TIMEOUT = 20
-TOUCHED = "screen-touched"
 TOUCHSCREEN = "/dev/input/event5"
 RELEASE = (
     f"[ -d {REMOTE} ] || exit 0; {HALT};"
@@ -121,12 +118,6 @@ RELEASE = (
     f" dd if={REMOTE}/flood-buttons of={BUTTONS} bs=4080 2>/dev/null;"
     " kill -CONT $(pidof recovery);"
     f" twrp print ' ' >/dev/null; rm -rf {REMOTE}"
-)
-WATCH = (
-    "for e in {buttons} {touchscreen}; do"
-    " (exec </dev/null >/dev/null 2>&1; getevent -c 1 $e && touch {remote}/touched) &"
-    " done; n=0; while [ ! -e {remote}/touched ] && [ $n -lt {ticks} ]; do"
-    " sleep 0.1; n=$((n + 1)); done; [ -e {remote}/touched ] && echo {touched}"
 )
 
 
@@ -162,33 +153,6 @@ def advance(*, estimate: int) -> None:
     told(command=f"echo {start} {end} {estimate * 100} {CAPPED} > {REMOTE}/target")
 
 
-def countdown(*, seconds: int) -> threading.Event:
-    touched = threading.Event()
-    if SESSION.screen is None or seconds <= 0:
-        return touched
-    told(command=f"{HALT}; rm -f {REMOTE}/touched")
-    if not drawn(
-        name="starting", target=f"0 {COUNTDOWN_POSITIONS} {seconds * 100} 100"
-    ):
-        return touched
-
-    def watched() -> None:
-        if told(
-            command=WATCH.format(
-                buttons=BUTTONS,
-                remote=REMOTE,
-                ticks=seconds * 10,
-                touched=TOUCHED,
-                touchscreen=TOUCHSCREEN,
-            ),
-            timeout=seconds + TIMEOUT,
-        ).endswith(TOUCHED):
-            touched.set()
-
-    threading.Thread(daemon=True, target=watched).start()
-    return touched
-
-
 def cover(*, device: Device) -> None:
     if Feature.SCREEN not in device.features:
         return
@@ -216,17 +180,17 @@ def cover(*, device: Device) -> None:
             release()
             return
         rest = local / "frames"
-        for name in ("running", "starting"):
-            base, deltas = frames(name=name)
-            (rest / name / "d").mkdir(parents=True)
-            (rest / name / "k").mkdir()
-            (rest / name / "base").write_bytes(base)
-            whole = bytearray(base)
-            for step, (row, data) in enumerate(deltas, start=1):
-                (rest / name / "d" / f"{step:04d}.{row}").write_bytes(data)
-                whole[row * ROW : row * ROW + len(data)] = data
-                if step % KEYFRAMES == 0:
-                    (rest / name / "k" / f"{step:04d}").write_bytes(whole)
+        base, deltas = frames(name="running")
+        running = rest / "running"
+        (running / "d").mkdir(parents=True)
+        (running / "k").mkdir()
+        (running / "base").write_bytes(base)
+        whole = bytearray(base)
+        for step, (row, data) in enumerate(deltas, start=1):
+            (running / "d" / f"{step:04d}.{row}").write_bytes(data)
+            whole[row * ROW : row * ROW + len(data)] = data
+            if step % KEYFRAMES == 0:
+                (running / "k" / f"{step:04d}").write_bytes(whole)
         (rest / "loop.sh").write_text(LOOP)
         if not pushed(local=rest, remote=FRAMES):
             release()
@@ -287,20 +251,6 @@ def release() -> None:
     RING.covered = False
     SESSION.screen = None
     told(command=RELEASE)
-
-
-def resume() -> None:
-    if SESSION.screen is None:
-        return
-    told(command=HALT)
-    if not drawn(name="running", target=f"{RING.reached} {RING.reached} 0"):
-        release()
-
-
-def tapped() -> bool:
-    if SESSION.screen is None:
-        return False
-    return told(command=f"[ -e {REMOTE}/touched ] && echo {TOUCHED}").endswith(TOUCHED)
 
 
 def told(*, command: str, timeout: float = TIMEOUT) -> str:

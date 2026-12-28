@@ -24,6 +24,8 @@ This project adheres to [Semantic Versioning](https://semver.org).
 - Every erase asks first: `unlock`'s, the Echo Dot (2nd Generation)'s Fire OS 5
   install and `stock`, whose 10-second countdown is gone. A run with no
   terminal stops at the question unless it has `--force`.
+- The ring on an Echo Spot's screen no longer pushes the frames of `stock`'s
+  countdown, about 8 MB each time it starts.
 
 ### Removed
 

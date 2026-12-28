@@ -4570,8 +4570,8 @@ setup erased unless the Spot is already rooted on its build or the run has
 
 - While a run works in TWRP, the Spot's screen shows "Running firebreak" in a
   ring that fills with the run, in place of TWRP's own screen.
-  `scripts/screen_frame.py` draws each frame, its text and every position of
-  its ring, into `rook-screen-running.z` and `rook-screen-starting.z`.
+  `scripts/screen_frame.py` draws the frame, its text and every position of
+  its ring, into `rook-screen-running.z`.
 - The run covers the screen as soon as it reaches TWRP: `backup` and `restore`
   once TWRP names the device, and every other command before each stage it
   runs from TWRP. A cover whose loop still runs on the running frame is left
@@ -4589,7 +4589,7 @@ setup erased unless the Spot is already rooted on its build or the run has
   hand. A host killed
   outright never gives it back; a restart of TWRP or of the Spot does.
 - The cover pushes the empty ring and the input floods first, 0.9 MB, stops
-  TWRP and draws the ring, then pushes the 17 MB of positions and starts the
+  TWRP and draws the ring, then pushes the 16 MB of positions and starts the
   loop. Measured on the Spot, 2026-12-12: TWRP's page showed 2 to 3 s past
   the run's first answer from TWRP when the cover pushed everything first,
   and the empty ring drew 0.4 s after the cover started with the split.
@@ -4620,25 +4620,9 @@ setup erased unless the Spot is already rooted on its build or the run has
   bytes, and the kernel refuses the part event at its end. Holding TWRP on its
   action page with a waiting `twrp cmd` was tried too, and taps there do
   nothing, but the flood covers every page.
-- `stock` no longer counts down, so nothing calls this now. Before the stock
-  restore's 10-second countdown, the ring filled over the 10
-  seconds under "Starting firebreak, tap to cancel". A tap or a volume button
-  cancels the run as Ctrl-C does, before anything is written. One
-  `getevent -c 1` waits on each device, and the run polls for the file the
-  first one to finish writes. Each waits in a subshell that redirects its own
-  input and output with `exec`. With the redirections on the subshell, as in
-  `(a && b) >/dev/null &`, `adb shell` waited for it to end. A `getevent`
-  still waiting after the countdown touches a file that nothing reads, and the
-  flood when TWRP gets its screen back ends it. Each countdown first deletes
-  the touched file, which such a `getevent` can leave after a later tap. When
-  the host's 10 seconds end, the run reads the touched file once more, so a
-  tap in the last moment still cancels. Mute is a switch that cuts the
-  microphones and sends no input event, so it cannot cancel. The countdown
-  ring has 200 positions, because one write takes about 40 ms and 500 would
-  fall behind in 10 seconds. Measured on the Spot, 2026-12-12: a tap and a
-  volume button each canceled, and with no input the countdown ran its whole
-  10 seconds. After the countdown, the run's ring comes back at the step the
-  run had reached.
+- The `stock` restore once counted down 10 seconds on this screen, and a tap or
+  a volume button canceled it. `stock` asks at the terminal now, so 2.0 removed
+  that ring, its frames and the wait for a tap.
 - TWRP's own objects were tried first, on 2026-12-12. A progress bar added to
   its main page and driven by `twrp set` works, but every `twrp set` shows the
   action page for a frame, and the ring flickered at each update. A zip whose
@@ -4647,9 +4631,9 @@ setup erased unless the Spot is already rooted on its build or the run has
   waits behind it.
 - TWRP's `dd` refuses `conv=`, so every write is plain `dd` with `seek`.
 - The ring has 500 positions; at 100 and 250 the steps showed as jumps. Each
-  position's write is the rows it changes, about 7 MB for all 500, pushed with
-  the countdown's 200. The positions ship built, 141 KB compressed for both
-  frames: built in Python while the cover started, they took 17 s in a stock
+  position's write is the rows it changes, about 6 MB for all 500. The
+  positions ship built, 76 KB compressed: built in Python while the cover
+  started, they took 17 s with the countdown's 200 in a stock
   run on the Spot, 2026-12-12, behind the OTA's checks on other threads, and
   about 1 s alone. A shell loop on the Spot does the drawing. At each step the
   run writes three numbers to a file: where the step starts, where it ends,
@@ -4671,7 +4655,7 @@ setup erased unless the Spot is already rooted on its build or the run has
   does not know its count, the ring holds.
 - To end the ring, the run asks the loop to end and waits up to 3 seconds for
   it, so no ring write lands after TWRP resumes. A loop that has not ended by
-  then is killed, so a countdown or a resume never starts a second loop
+  then is killed, so a new cover never starts a second loop
   beside it. The loop works in integers, so
   it divides by the estimate before it scales by 90%, and a long step cannot
   overflow 32 bits.
