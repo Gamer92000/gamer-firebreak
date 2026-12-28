@@ -1930,6 +1930,12 @@ unlock's, not the stock bytes.
   14 steps, 1 min 41 s. The answer came within 10 s, so this run does not
   show that the bootrom outlives a slow one. The `twrp` run of 2026-12-19
   does, with an answer after about a minute.
+- The one-slot rules were measured on 2026-12-28 on an Echo Spot on rooted
+  690918120. A plain `unlock`, from TWRP and booted, asked nothing and kept
+  `/data`. `--factory-reset` wrote nothing without a terminal, and nothing
+  after a `no`. A `yes` erased the Spot and rooted it again in 7 steps, 9 min
+  10 s, and `restore --only-userdata` then put its setup back in 4 min. No
+  Echo Show 5 (2nd Generation), the other one-slot Echo, has run these.
 - Each poll picks the stage for the state found and the target, so a run
   goes from any state to any target, a rooted Echo included. Every state has
   at most one stage per target, so a table does what a search over the
@@ -4622,7 +4628,9 @@ setup erased unless the Spot is already rooted on its build or the run has
   nothing, but the flood covers every page.
 - The `stock` restore once counted down 10 seconds on this screen, and a tap or
   a volume button canceled it. `stock` asks at the terminal now, so 2.0 removed
-  that ring, its frames and the wait for a tap.
+  that ring, its frames and the wait for a tap. A backup on the Spot on
+  2026-12-28 then drew and filled the run's ring as before, and gave TWRP its
+  screen back at the end.
 - TWRP's own objects were tried first, on 2026-12-12. A progress bar added to
   its main page and driven by `twrp set` works, but every `twrp set` shows the
   action page for a frame, and the ring flickered at each update. A zip whose
