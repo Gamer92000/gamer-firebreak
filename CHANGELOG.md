@@ -14,6 +14,13 @@ This project adheres to [Semantic Versioning](https://semver.org).
 - Those three Echoes are no longer sent to `firebreak short`, which refuses
   them, when they show no light. `unlock`, `twrp`, `backup` and `restore` give
   the button hold, and go on from the bootrom.
+- An Echo Dot (3rd Generation), an Echo Input, or an Echo Link whose button is
+  still held as it restarts into TWRP comes back in fastboot. The run now says
+  to let go and tries again, where it waited for a TWRP that never came.
+- A run opens a bootrom as soon as it sees one. With slow `adb` and `fastboot`
+  tools, as on some Windows hosts, an Echo Dot (3rd Generation) could leave its
+  bootrom first, and the run could not tell which Echo it was.
+- `waiting for the bootrom` is printed once, not twice.
 
 ## 2.0.0 - 2026-12-28
 

@@ -69,7 +69,7 @@ from firebreak.run.identify import (
     check_target,
     sudo_first,
 )
-from firebreak.run.probe import state
+from firebreak.run.probe import alone, state
 from firebreak.run.unlock import (
     amonet_chain,
     amonet_payload,
@@ -1024,7 +1024,8 @@ def root() -> None:  # ruff: ignore[complex-structure, too-many-branches, too-ma
             time.sleep(2)
             continue
         if not done:
-            check_target(target=target)
+            if current != State.BOOTROM or target.device not in KAMAKIRI_UNLOCKS:
+                check_target(target=target)
             if target.unlock is not None and not ARGUMENTS.insecure_adb:
                 adb_key()
             if (
@@ -1072,6 +1073,7 @@ def stage_kamakiri() -> bool:
     unlock = KAMAKIRI_UNLOCKS[ARGUMENTS.target.device]
     asks = erases(current=State.BOOTROM, target=ARGUMENTS.target)
     return kamakiri_step(
+        alone=alone,
         ask=functools.partial(confirm_erase, certain=False) if asks else None,
         source=unpack(download=unlock.source),
         unlock=unlock,

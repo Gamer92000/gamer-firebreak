@@ -15,7 +15,7 @@ from firebreak.devices.rook import ROOK
 from firebreak.devices.sapphire import SAPPHIRE
 from firebreak.plugin import Author, ClearBoot0Header, Device, FireOs6
 from firebreak.reach import twrp
-from firebreak.run import identify, route, unlock
+from firebreak.run import identify, probe, route, unlock
 from firebreak.run.fireos import install, migrate, root
 
 
@@ -337,12 +337,17 @@ def test_a_donut_is_asked_only_once_its_watchdog_is_off(
     monkeypatch.setattr(name="factory_reset", target=route.ARGUMENTS, value=True)
     route.SESSION.erase_confirmed = False
     asks: list[object] = []
+    alone: list[object] = []
     monkeypatch.setattr(
-        name="kamakiri_step", target=route, value=lambda **o: asks.append(o["ask"])
+        name="kamakiri_step",
+        target=route,
+        value=lambda **o: (alone.append(o["alone"]), asks.append(o["ask"])),
     )
     run.states = [route.State.BOOTROM]
     with pytest.raises(RanOutError):
         route.root()
+    assert run.checked == 0
+    assert alone == [probe.alone]
     with pytest.raises(route.FatalError, match="unless firebreak already rooted it"):
         asks[0]()
 

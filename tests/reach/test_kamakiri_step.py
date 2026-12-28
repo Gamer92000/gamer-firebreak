@@ -111,7 +111,9 @@ def test_a_bootrom_that_drops_before_the_let_go_wait_says_nothing_was_written(
     monkeypatch.setattr(name="disable_watchdog", target=bootrom, value=dropped)
     made = patched(bootroms=[bootrom], monkeypatch=monkeypatch)
     with pytest.raises(expected_exception=FatalError, match="stopped answering"):
-        kamakiri_step.kamakiri_step(source=tmp_path, unlock=KAMAKIRI_V1_0_0)
+        kamakiri_step.kamakiri_step(
+            alone=lambda: None, source=tmp_path, unlock=KAMAKIRI_V1_0_0
+        )
     assert made[0].port.closed
 
 
@@ -158,7 +160,7 @@ def test_a_declined_unlock_lets_the_bootrom_go(
     monkeypatch.setattr(name="sleep", target=kamakiri_step.time, value=lambda _: None)
     with pytest.raises(expected_exception=FatalError, match="unplug it") as stopped:
         kamakiri_step.kamakiri_step(
-            ask=declined, source=tmp_path, unlock=KAMAKIRI_V1_0_0
+            alone=lambda: None, ask=declined, source=tmp_path, unlock=KAMAKIRI_V1_0_0
         )
     assert stopped.value.message.startswith("Nothing was written.")
     assert stopped.value.prefix == ""
@@ -205,6 +207,28 @@ def test_a_second_boot_area_without_idme_stops_the_run() -> None:
     assert live.port.closed
 
 
+def test_a_second_echo_on_usb_stops_the_step_before_it_asks_or_writes(
+    *, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    made = patched(bootroms=[FakeBootrom()], monkeypatch=monkeypatch)
+    monkeypatch.setattr(
+        name="exploited", target=kamakiri_step, value=lambda **_: pytest.fail("wrote")
+    )
+
+    def alone() -> None:
+        raise FatalError(message="more than one Echo is on USB.")
+
+    with pytest.raises(FatalError, match=r"more than one Echo.*unplug it"):
+        kamakiri_step.kamakiri_step(
+            alone=alone,
+            ask=lambda: pytest.fail("asked"),
+            source=tmp_path,
+            unlock=KAMAKIRI_V1_0_0,
+        )
+    assert "watchdog" in made[0].did
+    assert made[0].port.closed
+
+
 def test_a_spent_handshake_is_reused_rather_than_sent_again(
     *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -225,6 +249,34 @@ def test_a_stage1_the_client_does_not_speak_is_refused_before_the_watchdog(
         kamakiri_step.exploited(client=client, source=tmp_path)
     assert client.did == []
     assert client.port.closed
+
+
+@pytest.mark.parametrize(("absent", "lines"), [(0, 0), (2, 1)])
+def test_a_step_names_its_wait_only_when_the_bootrom_is_not_there_yet(
+    *,
+    absent: int,
+    capsys: pytest.CaptureFixture[str],
+    lines: int,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: pathlib.Path,
+) -> None:
+    made = patched(bootroms=[], monkeypatch=monkeypatch)
+    reads = iter([None] * absent + [FakeBootrom()])
+    monkeypatch.setattr(
+        name="answered", target=kamakiri_step, value=lambda **_: next(reads)
+    )
+
+    def stop() -> None:
+        raise FatalError(message="stopped")
+
+    with pytest.raises(FatalError, match="stopped"):
+        kamakiri_step.kamakiri_step(
+            alone=lambda: None, ask=stop, source=tmp_path, unlock=KAMAKIRI_V1_0_0
+        )
+    out = capsys.readouterr().out
+    assert made == []
+    assert out.count("~40s") == lines * 2
+    assert "The bootrom answered." in out
 
 
 @pytest.mark.parametrize(
@@ -283,11 +335,15 @@ def test_a_step_runs_the_plan_then_waits_for_fastboot(
     )
     unlock = dataclasses.replace(KAMAKIRI_V1_0_0, plan=plan)
     assert kamakiri_step.kamakiri_step(
-        ask=lambda: order.append("asked"), source=tmp_path, unlock=unlock
+        alone=lambda: order.append("alone"),
+        ask=lambda: order.append("asked"),
+        source=tmp_path,
+        unlock=unlock,
     )
     assert order == [
         "let go",
         f"wait {kamakiri_step.LET_GO_WAIT} s",
+        "alone",
         "asked",
         "exploit",
         "device type",
@@ -443,7 +499,9 @@ def test_the_step_refuses_to_start_without_the_privileged_call(
 ) -> None:
     patched(bootroms=[], monkeypatch=monkeypatch, permitted=False)
     with pytest.raises(expected_exception=FatalError, match="sudo refused"):
-        kamakiri_step.kamakiri_step(source=pathlib.Path(), unlock=KAMAKIRI_V1_0_0)
+        kamakiri_step.kamakiri_step(
+            alone=lambda: None, source=pathlib.Path(), unlock=KAMAKIRI_V1_0_0
+        )
 
 
 def test_the_step_refuses_two_bootroms(*, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -3,7 +3,12 @@ from __future__ import annotations
 import subprocess
 from typing import TYPE_CHECKING
 
-from firebreak.devices import BY_NAME, FIREOS5_CHAINS, LITTLE_KERNEL_DESCRIPTION
+from firebreak.devices import (
+    BY_NAME,
+    FIREOS5_CHAINS,
+    KAMAKIRI_UNLOCKS,
+    LITTLE_KERNEL_DESCRIPTION,
+)
 from firebreak.plugin import Feature
 from firebreak.reach.host import (
     MORE_THAN_ONE,
@@ -15,7 +20,7 @@ from firebreak.reach.host import (
 )
 from firebreak.reach.twrp import partition_table
 from firebreak.run.emos import emos
-from firebreak.run.identify import an_echo, downloading, echo_devices
+from firebreak.run.identify import an_echo, downloading, echo_devices, port_state
 from firebreak.run.report import masked
 from firebreak.states import State
 from firebreak.ui import ARGUMENTS, SESSION, FatalError, explained
@@ -26,6 +31,11 @@ if TYPE_CHECKING:
     from firebreak.plugin import FireOs5Chain
 
 NO_SHELL = "exec '/system/bin/sh' failed"
+
+
+def alone() -> None:
+    SESSION.usb_read = None
+    one_echo()
 
 
 def chains() -> tuple[FireOs5Chain, ...]:
@@ -51,6 +61,8 @@ def one_echo() -> None:
 
 
 def probe() -> State:  # ruff: ignore[complex-structure, too-many-return-statements, too-many-branches]
+    if port_state() == State.BOOTROM:
+        return State.BOOTROM
     if in_fastboot():
         unlock = getvar(name="unlock_status").lower()
         if unlock == "false":
@@ -149,6 +161,13 @@ def slotted() -> bool:
 
 
 def state() -> State:
+    device = ARGUMENTS.target.device if ARGUMENTS.target else SESSION.device
+    if (
+        SESSION.usb_read is not None
+        and (device is None or device in KAMAKIRI_UNLOCKS)
+        and port_state() == State.BOOTROM
+    ):
+        return State.BOOTROM
     one_echo()
     SESSION.probing = True
     try:

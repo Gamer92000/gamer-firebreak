@@ -232,11 +232,17 @@ def exploited(*, client: Bootrom, source: pathlib.Path) -> Client:
 
 
 def kamakiri_step(
-    *, ask: Callable[[], None] | None = None, source: pathlib.Path, unlock: Unlock
+    *,
+    alone: Callable[[], None],
+    ask: Callable[[], None] | None = None,
+    source: pathlib.Path,
+    unlock: Unlock,
 ) -> bool:
     authorized()
-    PROGRESS.begin(estimate=40, label="waiting for the bootrom")
-    client = waited(device_code=unlock.device.hardware_code)
+    client = answered(device_code=unlock.device.hardware_code)
+    if client is None:
+        PROGRESS.begin(estimate=40, label="waiting for the bootrom")
+        client = waited(device_code=unlock.device.hardware_code)
     PROGRESS.end()
     say(text="The bootrom answered. If the action button is still held, let it go now.")
     authorized(explained=True)
@@ -249,16 +255,17 @@ def kamakiri_step(
             f" {unwritten()} Unplug the {title()}. " + again()
         ) from error
     time.sleep(LET_GO_WAIT)
-    if ask is not None:
-        try:
+    try:
+        alone()
+        if ask is not None:
             ask()
-        except FatalError as error:
-            close(client=client)
-            raise FatalError(
-                message=f"{error.message} The {title()} waits in its bootrom:"
-                " unplug it and plug it back in to start it.",
-                prefix=error.prefix,
-            ) from error
+    except FatalError as error:
+        close(client=client)
+        raise FatalError(
+            message=f"{error.message} The {title()} waits in its bootrom:"
+            " unplug it and plug it back in to start it.",
+            prefix=error.prefix,
+        ) from error
     PROGRESS.begin(estimate=5, label="starting kamakiri's payload")
     live = exploited(client=client, source=source)
     check_device_type(live=live, unlock=unlock)

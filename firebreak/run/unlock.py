@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import subprocess
 import time
 from typing import TYPE_CHECKING
@@ -20,12 +21,14 @@ from firebreak.reach.bootrom_step import bootrom_step
 from firebreak.reach.host import (
     PUSH_TRIES,
     adb_shell,
+    adb_state,
     getvar,
     in_fastboot,
     last_line,
     reconnect,
     run,
 )
+from firebreak.reach.kamakiri_step import LET_GO_WAIT
 from firebreak.reach.twrp import DISK, partitions
 from firebreak.ui import (
     ARGUMENTS,
@@ -45,7 +48,10 @@ if TYPE_CHECKING:
     from firebreak.plugin import Device, Unlock
 
 
+FASTBOOT_LEFT = 10
 KAERU_TARGET = "expdb"
+RECOVERY_TRIES = 3
+RECOVERY_WAIT = 60
 
 
 def amonet_chain() -> None:
@@ -89,6 +95,20 @@ def amonet_sources() -> tuple[Download, ...]:
         if target.unlock is not None
     )
     return tuple(dict.fromkeys((FASTBRICKS[device].source, *others)))
+
+
+def back_in_fastboot() -> bool:
+    sent = time.monotonic()
+    while time.monotonic() - sent < RECOVERY_WAIT:
+        time.sleep(2)
+        asked = time.monotonic()
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            if in_fastboot():
+                if asked - sent >= FASTBOOT_LEFT:
+                    return True
+            elif adb_state():
+                return False
+    return False
 
 
 def check_product() -> None:
@@ -376,7 +396,30 @@ def stage_kamakiri_recovery() -> bool:
         timeout=120,
     )
     run(arguments=["fastboot", "reboot", "recovery"], check=True, timeout=60)
-    return True
+    for left in reversed(range(RECOVERY_TRIES)):
+        if not back_in_fastboot():
+            return True
+        if left:
+            PROGRESS.note(
+                message=f"The {title()} came back in its unlocked fastboot in place"
+                " of TWRP, as it does while its action button is held. Let go of"
+                f" the button. This run tries TWRP again in {LET_GO_WAIT} seconds."
+            )
+            time.sleep(LET_GO_WAIT)
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                if not in_fastboot():
+                    return True
+            try:
+                run(
+                    arguments=["fastboot", "reboot", "recovery"], check=True, timeout=60
+                )
+            except subprocess.TimeoutExpired:
+                return True
+    raise FatalError(
+        message=f"the {title()} came back in its unlocked fastboot"
+        f" {RECOVERY_TRIES} times in place of TWRP, as it does while its action"
+        " button is held. Check that the button is not held or stuck. " + again()
+    )
 
 
 def unlocked_fastboot() -> bool:

@@ -44,7 +44,7 @@ from firebreak.run.identify import (
     no_light,
     sudo_first,
 )
-from firebreak.run.probe import state
+from firebreak.run.probe import alone, state
 from firebreak.run.route import TWRPS, password_first
 from firebreak.run.unlock import (
     amonet_chain,
@@ -459,6 +459,7 @@ def held_payload(*, client: Bootrom) -> pathlib.Path:
     try:
         client.disable_watchdog()
         PROGRESS.end()
+        alone()
         return amonet_payload()
     except (FatalError, OSError, UsbdlError) as error:
         with contextlib.suppress(OSError):
@@ -741,6 +742,7 @@ def twrp_entry(  # ruff: ignore[complex-structure]
             )
         unlock = KAMAKIRI_UNLOCKS[device]
         kamakiri_step(
+            alone=alone,
             ask=functools.partial(
                 confirm,
                 force=force,

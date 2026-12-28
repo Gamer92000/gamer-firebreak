@@ -99,6 +99,44 @@ def test_a_device_that_lists_no_bootloader_refuses_the_one_it_is_given(
         unlock.newer_than_known(little_kernel="f379dba-20170906_000423")
 
 
+@pytest.mark.parametrize(
+    ("adb", "fastboot", "found"),
+    [
+        (["", "recovery"], [True, False, False], False),
+        ([""] * 3, [True, False, False, False, True], True),
+        ([], [True] * 5, True),
+        ([""] * 30, [False] * 30, False),
+        ([None, "recovery"], [False, False], False),
+    ],
+    ids=["twrp", "bounced", "never-left", "nothing", "slow-adb"],
+)
+def test_a_donut_back_in_fastboot_is_told_from_one_that_is_leaving_it(
+    *,
+    adb: list[str | None],
+    fastboot: list[bool],
+    found: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = [0.0]
+    states = iter(adb)
+    reads = iter(fastboot)
+
+    def adb_state() -> str:
+        read = next(states)
+        if read is None:
+            raise subprocess.TimeoutExpired(cmd="adb", timeout=30)
+        return read
+
+    def sleep(seconds: float) -> None:
+        clock[0] += seconds
+
+    monkeypatch.setattr(name="adb_state", target=unlock, value=adb_state)
+    monkeypatch.setattr(name="in_fastboot", target=unlock, value=lambda: next(reads))
+    monkeypatch.setattr(name="monotonic", target=unlock.time, value=lambda: clock[0])
+    monkeypatch.setattr(name="sleep", target=unlock.time, value=sleep)
+    assert unlock.back_in_fastboot() is found
+
+
 def test_a_donut_chain_passes_when_expdb_holds_the_unlock_s_own_bootloader(
     *, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
@@ -140,6 +178,23 @@ def test_a_donut_chain_says_when_the_table_has_no_expdb(
         unlock.kaeru_chain(unlock=KAMAKIRI_UNLOCKS[DONUT])
 
 
+def test_a_donut_listed_by_a_slow_fastboot_has_not_come_back(
+    *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = [0.0]
+    reads = iter([True, False])
+
+    def in_fastboot() -> bool:
+        clock[0] += unlock.FASTBOOT_LEFT
+        return next(reads)
+
+    monkeypatch.setattr(name="adb_state", target=unlock, value=lambda: "recovery")
+    monkeypatch.setattr(name="in_fastboot", target=unlock, value=in_fastboot)
+    monkeypatch.setattr(name="monotonic", target=unlock.time, value=lambda: clock[0])
+    monkeypatch.setattr(name="sleep", target=unlock.time, value=lambda _: None)
+    assert unlock.back_in_fastboot() is False
+
+
 def test_a_donut_recovery_stage_flashes_the_twrp_its_plan_declares(
     *, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
@@ -154,10 +209,92 @@ def test_a_donut_recovery_stage_flashes_the_twrp_its_plan_declares(
             str(word) for word in options["arguments"]
         ]),
     )
+    monkeypatch.setattr(name="back_in_fastboot", target=unlock, value=lambda: False)
     assert unlock.stage_kamakiri_recovery() is True
     assert ran[0][:5] == ["fastboot", "-S", "256M", "flash", "recovery"]
     assert ran[0][5].endswith("twrp-donut.img")
     assert ran[1] == ["fastboot", "reboot", "recovery"]
+
+
+def test_a_donut_recovery_stage_leaves_an_echo_that_left_fastboot_to_the_run(
+    *, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    ran: list[str] = []
+    monkeypatch.setattr(name="unpack", target=unlock, value=lambda **_: tmp_path)
+    monkeypatch.setattr(name="current_device", target=unlock, value=lambda: DONUT)
+    monkeypatch.setattr(name="unlocked_fastboot", target=unlock, value=lambda: True)
+    monkeypatch.setattr(name="back_in_fastboot", target=unlock, value=lambda: True)
+    monkeypatch.setattr(name="in_fastboot", target=unlock, value=lambda: False)
+    monkeypatch.setattr(
+        name="run",
+        target=unlock,
+        value=lambda **options: ran.append(options["arguments"][1]),
+    )
+    monkeypatch.setattr(name="sleep", target=unlock.time, value=lambda _: None)
+    assert unlock.stage_kamakiri_recovery() is True
+    assert ran == ["-S", "reboot"]
+
+
+def test_a_donut_recovery_stage_survives_a_second_command_nothing_takes(
+    *, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    ran: list[str] = []
+
+    def run(**options: object) -> None:
+        ran.append(options["arguments"][1])
+        if ran.count("reboot") == 2:
+            raise subprocess.TimeoutExpired(cmd="fastboot", timeout=60)
+
+    monkeypatch.setattr(name="unpack", target=unlock, value=lambda **_: tmp_path)
+    monkeypatch.setattr(name="current_device", target=unlock, value=lambda: DONUT)
+    monkeypatch.setattr(name="unlocked_fastboot", target=unlock, value=lambda: True)
+    monkeypatch.setattr(name="back_in_fastboot", target=unlock, value=lambda: True)
+    monkeypatch.setattr(name="in_fastboot", target=unlock, value=lambda: True)
+    monkeypatch.setattr(name="run", target=unlock, value=run)
+    monkeypatch.setattr(name="sleep", target=unlock.time, value=lambda _: None)
+    assert unlock.stage_kamakiri_recovery() is True
+    assert ran == ["-S", "reboot", "reboot"]
+
+
+@pytest.mark.parametrize("slow", [False, True])
+@pytest.mark.parametrize("bounces", [1, 2, 3])
+def test_a_donut_recovery_stage_tries_again_after_a_held_button(
+    *,
+    bounces: int,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    slow: bool,
+    tmp_path: pathlib.Path,
+) -> None:
+    ran: list[str] = []
+    landed = iter([True] * bounces + [False])
+    monkeypatch.setattr(name="unpack", target=unlock, value=lambda **_: tmp_path)
+    monkeypatch.setattr(name="current_device", target=unlock, value=lambda: DONUT)
+    monkeypatch.setattr(name="unlocked_fastboot", target=unlock, value=lambda: True)
+    monkeypatch.setattr(
+        name="back_in_fastboot", target=unlock, value=lambda: next(landed)
+    )
+
+    def in_fastboot() -> bool:
+        if slow:
+            raise subprocess.TimeoutExpired(cmd="fastboot", timeout=30)
+        return True
+
+    monkeypatch.setattr(name="in_fastboot", target=unlock, value=in_fastboot)
+    monkeypatch.setattr(
+        name="run",
+        target=unlock,
+        value=lambda **options: ran.append(options["arguments"][1]),
+    )
+    monkeypatch.setattr(name="sleep", target=unlock.time, value=lambda _: None)
+    if bounces == unlock.RECOVERY_TRIES:
+        with pytest.raises(FatalError, match="not held or stuck"):
+            unlock.stage_kamakiri_recovery()
+    else:
+        assert unlock.stage_kamakiri_recovery() is True
+    assert ran == ["-S"] + ["reboot"] * min(bounces + 1, 3)
+    out = " ".join(capsys.readouterr().out.split())
+    assert out.count("Let go of the button") == min(bounces, 2)
 
 
 def test_a_donut_recovery_stage_waits_for_an_unlocked_fastboot(

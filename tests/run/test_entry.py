@@ -234,6 +234,22 @@ def test_a_bootrom_device_reads_the_bootloader_and_holds_the_bootrom(
     assert SESSION.device is RADAR
 
 
+def test_a_bootrom_device_starts_no_payload_beside_a_second_echo(
+    *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    done = bootrom(monkeypatch=monkeypatch, states=[State.BOOTROM])
+    monkeypatch.setattr(name="device", target=SESSION, value=None)
+    monkeypatch.setattr(name="answering_payload", target=entry, value=lambda: None)
+
+    def alone() -> None:
+        raise FatalError(message="more than one Echo is on USB.")
+
+    monkeypatch.setattr(name="alone", target=entry, value=alone)
+    with pytest.raises(FatalError, match="more than one Echo"):
+        entry.bootrom_device()
+    assert done == ["looked for the bootrom", "disabled the watchdog"]
+
+
 def test_a_bootrom_device_takes_the_device_answer_where_codes_are_shared(
     *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -647,6 +663,18 @@ def test_a_bootrom_shared_by_several_echoes_writes_nothing_without_an_answer(
     answered(answer=answer, monkeypatch=monkeypatch, tty=tty)
     with pytest.raises(FatalError, match=said):
         entry.bootrom_device()
+
+
+def test_a_bootrom_that_boot0_was_cleared_for_takes_its_payload_uncounted(
+    *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    done = bootrom(monkeypatch=monkeypatch, states=[])
+    monkeypatch.setattr(name="boot0_erased", target=SESSION, value=True)
+    monkeypatch.setattr(
+        name="alone", target=entry, value=lambda: pytest.fail("counted the Echoes")
+    )
+    entry.reached(erase=None)
+    assert "ran the payload" in done
 
 
 def test_a_bootrom_wait_gives_no_adb_off_advice(

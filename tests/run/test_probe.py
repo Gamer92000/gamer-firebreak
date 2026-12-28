@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from firebreak.devices import BISCUIT, RADAR, TARGETS, biscuit
+from firebreak.devices import BISCUIT, DONUT, RADAR, TARGETS, biscuit
 from firebreak.devices.cronos import CRONOS
 from firebreak.run import probe
 from firebreak.run.identify import UsbDevice
@@ -16,6 +16,8 @@ from firebreak.ui import FatalError
 
 if TYPE_CHECKING:
     from conftest import FakeAdb
+
+    from firebreak.plugin import Device
 
 FASTBOOT = "G000\tfastboot"
 ON_USB = "List of devices attached\nG000  {state} usb:1-1 product:biscuit"
@@ -95,6 +97,16 @@ def test_a_booting_fire_os_5_is_not_yet_rooted(*, dot: FakeAdb) -> None:
     assert dot.commands(holding="exec-out") == []
 
 
+def test_a_bootrom_on_a_port_is_read_before_any_slow_tool_runs(
+    *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(name="port_state", target=probe, value=lambda: State.BOOTROM)
+    monkeypatch.setattr(
+        name="in_fastboot", target=probe, value=lambda: pytest.fail("ran fastboot")
+    )
+    assert probe.probe() == State.BOOTROM
+
+
 def test_a_device_with_no_fire_os_5_chain_reads_the_unlocked_states(
     *, dot: FakeAdb, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -157,6 +169,31 @@ def test_a_fire_os_with_no_system_has_no_shell(*, dot: FakeAdb) -> None:
         "- exec '/system/bin/sh' failed: No such file or directory (2) -"
     ]
     assert probe.probe() == State.NO_SYSTEM
+
+
+@pytest.mark.parametrize(
+    ("checks", "device", "listed"),
+    [(0, None, True), (0, DONUT, True), (1, DONUT, False), (1, BISCUIT, True)],
+)
+def test_a_later_state_read_finds_a_kamakiri_bootrom_before_the_usb_list(
+    *,
+    checks: int,
+    device: Device | None,
+    listed: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    checked: list[bool] = []
+    monkeypatch.setattr(name="target", target=probe.ARGUMENTS, value="")
+    monkeypatch.setattr(name="device", target=probe.SESSION, value=device)
+    monkeypatch.setattr(
+        name="one_echo", target=probe, value=lambda: checked.append(True)
+    )
+    monkeypatch.setattr(name="port_state", target=probe, value=lambda: State.BOOTROM)
+    monkeypatch.setattr(
+        name="usb_read", target=probe.SESSION, value=(0.0, []) if listed else None
+    )
+    assert probe.state() == State.BOOTROM
+    assert len(checked) == checks
 
 
 def test_a_probe_before_a_target_is_named_asks_every_chain(
@@ -311,6 +348,20 @@ def test_state_reads_a_probe_that_times_out_as_starting(
     monkeypatch.setattr(name="probe", target=probe, value=slow)
     assert probe.state() == State.STARTING
     assert not probe.SESSION.probing
+
+
+def test_the_check_for_one_echo_reads_usb_afresh(
+    *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(name="usb_read", target=probe.SESSION, value=(0.0, []))
+    kept: list[object] = []
+    monkeypatch.setattr(
+        name="one_echo",
+        target=probe,
+        value=lambda: kept.append(probe.SESSION.usb_read),
+    )
+    probe.alone()
+    assert kept == [None]
 
 
 def test_the_recovery_read_names_the_partition_by_name(*, dot: FakeAdb) -> None:
