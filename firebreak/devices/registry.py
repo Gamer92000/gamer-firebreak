@@ -10,10 +10,12 @@ from firebreak.devices import (
     cheesecake,
     cronos,
     crown,
+    cupcake,
     donut,
     laser,
     radar,
     rook,
+    sapphire,
 )
 
 if TYPE_CHECKING:
@@ -29,10 +31,12 @@ SUPPORTED = (
     cheesecake.CONFIG,
     cronos.CONFIG,
     crown.CONFIG,
+    cupcake.CONFIG,
     donut.CONFIG,
     laser.CONFIG,
     radar.CONFIG,
     rook.CONFIG,
+    sapphire.CONFIG,
 )
 ADB_OFF_BUILDS: dict[Device, frozenset[str]] = {
     config.device: config.adb_off_builds for config in SUPPORTED

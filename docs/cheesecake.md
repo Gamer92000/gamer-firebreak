@@ -208,8 +208,9 @@ Then, by itself:
 Before anything is flashed, the Echo's own loader tells firebreak how large
 slot B's two volumes are, and the run stops where they are not what Cannoli's
 Echoes report. Every write is read back and compared, and slot B is checked
-unchanged before slot A is ever selected. `--force` skips the questions. With
-another adb device plugged in too, name this Echo with `ANDROID_SERIAL`.
+unchanged before slot A is ever selected. `--force` skips the questions.
+firebreak works on one Echo at a time, and stops where adb or fastboot sees
+more than one: unplug the others.
 
 Once the install has finished, the bootloader in slot A boots slot B's
 recovery while Volume Up is held from before the power goes on, as on a
@@ -262,10 +263,14 @@ its boot image against the builds the survey read. Then:
   been restored to a build, and `--force` answers for it.
 - **A boot image left half-written**, as a run that stopped while it wrote
   `boot_a` leaves it, or an empty `boot_a`: rooted 8888 is written over it,
-  or the build a layer names, and firebreak says so. That needs the backup
-  the stopped unlock made on this computer; without it firebreak stops with
-  nothing written, and [Restore stock](#restore-stock) puts a stock build
-  back.
+  or the build a layer or `--to` names, and firebreak says so. 8888 is the
+  newest build firebreak lists, so only a layer's or `--to`'s older build is
+  asked about there. On an Echo whose firmware is 8888's already, that
+  needs the backup the stopped unlock made on this computer; without it
+  firebreak stops with nothing written, and
+  [Restore stock](#restore-stock) puts a stock build back. On older
+  firmware the upgrade comes first and writes a whole stock boot image
+  over it, so no backup is needed.
 - **Any other build**: firebreak stops, and nothing is written to slot A.
   TWRP is in slot B; [Restore stock](#restore-stock) puts a stock build
   back.
@@ -275,14 +280,27 @@ its boot image against the builds the survey read. Then:
 
 TWRP, and the loaders that run in the Echo's RAM, are made from the 8888 OTA
 whatever the Echo holds: firebreak's patches were made for the U-Boot all six
-ship. An Echo that is already rooted keeps the build it runs. To move it to
-8888, put stock 8888 back on both slots first with
-[Restore stock](#restore-stock), then unlock again.
+ship. An Echo that is already rooted on 8888 stays there, since `unlock`
+keeps the build it runs; one rooted on an older listed build is asked whether
+8888 goes on in its place. To move one to 8888, run `unlock --device
+cheesecake --to 8888`: on another listed build, a rooted one among them,
+firebreak puts rooted 8888 on it in its place, as it does a layer's build,
+and keeps its setup and the rest of `/data`. On 8888 already, it says the
+Echo is rooted and writes nothing. Where a layer names another build,
+firebreak stops before the Echo is touched. A layer or `--to` on an Echo
+rooted on a build firebreak does not list is refused as well, since in
+TWRP firebreak could not tell what slot A holds. A build not yet verified
+on the Echo is asked about before slot A is written, and so is an older
+one going on over a newer one's `/data`. Or put stock 8888 back on both
+slots first with [Restore stock](#restore-stock), then unlock again.
+`--to` has run on no Cheesecake.
 
 `unlock` on an Echo in rooted Fire OS roots it again, through the loader and
-TWRP, where layers are given or its adb is not what the run asks for: locked
-where the run was given `--insecure-adb`, or open where it was not.
-Otherwise the run says the Echo is rooted and writes nothing.
+TWRP, where layers are given, `--to` names another build than the Echo
+runs, the Echo runs a listed build older than 8888, or its adb is not what
+the run asks for: locked where the run was given `--insecure-adb`, or open
+where it was not. Otherwise the run says the Echo is rooted and writes
+nothing.
 
 ## The eFuse
 
@@ -303,8 +321,8 @@ its bootloader declares in each of its four `brhgptlk` partitions, and stops
 where the build's declares less:
 
 > Fire OS 8888's U-Boot declares anti-rollback version 2, below the 3 this
-> Echo's firmware already runs, so its eFuse would refuse it. Nothing was
-> written
+> Echo's firmware already runs, so its eFuse would refuse it. This run did
+> not write slot A
 
 The bootloader's own version is burned upward only, so nothing is written
 over a bootloader that declares more than the build's either. The check is
@@ -350,9 +368,12 @@ before anything else, as Cannoli's route does a Dot on firmware before
 boot image and U-Boot to slot A, then `mcupm_a`, `mcupm_b`, `scp_a`,
 `scp_b`, `tee1` and `tee2`, nine volumes, each read back, and then the
 bootloader's four raw partitions, where the Echo's differ from 8888's, with
-nothing more asked, as a Cannoli's upgrade does. The run goes on in the
-same recovery: for `unlock`, the backup, the rooted image and slot A; for
-`stock`, both slots.
+nothing more asked of the upgrade itself, as a Cannoli's upgrade does. A
+`--to` or layer build older than the Echo's is asked about before the
+upgrade writes, as [above](#which-build-gets-rooted) says, since it puts
+stock 8888 in slot A over the build the Echo's `/data` ran. The run goes on
+in the same recovery: for `unlock`, the backup, the rooted image and slot
+A; for `stock`, both slots.
 
 Before the question, firebreak reads in TWRP the version each of the Echo's
 volumes of every kind declares, and its bootloader's, and stops with nothing

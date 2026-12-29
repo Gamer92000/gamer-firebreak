@@ -172,8 +172,9 @@ Then, by itself:
 > waits for it.
 
 Every write is read back and compared, and slot B is checked unchanged
-before slot A is ever selected. `--force` skips the questions. With another
-adb device plugged in too, name this Echo with `ANDROID_SERIAL`.
+before slot A is ever selected. `--force` skips the questions. firebreak
+works on one Echo at a time, and stops where adb or fastboot sees more than
+one: unplug the others.
 
 Rooted Fire OS has a root adb shell over USB that takes this computer's adb
 key alone: the image carries it as `/adb_keys`, so firebreak reads
@@ -216,10 +217,14 @@ port is built against one system's programs. `unlock` puts that build on
 the Dot before it bakes the layer in, whatever the Dot held: the question
 before its first write names the build, and so does the run where that is
 not the build the Dot runs. So a Dot on 8888, given a layer made for 8349,
-comes out on rooted 8349 with the port on it. A layer may name only a build
-firebreak lists for the Dot and roots where it stands, every build from
-8149 on, and layers made for more than one build are refused. Without a
-layer the Dot keeps the build it runs, as
+comes out on rooted 8349 with the port on it. A layer's build older than
+the Dot's is asked about first, since the Dot's setup stays over its newer
+`/data`: one Dot has been reported that way, and nothing else of it is
+measured. From rooted Fire OS the question comes before the loader is
+started, from TWRP before slot A is written; `--force` answers for it. A
+layer may name only a build firebreak lists for the Dot and roots where it
+stands, every build from 8149 on, and layers made for more than one build
+are refused. Without a layer the Dot keeps the build it runs, as
 [a Dot on build 8888](#a-dot-on-build-8888) says.
 
 A layer goes into the image while slot A is written, which a run does from
@@ -261,6 +266,10 @@ script][eda-overlay].
 TWRP, where the image slot A holds is not what the run asks for:
 
 - **Layers are given**: the layers' build goes on with the layers in it.
+- **`--to` names another build than the Dot runs**: firebreak asks first,
+  then puts that build on it, rooted, as it does a layer's, keeping the
+  Dot's setup and the rest of `/data`. On a Dot already on that build it
+  writes nothing.
 - **The Dot runs a build firebreak lists that is older than 8349**, 8149,
   8338 or 8344: firebreak asks first, then puts rooted 8349 in its place,
   as an unlock puts the newest build on firebreak's other Echoes. That keeps
@@ -304,8 +313,8 @@ the version each of the Dot's own images declares, and stops where the
 build's TEE, U-Boot, SCP, MCUPM or bootloader declares less:
 
 > Fire OS 8349's TEE declares anti-rollback version 2, below the 3 this
-> Echo's firmware already runs, so its eFuse would refuse it. Nothing was
-> written
+> Echo's firmware already runs, so its eFuse would refuse it. This run did
+> not write slot A
 
 An image that is no firmware firebreak can read declares nothing, so a Dot
 whose volumes hold no usable image is stopped for nothing. A read that fails,
@@ -337,7 +346,12 @@ firebreak has of that firmware, taken on a factory unit and sent in
 with [PR #1](https://github.com/Gamer92000/gamer-firebreak/pull/1), one line
 before the question says the Dot carries the launch firmware, as read on one
 unit. The Dot is brought to 8349 all the same: a build no survey has read is
-not rooted in place.
+not rooted in place, and no older one is asked about either, since the
+factory build predates every listed one. A boot image a stopped run left
+incomplete is asked about, since any build may have been in it. A Dot on a
+listed build with this firmware is asked before the upgrade writes where
+the build going on, 8349 by a plain unlock, is older, since after it the
+build the Dot's `/data` ran can be read no more.
 
 That upgrade may be one-way. The 2022 firmware is in no OTA firebreak can
 read, so what its images declare is not known, and a unit that has run
@@ -376,10 +390,15 @@ against the builds the survey read. Then:
   about the eFuse.
 - **A boot image left half-written**, as a run that stopped while it wrote
   `boot_a` leaves it, or an empty `boot_a`: rooted 8349 is written over it,
-  or the build a layer names, and firebreak says so. That needs the backup
-  the stopped unlock made on this computer, since none can be made of a
-  half-written slot; without it firebreak stops with nothing written, and
-  [Restore stock](#restore-stock) puts a stock build back.
+  or the build a layer or `--to` names, and firebreak says so. Nothing tells
+  there what build the Dot's setup came from, so that is asked about too,
+  unless the build going on is the newest listed. On a Dot whose firmware
+  is 8349's already, that needs the backup the stopped unlock made on
+  this computer, since none can be made of a half-written slot; without
+  it firebreak stops with nothing written, and
+  [Restore stock](#restore-stock) puts a stock build back. On older
+  firmware the upgrade comes first and writes a whole stock boot image
+  over it, so no backup is needed.
 - **Any other build**: firebreak stops, and nothing is written to slot A.
   TWRP is in slot B; [Restore stock](#restore-stock) puts a stock build back.
 
@@ -399,10 +418,26 @@ One question is new on a Dot on any build but 8349. No Dot has yet run rooted
 holds.
 
 A Dot that is already rooted on 8349 stays there, since `unlock` keeps the
-build it runs. To move it to 8888, put stock 8888 back on both slots first
-with [Restore stock](#restore-stock), then unlock again. A Dot rooted on
-8149, 8338 or 8344 is asked whether 8349 goes on in its place, as [Run
-again on a rooted Dot](#run-again-on-a-rooted-dot) says.
+build it runs. To move it to 8888, run `unlock --device cannoli --to 8888`:
+on any other listed build, a rooted one among them, firebreak puts rooted
+8888 on it in its place, as it does a layer's build, and keeps the Dot's
+setup and the rest of `/data`. On 8888 already, it says the Dot is rooted
+and writes nothing. Or put stock 8888 back on both slots first with
+[Restore stock](#restore-stock), then unlock again. `--to` takes the builds
+a layer may name, every one from 8149 on: 7577, 6562 and 4936 ship other
+firmware than the loaders are made for, and are refused before the Echo is
+touched, as a layer made for one is. So is a layer that names another build
+than `--to`, and `--to` beside `--check`. A build no Dot has yet run rooted
+is asked about before slot A is written. So is a build older than the
+Dot's, from `--to` or from a layer, since the Dot's setup stays over its
+newer `/data`: one Dot has been reported on 8349 over 8888's, on 2026-12-11,
+and nothing else of it is measured. Asked of a Dot on 8888 for 8349, `Root
+Fire OS 6 8349 in its place?` says that 8349 is the older build. A Dot
+rooted on a build firebreak does not list is refused, since in TWRP
+firebreak could not tell what slot A holds. `--to` has run on no Dot. A
+plain `unlock` asks of a Dot rooted on 8149, 8338 or 8344 whether 8349 goes
+on in its place, as [Run again on a rooted Dot](#run-again-on-a-rooted-dot)
+says.
 
 ## If a run stops
 

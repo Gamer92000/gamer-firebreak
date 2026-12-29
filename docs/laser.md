@@ -290,8 +290,9 @@ Then, by itself:
 Every write is read back and compared, and the loader is never sent `reboot`
 after a write: from a RAM loader it hangs, and the watchdog reset that follows
 is no way to start a first boot. The run asks for the power to be cut and
-connected again instead. `--force` skips the questions. With another adb
-device plugged in too, name this Echo with `ANDROID_SERIAL`.
+connected again instead. `--force` skips the questions. firebreak works on
+one Echo at a time, and stops where adb or fastboot sees more than one:
+unplug the others.
 
 Before the first write from TWRP, in `stock` as in `unlock`, firebreak sends
 1 KiB through adb's stdin and reads it back. A Windows adb that reads its
@@ -412,6 +413,10 @@ and then the whole slot B install of the day's 8349 bundle. The reporter read
 Not every Laser on its factory build refuses it: another, on NS6562 with
 `U-Boot 2019.04-ge8d5a70`, took the loader, by its tester's account, and
 [the fifth Laser](#what-has-run-on-a-laser) says what followed.
+
+`--to BUILD` has nothing to choose on a Laser, which lists 8349 alone:
+`--to 8349` is the plain unlock, and another build is refused before the
+Echo is touched.
 
 `unlock` on an Echo in rooted Fire OS roots it again, through the preloader's
 loader and TWRP, where layers are given or its adb is not what the run asks

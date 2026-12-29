@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 import pytest
 from conftest import FASTBOOT_SAID, FitTree
 
-from firebreak import cannoli, fireos, host, identify, overlay, route, ubi
+from firebreak import cannoli, overlay, ubi
 from firebreak.devices import (
     BISCUIT,
     BUILDS,
@@ -30,7 +30,10 @@ from firebreak.devices import (
     laser,
 )
 from firebreak.devices import cannoli as declaration
-from firebreak.plugin import Write
+from firebreak.plugin import FireOs6, Write
+from firebreak.reach import host
+from firebreak.run import identify, route
+from firebreak.run.fireos import root
 from firebreak.states import State
 from firebreak.ui import FatalError, again, this_command
 
@@ -293,12 +296,22 @@ def rig(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Echo, 
     # What firebreak asked to do, had it a user to ask.
     asked: list[str] = []
     monkeypatch.setattr(cannoli, "asked", asked, raising=False)
-    monkeypatch.setattr(cannoli, "confirm", lambda *, what, **_: asked.append(what))
+    declined: list[str] = []
+    monkeypatch.setattr(cannoli, "declined", declined, raising=False)
+    monkeypatch.setattr(
+        cannoli,
+        "confirm",
+        lambda *, refusal="Nothing was written.", what, **_: (
+            asked.append(what),
+            declined.append(refusal),
+        ),
+    )
     monkeypatch.setattr(cannoli, "Recovery", lambda _serial=None, **_: echo)
     monkeypatch.setattr(cannoli, "Transport", lambda _recovery: loader)
     monkeypatch.setattr(cannoli, "usb_serial", lambda: SERIAL)
     monkeypatch.setattr(cannoli, "in_fastboot", lambda: False)
     monkeypatch.setattr(cannoli, "STALE", {})
+    monkeypatch.setattr(cannoli, "UPGRADED", set())
     made = tmp_path / "made"
     made.mkdir()
     for name in MADE:
@@ -428,6 +441,17 @@ def declares(data: bytes) -> int | None:
             first = data[len(magic) : len(magic) + 1]
             return int(first) if first.isdigit() else surveyed
     return None
+
+
+# Aim Cannoli's ARGUMENTS as `unlock --device cannoli --to BUILD` does: the target
+# roots that build, exactly, whichever the Echo holds.
+def exact(monkeypatch: pytest.MonkeyPatch, build: str) -> None:
+    aimed(cannoli, monkeypatch, "fireos6")
+    target = dataclasses.replace(
+        cannoli.ARGUMENTS.target, installs=FireOs6(build=build)
+    )
+    monkeypatch.setattr(name="exact", target=cannoli.ARGUMENTS, value=True)
+    monkeypatch.setattr(name="target", target=cannoli.ARGUMENTS, value=target)
 
 
 # What the listener hands back for an Echo heard `after` seconds into its round.
@@ -639,7 +663,8 @@ def test_a_boot_image_a_stopped_run_left_gets_the_unlock_s_build_written_over_it
     tmp_path: pathlib.Path,
 ) -> None:
     # A run that stopped while it wrote boot_a leaves the volume mid-update: its build
-    # cannot be read, and unlock writes 8349 over it as it did before builds were read
+    # cannot be read, so nothing tells whether 8349 is the older build. Asked that, then
+    # unlock writes 8349 over it as it did before builds were read
     repacking(monkeypatch, tmp_path)
     backed_up(monkeypatch, tmp_path)
     echo = cannoli.Recovery()
@@ -648,7 +673,15 @@ def test_a_boot_image_a_stopped_run_left_gets_the_unlock_s_build_written_over_it
     volumes["boot_a"] = dataclasses.replace(volumes["boot_a"], updating=1)
     echo.volumes = lambda: volumes
     cannoli.stage_root()
-    assert cannoli.asked == []
+    assert cannoli.asked == [
+        (
+            "Slot A's boot image is incomplete, so firebreak cannot tell whether"
+            " Fire OS 6 8349, which it writes there, is older than the build the"
+            " Echo's setup came from. Writing it keeps the setup and the rest of"
+            " /data all the same"
+        )
+    ]
+    assert cannoli.declined == ["This run did not write slot A" + cannoli.ASK_AGAIN]
     assert echo.written() == ["system_a", "boot_a", "uboot_a"]
     assert echo.holds["boot_a"] == (parts / "boot.img").read_bytes()
     said = " ".join(capsys.readouterr().out.split())
@@ -689,8 +722,8 @@ def test_a_bootloader_declaring_more_than_the_build_s_stops_stock(
         FatalError,
         match=(
             r"Fire OS 8349's bootloader declares anti-rollback version 1, below the 2"
-            r" this Echo's firmware already runs, so its eFuse would refuse it. Nothing"
-            r" was written"
+            r" this Echo's firmware already runs, so its eFuse would refuse"
+            r" it. This run did not write slot A"
         ),
     ):
         cannoli.stage_restore()
@@ -847,6 +880,37 @@ def test_a_dot_on_older_firmware_gets_the_default_build_s_firmware_with_its_stoc
         assert echo.holds[name] == (parts / file).read_bytes()
 
 
+@pytest.mark.usefixtures("rig", "parts")
+def test_a_factory_unit_is_asked_nothing_about_an_older_build(
+    *, monkeypatch: pytest.MonkeyPatch, parts: pathlib.Path, tmp_path: pathlib.Path
+) -> None:
+    # The 2022 launch firmware predates every listed build, so whatever its boot image
+    # says, the build the unlock roots is no older one for the Echo's setup
+    repacking(monkeypatch, tmp_path)
+    aimed(cannoli, monkeypatch, "fireos6")
+    echo = cannoli.Recovery()
+    echo.firmware = "2022"
+    echo.holds["boot_a"] = b"a boot image no survey has read"
+    original = echo.write
+
+    def write(
+        volume: ubi.Volume,
+        image: pathlib.Path,
+        squashfs: dict[str, bytes] | None = None,
+    ) -> None:
+        original(volume, image, squashfs)
+        if volume.name in cannoli.PREREQUISITES:
+            echo.firmware = "8349"
+
+    monkeypatch.setattr(echo, "write", write)
+    cannoli.STALE[SERIAL] = True
+    cannoli.stage_upgrade()
+    assert cannoli.asked == [cannoli.EFUSE]
+    cannoli.stage_root()
+    assert cannoli.asked == [cannoli.EFUSE]
+    assert echo.holds["boot_a"] == (parts / "boot.img").read_bytes()
+
+
 def test_a_fastboot_variable_is_read_whatever_the_bootloader_prefixes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -968,6 +1032,20 @@ def test_a_layer_for_a_build_unlock_roots_on_no_dot_stops_before_the_echo_is_tou
     assert echo.actions == []
 
 
+@pytest.mark.usefixtures("rig")
+def test_a_layer_on_a_dot_rooted_on_an_unlisted_build_stops_before_anything(
+    *, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    # As with --to: the loader would be started for a root that stops in TWRP
+    layer(tmp_path, "port", build="8149")
+    monkeypatch.setattr(
+        cannoli.ARGUMENTS, "overlays", (tmp_path / "port.zip",), raising=False
+    )
+    with pytest.raises(FatalError, match="a build firebreak does not list for it"):
+        cannoli.rerooting(adb=None, build="9999")
+    assert cannoli.asked == []
+
+
 @pytest.mark.usefixtures("rig", "parts", "newer")
 def test_a_layer_puts_its_build_on_a_dot_on_another_one(
     *,
@@ -978,8 +1056,9 @@ def test_a_layer_puts_its_build_on_a_dot_on_another_one(
     tmp_path: pathlib.Path,
 ) -> None:
     # A Dot on 8888 and a layer made for 8349, the build Echo Dot Assist pins: the Dot
-    # is put on rooted 8349 with the layer in it, and told so. 8349 has run, so it is
-    # asked nothing.
+    # is put on rooted 8349 with the layer in it, and told so. 8349 has run, and one Dot
+    # has been reported on it over 8888's /data, but nothing else of that is measured,
+    # so the root stage asks that first
     repacked = repacking(monkeypatch, tmp_path)
     port = layer(tmp_path, "port")
     monkeypatch.setattr(
@@ -988,7 +1067,9 @@ def test_a_layer_puts_its_build_on_a_dot_on_another_one(
     echo = cannoli.Recovery()
     echo.holds["boot_a"] = (newer / "boot.img").read_bytes()
     cannoli.stage_root()
-    assert cannoli.asked == []
+    assert len(cannoli.asked) == 1
+    assert "puts Fire OS 6 8349 on it in its place with the layer" in cannoli.asked[0]
+    assert "one Echo Dot (5th Generation) has been reported" in cannoli.asked[0]
     assert repacked[0]["overlays"] == (port,)
     assert echo.written() == ["system_a", "boot_a", "uboot_a"]
     assert echo.holds["boot_a"] == (parts / "boot.img").read_bytes()
@@ -997,6 +1078,24 @@ def test_a_layer_puts_its_build_on_a_dot_on_another_one(
         "This Echo Dot (5th Generation) runs Fire OS 6 8888; a layer is made for"
         " 8349, which firebreak puts on it"
     ) in said
+
+
+@pytest.mark.usefixtures("rig")
+def test_a_layer_s_older_build_is_asked_about_before_the_loader_is_started(
+    *, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    # A Dot on 8888 and a layer made for 8349, from rooted Fire OS: asked there, where
+    # both builds are known, and the root stage is told it was
+    aimed(cannoli, monkeypatch, "fireos6")
+    layer(tmp_path, "port", build="8349")
+    monkeypatch.setattr(
+        cannoli.ARGUMENTS, "overlays", (tmp_path / "port.zip",), raising=False
+    )
+    assert cannoli.rerooting(adb=None, build="8888") is not None
+    assert len(cannoli.asked) == 1
+    assert "roots Fire OS 6 8349 in its place with the layer" in cannoli.asked[0]
+    assert "one Echo Dot (5th Generation) has been reported" in cannoli.asked[0]
+    assert cannoli.SESSION.upgrade_confirmed is True
 
 
 @pytest.mark.usefixtures("rig", "parts")
@@ -1130,6 +1229,42 @@ def test_a_unit_on_8349_already_is_asked_nothing_and_written_nothing() -> None:
 
 
 @pytest.mark.usefixtures("rig", "parts")
+def test_a_unit_stale_on_a_build_firebreak_does_not_list_is_asked_whether_8349_is_older(
+    *, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    # Stale on some other firmware than the launch firmware's, with a boot image no
+    # survey has read: nothing tells what the Echo's setup came from, so that is asked
+    repacking(monkeypatch, tmp_path)
+    aimed(cannoli, monkeypatch, "fireos6")
+    echo = cannoli.Recovery()
+    echo.firmware = "7577"
+    echo.holds["boot_a"] = b"a boot image no survey has read"
+    original = echo.write
+
+    def write(
+        volume: ubi.Volume,
+        image: pathlib.Path,
+        squashfs: dict[str, bytes] | None = None,
+    ) -> None:
+        original(volume, image, squashfs)
+        if volume.name in cannoli.PREREQUISITES:
+            echo.firmware = "8349"
+
+    monkeypatch.setattr(echo, "write", write)
+    cannoli.STALE[SERIAL] = True
+    cannoli.stage_upgrade()
+    assert cannoli.asked == [
+        cannoli.EFUSE,
+        (
+            "Slot A holds a Fire OS build firebreak does not list, so firebreak cannot"
+            " tell whether Fire OS 6 8349, which it writes there, is older than the"
+            " build the Echo's setup came from. Writing it keeps the setup and the rest"
+            " of /data all the same"
+        ),
+    ]
+
+
+@pytest.mark.usefixtures("rig", "parts")
 def test_a_unit_upgraded_by_an_older_tool_gets_its_bootloader_during_the_install(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1160,6 +1295,8 @@ def test_a_variable_the_loader_has_not_names_fastboot_s_line(
 def test_an_empty_boot_volume_gets_the_build_a_layer_names(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
+    # 8888 is the newest build firebreak lists, so nothing it writes can be the older
+    # build: nothing of that is asked over the boot image that cannot be read
     layer(tmp_path, "port", build="8888")
     monkeypatch.setattr(
         cannoli.ARGUMENTS, "overlays", (tmp_path / "port.zip",), raising=False
@@ -1298,6 +1435,57 @@ def test_an_ota_part_too_big_for_its_volume_is_refused_before_the_efuse_is_asked
     with pytest.raises(FatalError, match="OTA part exceeds its volume: tee1"):
         cannoli.stage_upgrade()
     assert cannoli.asked == []
+
+
+@pytest.mark.usefixtures("rig", "parts")
+@pytest.mark.parametrize("way", ["stock", "fireos6"])
+def test_an_upgrade_a_stopped_run_left_in_boot_a_is_taken_up_again(
+    monkeypatch: pytest.MonkeyPatch, parts: pathlib.Path, way: str
+) -> None:
+    # A run that stopped while the upgrade wrote boot_a leaves it mid-update, which the
+    # recovery refuses to hash, as this fake does too. The next run asks again and goes
+    # on, `stock` as an unlock. Still on the launch firmware, since boot_a is written
+    # before the firmware, an unlock is asked whether 8349 may be the older build, as
+    # over any incomplete boot image
+    echo = cannoli.Recovery()
+    echo.firmware = "2022"
+    volumes = echo.volumes()
+    volumes["boot_a"] = dataclasses.replace(volumes["boot_a"], updating=1)
+    echo.volumes = lambda: volumes
+    digest = echo.remote_digest
+
+    def refusing(volume: ubi.Volume, size: int | None = None) -> str:
+        assert not volume.updating, "Volume has no complete data to verify"
+        return digest(volume, size)
+
+    monkeypatch.setattr(echo, "remote_digest", refusing)
+    original = echo.write
+
+    def write(
+        volume: ubi.Volume,
+        image: pathlib.Path,
+        squashfs: dict[str, bytes] | None = None,
+    ) -> None:
+        original(volume, image, squashfs)
+        if volume.name in cannoli.PREREQUISITES:
+            echo.firmware = "8349"
+
+    monkeypatch.setattr(echo, "write", write)
+    aimed(cannoli, monkeypatch, way)
+    cannoli.STALE[SERIAL] = True
+    cannoli.stage_upgrade()
+    asked = [cannoli.EFUSE]
+    if way == "fireos6":
+        asked.append(
+            "Slot A's boot image is incomplete, so firebreak cannot tell whether Fire"
+            " OS 6 8349, which it writes there, is older than the build the Echo's"
+            " setup came from. Writing it keeps the setup and the rest of /data all the"
+            " same"
+        )
+    assert cannoli.asked == asked
+    untouched = "This run did not write slot A" + cannoli.ASK_AGAIN
+    assert cannoli.declined == [untouched] * len(asked)
+    assert echo.holds["boot_a"] == (parts / "boot.img").read_bytes()
 
 
 def test_both_nand_routes_are_made_from_the_build_their_unlock_installs() -> None:
@@ -2339,8 +2527,8 @@ def test_stock_refuses_a_build_whose_firmware_declares_less_than_the_echo_s(
         FatalError,
         match=(
             r"Fire OS 8349's TEE declares anti-rollback version 2, below the 3 this"
-            r" Echo's firmware already runs, so its eFuse would refuse it. Nothing was"
-            r" written"
+            r" Echo's firmware already runs, so its eFuse would refuse"
+            r" it. This run did not write slot A"
         ),
     ):
         cannoli.stage_restore()
@@ -2707,7 +2895,7 @@ def test_the_root_stage_backs_up_repacks_writes_slot_a_and_selects_it(
     assert repacked == [
         {
             "daemon": tmp_path / "adbd" / "adbd",
-            "key": fireos.adb_key(),
+            "key": root.adb_key(),
             "nand": cannoli.nand(),
             "overlays": (),
             "recovery": echo,
@@ -2762,7 +2950,7 @@ def test_the_root_stage_leaves_adb_open_with_insecure_adb(
 ) -> None:
     repacked = repacking(monkeypatch, tmp_path)
     monkeypatch.setattr(name="insecure_adb", target=cannoli.ARGUMENTS, value=True)
-    fireos.HOST_KEY.unlink()  # no key is read: the run needs none
+    root.HOST_KEY.unlink()  # no key is read: the run needs none
     cannoli.Recovery().holds["boot_b"] = b"twrp"
     cannoli.stage_root()
     assert repacked[0]["key"] is None
@@ -2945,6 +3133,55 @@ def test_the_upgrade_asks_about_the_efuse_before_it_writes(
         cannoli.stage_upgrade()
     assert asked == [cannoli.EFUSE]
     assert not echo.written()
+
+
+@pytest.mark.usefixtures("rig", "parts", "newer")
+def test_the_upgrade_asks_about_the_older_build_before_it_writes(
+    *,
+    monkeypatch: pytest.MonkeyPatch,
+    newer: pathlib.Path,
+    parts: pathlib.Path,
+    tmp_path: pathlib.Path,
+) -> None:
+    # A Dot on 8888 with the 2022 firmware, and --to 8149: asked before the upgrade
+    # writes, so that a refusal leaves slot A as it is. The launch firmware settles
+    # nothing here, since a listed build was read. The root stage then asks nothing more
+    # about it, since slot A holds the stock build the upgrade wrote
+    repacking(monkeypatch, tmp_path)
+    older = beside("8149", parts, monkeypatch)
+    exact(monkeypatch, build="8149")
+    echo = cannoli.Recovery()
+    echo.firmware = "2022"
+    echo.holds["boot_a"] = (newer / "boot.img").read_bytes()
+    original = echo.write
+
+    def write(
+        volume: ubi.Volume,
+        image: pathlib.Path,
+        squashfs: dict[str, bytes] | None = None,
+    ) -> None:
+        original(volume, image, squashfs)
+        if volume.name in cannoli.PREREQUISITES:
+            echo.firmware = "8349"
+
+    monkeypatch.setattr(echo, "write", write)
+    cannoli.STALE[SERIAL] = True
+    cannoli.stage_upgrade()
+    assert cannoli.asked[0] == cannoli.EFUSE
+    assert "Fire OS 6 8149 is older than 8888" in cannoli.asked[1]
+    untouched = "This run did not write slot A" + cannoli.ASK_AGAIN
+    assert cannoli.declined == [untouched, untouched]
+    assert sorted(cannoli.UPGRADED) == [SERIAL]
+    cannoli.stage_root()
+    assert cannoli.asked[2] == (
+        "rooted Fire OS 6 8149 is not yet verified on hardware for the Echo Dot "
+        "(5th Generation), so firebreak asks before it writes one"
+    )
+    assert cannoli.declined[2] == (
+        "This run wrote stock 8349 to slot A, and its firmware; slot A is not rooted"
+        + cannoli.ASK_AGAIN
+    )
+    assert echo.holds["boot_a"] == (older / "boot.img").read_bytes()
 
 
 @pytest.mark.usefixtures("rig", "parts", "newer")
@@ -3132,6 +3369,144 @@ def test_the_wait_reads_the_usb_list_every_ten_seconds_and_once_at_its_end(
         REAL_WAIT(echo)
     # One read as the wait ends, for a message that speaks of that moment
     assert len(reads) == cannoli.RECOVERY_WAIT // cannoli.USB_CHECK + 1
+
+
+@pytest.mark.usefixtures("rig", "parts", "newer")
+def test_to_8888_on_a_dot_on_8349_is_asked_about_8888_before_it_is_written(
+    *, monkeypatch: pytest.MonkeyPatch, newer: pathlib.Path, tmp_path: pathlib.Path
+) -> None:
+    # A Dot on 8349 and --to 8888, a build no Dot has run: asked about 8888 before slot
+    # A is written, and not as the command starts, where a Dot on 8888 already would be
+    # asked about a write that never comes
+    repacking(monkeypatch, tmp_path)
+    exact(monkeypatch, build="8888")
+    echo = cannoli.Recovery()
+    cannoli.stage_root()
+    assert cannoli.asked == [
+        (
+            "rooted Fire OS 6 8888 is not yet verified on hardware for the Echo Dot "
+            "(5th Generation), so firebreak asks before it writes one"
+        )
+    ]
+    assert echo.written() == ["system_a", "boot_a", "uboot_a"]
+    assert echo.holds["boot_a"] == (newer / "boot.img").read_bytes()
+
+
+@pytest.mark.usefixtures("rig", "parts", "newer")
+def test_to_a_build_the_dot_already_holds_roots_it_again_and_asks_nothing(
+    *, monkeypatch: pytest.MonkeyPatch, parts: pathlib.Path, tmp_path: pathlib.Path
+) -> None:
+    # A Dot on 8349 and --to 8349: the build it holds is rooted again, and neither the
+    # older build's question nor 8888's is asked, since nothing moves
+    repacking(monkeypatch, tmp_path)
+    exact(monkeypatch, build="8349")
+    echo = cannoli.Recovery()
+    echo.holds["boot_a"] = (parts / "boot.img").read_bytes()
+    cannoli.stage_root()
+    assert cannoli.asked == []
+    assert echo.written() == ["system_a", "boot_a", "uboot_a"]
+    assert echo.holds["boot_a"] == (parts / "boot.img").read_bytes()
+
+
+@pytest.mark.usefixtures("rig", "parts")
+def test_to_an_older_build_after_an_upgrade_in_the_same_run_is_not_asked_about(
+    *, monkeypatch: pytest.MonkeyPatch, parts: pathlib.Path, tmp_path: pathlib.Path
+) -> None:
+    # A Dot on 7577 is brought up to stock 8349 first, so slot A holds 8349, though
+    # 8349 never ran on its /data: 8149 is no step back for the setup, and nothing asks
+    repacking(monkeypatch, tmp_path)
+    beside("8149", parts, monkeypatch)
+    exact(monkeypatch, build="8149")
+    echo = cannoli.Recovery()
+    monkeypatch.setattr(cannoli, "UPGRADED", {echo.serial or cannoli.usb_serial()})
+    cannoli.stage_root()
+    assert cannoli.asked == [
+        (
+            "rooted Fire OS 6 8149 is not yet verified on hardware for the Echo Dot "
+            "(5th Generation), so firebreak asks before it writes one"
+        )
+    ]
+    # The refusal of a question after an upgrade says what slot A holds by then
+    assert cannoli.declined == [
+        "This run wrote stock 8349 to slot A, and its firmware; slot A is not rooted"
+        + cannoli.ASK_AGAIN
+    ]
+
+
+@pytest.mark.usefixtures("rig", "parts", "newer")
+def test_to_an_older_build_asked_about_in_fire_os_is_asked_of_no_stage_again(
+    *,
+    monkeypatch: pytest.MonkeyPatch,
+    newer: pathlib.Path,
+    parts: pathlib.Path,
+    tmp_path: pathlib.Path,
+) -> None:
+    # One run: asked from rooted Fire OS, 8349 in place of 8888, and the root stage in
+    # TWRP, where slot A's build says the same, asks nothing more
+    repacking(monkeypatch, tmp_path)
+    exact(monkeypatch, build="8349")
+    assert cannoli.rerooting(adb=None, build="8888") is not None
+    assert len(cannoli.asked) == 1
+    echo = cannoli.Recovery()
+    echo.holds["boot_a"] = (newer / "boot.img").read_bytes()
+    cannoli.stage_root()
+    assert len(cannoli.asked) == 1
+    assert echo.holds["boot_a"] == (parts / "boot.img").read_bytes()
+
+
+@pytest.mark.usefixtures("rig")
+def test_to_on_a_dot_rooted_on_a_build_firebreak_does_not_list_stops_before_anything(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # In TWRP the boot image of such a build tells nothing, so slot A would be written
+    # over blind: refused in Fire OS, before the loader is started
+    exact(monkeypatch, build="8349")
+    with pytest.raises(FatalError, match="a build firebreak does not list for it"):
+        cannoli.rerooting(adb=None, build="9999")
+    assert cannoli.asked == []
+
+
+@pytest.mark.usefixtures("rig")
+def test_to_on_a_dot_rooted_on_a_listed_build_of_other_firmware_is_asked_and_goes_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A Dot rooted on 7577 by other means: firebreak lists the build, so TWRP can tell
+    # what slot A holds. Asked as a Dot on any other build is, then brought up to 8349's
+    # firmware as a stock one on 7577 is
+    exact(monkeypatch, build="8349")
+    assert cannoli.rerooting(adb=None, build="7577") is not None
+    assert len(cannoli.asked) == 1
+    assert "roots Fire OS 6 8349 in its place" in cannoli.asked[0]
+    assert "older than" not in cannoli.asked[0]
+
+
+@pytest.mark.usefixtures("rig", "parts", "newer")
+def test_to_puts_its_build_on_a_dot_on_another_one(
+    *,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    newer: pathlib.Path,
+    parts: pathlib.Path,
+    tmp_path: pathlib.Path,
+) -> None:
+    # A Dot on 8888 and --to 8349: the Dot is put on rooted 8349 and told so. One Dot
+    # has been reported on 8349 over 8888's /data and nothing else of it is measured, so
+    # the root stage asks that
+    repacking(monkeypatch, tmp_path)
+    exact(monkeypatch, build="8349")
+    echo = cannoli.Recovery()
+    echo.holds["boot_a"] = (newer / "boot.img").read_bytes()
+    cannoli.stage_root()
+    assert len(cannoli.asked) == 1
+    assert "puts Fire OS 6 8349 on it in its place" in cannoli.asked[0]
+    assert "Fire OS 6 8349 is older than 8888" in cannoli.asked[0]
+    assert echo.written() == ["system_a", "boot_a", "uboot_a"]
+    assert echo.holds["boot_a"] == (parts / "boot.img").read_bytes()
+    said = " ".join(capsys.readouterr().out.split())
+    assert (
+        "This Echo Dot (5th Generation) runs Fire OS 6 8888; --to names 8349, which"
+        " firebreak puts on it"
+    ) in said
 
 
 @pytest.mark.usefixtures("rig")

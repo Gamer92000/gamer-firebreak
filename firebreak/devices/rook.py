@@ -106,7 +106,7 @@ SOURCE = Download(
     url="https://xdaforums.com/attachments/amonet-rook-v2-0-0-zip.6374234/",
 )
 AMONET_V2_0_0 = Unlock(
-    author=RORTIZ2,
+    authors=(RORTIZ2,),
     device=ROOK,
     family="amonet",
     plan=(
@@ -162,9 +162,9 @@ CONFIG = DeviceConfig(
             goal=State.ROOTED,
             installs=OneSlot(build=BUILD, package=FIREOS),
             name=FIREOS5,
-            summary=f"root adb on Fire OS {VERSION} ({BUILD}), installed over an"
-            " older Fire OS 5 if need be, which keeps the Echo's setup; with"
-            " --factory-reset, the Echo erased.",
+            summary=f"root adb on Fire OS {VERSION} ({BUILD}), with the Echo erased;"
+            " with --no-factory-reset, installed over an older Fire OS 5 if need be,"
+            " which keeps the Echo's setup.",
             unlock=AMONET_V2_0_0,
         ),
     ),

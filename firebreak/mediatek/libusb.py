@@ -6,6 +6,7 @@ import errno
 import functools
 import subprocess
 import sys
+import time
 import types
 from typing import TYPE_CHECKING, Any
 
@@ -17,7 +18,7 @@ from firebreak.mediatek.usbdl import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
 CDC_DATA_CLASS = 0x0A
 CONTROL_INTERFACE = 0
@@ -25,6 +26,7 @@ DRAIN_TIMEOUT = 0.05
 ELEVATES = sys.platform == "darwin"
 FROM_DEVICE = 0x80
 MILLISECONDS = 1000
+PROMPT_POLL = 1
 TO_INTERFACE = 0x21
 TRANSFER_LIMIT = 0x4000
 TRIGGER = """
@@ -62,6 +64,10 @@ class NoAccessError(NotPermittedError):
 
 
 class NotThereError(UsbdlError):
+    pass
+
+
+class SeveralBootromsError(UsbdlError):
     pass
 
 
@@ -135,12 +141,24 @@ class Usb:
         return len(data)
 
 
-def authorize() -> bool:
-    return (
-        subprocess.run(["sudo", "-v"], check=False).returncode == 0
-        if ELEVATES
-        else True
-    )
+def authorize(*, cancel: Callable[[], bool] | None = None) -> bool | None:
+    if not ELEVATES:
+        return True
+    if cancel is None:
+        return subprocess.run(["sudo", "-v"], check=False).returncode == 0
+    asking = subprocess.Popen(["sudo", "-v"])
+    try:
+        while asking.poll() is None:
+            if cancel():
+                return None
+            time.sleep(PROMPT_POLL)
+    except KeyboardInterrupt:
+        return None
+    finally:
+        if asking.poll() is None:
+            asking.terminate()
+            asking.wait()
+    return asking.returncode == 0
 
 
 def authorized_already() -> bool:
@@ -186,6 +204,8 @@ def bootrom_seen() -> bool:
         return False
     try:
         device = found(core=core)
+    except SeveralBootromsError:
+        raise
     except (UsbdlError, core.core.USBError):
         return False
     with contextlib.suppress(core.core.USBError):
@@ -276,15 +296,23 @@ def facing(*, core: Any, data: Any, wanted: int) -> Any:  # ruff: ignore[any-typ
 
 def found(*, core: Any) -> Any:  # ruff: ignore[any-type]
     try:
-        device = core.core.find(
-            backend=backend(), idProduct=ProductId.BOOTROM, idVendor=MEDIATEK_VENDOR_ID
+        devices = list(
+            core.core.find(
+                backend=backend(),
+                find_all=True,
+                idProduct=ProductId.BOOTROM,
+                idVendor=MEDIATEK_VENDOR_ID,
+            )
         )
     except core.core.NoBackendError as error:
         raise NoLibusbError(missing(why=str(error))) from error
-    if device is None:
+    if not devices:
         message = f"no {MEDIATEK_VENDOR_ID:04x}:{ProductId.BOOTROM:04x} answered libusb"
         raise NotThereError(message)
-    return device
+    if len(devices) > 1:
+        message = f"{len(devices)} bootroms answered libusb"
+        raise SeveralBootromsError(message)
+    return devices[0]
 
 
 def missing(*, why: str) -> str:

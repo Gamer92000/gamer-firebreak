@@ -255,7 +255,7 @@ UBIVOL = Download(
     url=TREE + RELEASE + "ubivol.img",
 )
 BL2_BROWNIE_V1_0_0 = Unlock(
-    author=GAMER92000,
+    authors=(GAMER92000,),
     device=BROWNIE,
     family="bl2",
     files={"adbd": ADBD, "tools": TOOLS, "ubivol": UBIVOL},

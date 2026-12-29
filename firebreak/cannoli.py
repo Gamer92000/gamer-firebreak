@@ -11,8 +11,7 @@ import sys
 import threading
 import time
 
-from firebreak import cannoli_build, cannoli_repack, fireos, identify, overlay, updates
-from firebreak.android.ota import extract
+from firebreak import cannoli_build, cannoli_repack, overlay, updates
 from firebreak.cache import CACHE, fetch, unpack
 from firebreak.devices import (
     BUILDS,
@@ -23,18 +22,7 @@ from firebreak.devices import (
     laser,
 )
 from firebreak.devices.cannoli import CANNOLI, Backup, LoadRam, Repack, Upgrade
-from firebreak.host import (
-    ADB_DENIED,
-    COMMANDS,
-    NO_ADB_ACCESS,
-    access_error,
-    adb_shell,
-    adb_state,
-    devices,
-    fastboot_checked,
-    in_fastboot,
-    usb_serial,
-)
+from firebreak.formats.android.ota import extract
 from firebreak.mediatek import bl2
 from firebreak.mediatek.fit import Fit
 from firebreak.plugin import (
@@ -46,6 +34,20 @@ from firebreak.plugin import (
     Unlock,
     Write,
 )
+from firebreak.reach.host import (
+    ADB_DENIED,
+    COMMANDS,
+    NO_ADB_ACCESS,
+    access_error,
+    adb_shell,
+    adb_state,
+    devices,
+    fastboot_checked,
+    in_fastboot,
+    usb_serial,
+)
+from firebreak.run import identify
+from firebreak.run.fireos import root, system
 from firebreak.states import State
 from firebreak.ubi import (
     B_VOLUMES,
@@ -72,6 +74,21 @@ from firebreak.ui import (
 
 ADB_FAILED = "Cannoli " + FAILED
 ANSWERED = "The Echo's bootloader answered."
+# What follows, in a refusal, the fact of what slot A holds: TWRP went to slot B before
+# the question was asked.
+ASK_AGAIN = (
+    ". The Echo is in TWRP, in slot B: run the command again to be asked again; --force"
+    " answers every question"
+)
+# What a question adds where the build that goes on is older than the one the Echo
+# runs: the setup stays, as every unlock on these routes keeps it, over a newer one's
+# `/data`. One Echo Dot (5th Generation) has been reported that way; nothing else of it
+# has been measured.
+BACKWARDS = (
+    ". Fire OS 6 {wanted} is older than {held}: one Echo Dot (5th Generation) has been"
+    " reported with rooted 8349 over 8888's /data, on 2026-12-11, and firebreak has not"
+    " measured what else an older build does to a newer one's"
+)
 BL2_ROUNDS = 4
 # The boot image of every surveyed stock build, by build number: the size and the
 # SHA-256 of each, as docs/devices.md read them. Hashing slot A's boot image against
@@ -445,12 +462,23 @@ UNKNOWN_BUILD = (
     " boot_a says: {read}. So nothing is written to it. TWRP is in slot B:"
     " docs/{guide} says how to put a stock build back on both slots"
 )
+UNLISTED = (
+    "This {} runs rooted Fire OS 6 {}, a build firebreak does not list for it, so in"
+    " TWRP it could not tell what slot A holds, and it puts neither a layer nor Fire"
+    " OS 6 {} on it. Nothing was written. docs/{}.md says how to put a stock build"
+    " back on both slots"
+)
 # What a run asks before it writes a rooted build whose mark is off. The mark waits
 # until `stock` has run on the Echo too, so the build may have run there already.
 UNVERIFIED = (
     "rooted Fire OS 6 {} is not yet verified on hardware for the {}, so firebreak"
     " asks before it writes one"
 )
+# The Echoes whose upgrade in this run has begun, by recovery serial: slot A is left
+# holding the default build's stock images, which never ran on the Echo's /data. The
+# older-build question was asked before that upgrade wrote, so the root stage asks it
+# of none of them, and a refusal says what slot A holds.
+UPGRADED: set[str] = set()
 UPGRADE_ORDER = ("system_a", "boot_a", "uboot_a", *FIRMWARE_VOLUMES)
 UPGRADE_PARTS = {
     "boot_a": "boot.img",
@@ -711,7 +739,7 @@ def admitted(*, build: str, parts: Parts, recovery: Recovery) -> tuple[str, ...]
 
     The eFuse is raised only to the version of an image the bootloader has started, so
     `build` is refused whose image of a kind declares less than the Echo's own does.
-    Nothing has been written when this stops a run.
+    The message says what slot A holds when this stops a run (`so_far`).
 
     Returns:
         The kinds whose image of `build` declares more than the Echo's own, or where
@@ -741,7 +769,7 @@ def admitted(*, build: str, parts: Parts, recovery: Recovery) -> tuple[str, ...]
             theirs_here <= mine,
             f"Fire OS {build}'s {kind} declares anti-rollback version {mine}, below"
             f" the {theirs_here} this Echo's firmware already runs, so its eFuse"
-            " would refuse it. Nothing was written",
+            f" would refuse it. {so_far(recovery)}",
         )
     return tuple(
         kind for kind, mine in ours.items() if kind not in theirs or theirs[kind] < mine
@@ -760,6 +788,88 @@ def adopt(recovery: Recovery) -> None:
         say(text=f"TWRP answers adb as {found[0]}; firebreak addresses it so")
         recovery.serial = found[0]
         recovery.adb = ["adb", "-s", found[0]]
+
+
+# Ask before the build that goes on where no build is read of slot A, so that it may
+# be the older one: over an incomplete boot image, or one of a build firebreak does not
+# list. The newest listed build is asked nothing, since it is older than none of the
+# listed ones. Nor is a complete image of no listed build on the 2022 launch firmware,
+# whose own build predates every listed one; an incomplete one is asked there too, since
+# any build may have been in it when a run stopped.
+def ask_maybe_older(
+    *, declined: str, launch: bool, unlisted: bool, wanted: str
+) -> None:
+    if SESSION.upgrade_confirmed or launch or wanted == newest():
+        return
+    confirm(
+        force=SESSION.no_wait,
+        question=f"Write Fire OS 6 {wanted} anyway?",
+        refusal=declined,
+        what=(
+            (
+                "Slot A holds a Fire OS build firebreak does not list"
+                if unlisted
+                else "Slot A's boot image is incomplete"
+            )
+            + f", so firebreak cannot tell whether Fire OS 6 {wanted}, which it writes"
+            " there, is older than the build the Echo's setup came from. Writing it"
+            " keeps the setup and the rest of /data all the same"
+        ),
+    )
+    SESSION.upgrade_confirmed = True
+
+
+# Ask before the build that goes on is older than the one slot A holds, since the Echo's
+# setup stays over the newer build's /data: once in a run, since a run that asked from
+# rooted Fire OS does not ask again here, and one whose upgrade in this run asked before
+# it wrote. `held` is the build read of slot A.
+def ask_older(
+    *,
+    declined: str,
+    held: str,
+    layered: bool,
+    upgraded: bool = False,
+    wanted: str,
+) -> None:
+    if (
+        SESSION.upgrade_confirmed
+        or upgraded
+        or not older_than(build=held, target=wanted)
+    ):
+        return
+    confirm(
+        force=SESSION.no_wait,
+        question=f"Root Fire OS 6 {wanted} in its place?",
+        refusal=declined,
+        what=(
+            f"Slot A holds Fire OS 6 {held}. firebreak puts Fire OS 6 {wanted} on it"
+            " in its place"
+            + (" with the layer" if layered else "")
+            + ", which keeps the setup and the rest of /data, but anything else added"
+            " to /system"
+            + ("" if layered else ", layers included,")
+            + " has to be put on again"
+            + older(build=held, target=wanted)
+        ),
+    )
+    SESSION.upgrade_confirmed = True
+
+
+# Ask before a rooted build is written that has run on no Echo of this kind.
+def ask_unverified(*, build: str, declined: str, device: Device) -> None:
+    if not BUILDS[device][build].verified:
+        confirm(
+            force=SESSION.no_wait,
+            question=f"Root Fire OS 6 {build} anyway?",
+            refusal=declined,
+            what=UNVERIFIED.format(build, device.title),
+        )
+
+
+# The Fire OS build --to names for this run, where it was given: `unlock` puts that
+# build on the Echo whichever it holds, as it does a layer's. None where none was given.
+def asked_build() -> str | None:
+    return ARGUMENTS.target.installs.build if ARGUMENTS.exact else None
 
 
 def back_up(recovery: Recovery) -> None:
@@ -830,6 +940,8 @@ def bootloader(
     if ask:
         confirm(
             force=SESSION.no_wait,
+            question=f"Write the {build} bootloader?",
+            refusal=refusal(recovery),
             what=bootloader_write(build=build, one_way="bootloader" in raising),
         )
     for name in bootloader:
@@ -920,12 +1032,16 @@ def extracted(*, build: str | None = None) -> Parts:
 
 
 # What `unlock` asks before its first write: with layers, naming the Fire OS build they
-# are made for, which is the one the Echo comes out on.
+# are made for, which is the one the Echo comes out on, and with --to, the build it
+# names.
 def first_write() -> str:
     given = layers()
-    if not given:
-        return FIRST_WRITE
-    return f"{FIRST_WRITE} {given[0].build}, the build a layer is made for"
+    if given:
+        return f"{FIRST_WRITE} {given[0].build}, the build a layer is made for"
+    asked = asked_build()
+    if asked:
+        return f"{FIRST_WRITE} {asked}, the build --to names"
+    return FIRST_WRITE
 
 
 def fit_version(data: bytes) -> int | None:
@@ -958,6 +1074,13 @@ def fits(parts: Parts, volumes: dict[str, Volume]) -> None:
         )
 
 
+# Tell whether slot A's boot image is one a run that stopped while it wrote leaves, or
+# nothing: no build can be read of it.
+def incomplete(recovery: Recovery) -> bool:
+    volume = recovery.volumes()["boot_a"]
+    return bool(volume.updating) or not volume.used
+
+
 # The surveyed build slot A holds, told by hashing its boot image: None where it is
 # none of them, and in `read` each length hashed with what it read. The largest image
 # size is read first, so that a longer image is never taken for a shorter one it
@@ -966,6 +1089,8 @@ def installed_build(
     recovery: Recovery, read: list[tuple[int, str]] | None = None
 ) -> str | None:
     volume, surveyed = recovery.volumes()["boot_a"], nand().boot
+    if incomplete(recovery):
+        return None
     sizes = sorted({size for size, _ in surveyed.values()}, reverse=True)
     for size in sizes:
         if volume.used < size:
@@ -1153,6 +1278,25 @@ def nand(*, build: str | None = None, device: Device | None = None) -> Nand:
     )
 
 
+# The newest Fire OS build firebreak lists for the Echo a run is aimed at, which is
+# older than none of the others.
+def newest() -> str:
+    return max(BUILDS[ARGUMENTS.target.device], key=int)
+
+
+# What a question adds where the build that goes on is older than the one the Echo
+# runs, and nothing where it is not or where either is no plain number.
+def older(*, build: str, target: str) -> str:
+    if older_than(build=build, target=target):
+        return BACKWARDS.format(held=build, wanted=target)
+    return ""
+
+
+# Whether `target` is an older build than `build`, where both are plain numbers.
+def older_than(*, build: str, target: str) -> bool:
+    return build.isdigit() and target.isdigit() and int(build) > int(target)
+
+
 def on_usb() -> tuple[frozenset[tuple[int, int]], identify.UsbDevice | None]:
     """List what this computer sees of the Echo on USB.
 
@@ -1178,6 +1322,11 @@ def port_denied(*, port: str) -> str:
         f" at the machine; docs/{product}.md installs it.\n\nThen run it again"
         " with the new group, which a new login also has:\n\n"
     )
+
+
+# What a refusal says to a question asked in TWRP.
+def refusal(recovery: Recovery) -> str:
+    return so_far(recovery) + ASK_AGAIN
 
 
 # What `--check` does on these routes: all an unlock does before its first write, and
@@ -1227,32 +1376,54 @@ def repacked(  # ruff: ignore[too-many-arguments]
 
 
 # Why a run that found this Echo in rooted Fire OS `build` roots it again: layers given,
-# a listed build older than the unlock's, or an adb the image it runs leaves otherwise.
-# Each is set in the system image slot A holds. None where the Echo is left as it is.
+# another build than the one --to names, a listed build older than the unlock's, or an
+# adb the image it runs leaves otherwise. Each is set in the system image slot A holds.
+# None where the Echo is left as it is. A layer's or --to's build older than `build` is
+# asked about here, before the loader is started, and not again in TWRP. A layer or --to
+# on a build firebreak does not list is refused: TWRP could not tell what slot A holds.
 def rerooting(*, adb: str | None, build: str, way: str = LOADER_WAY) -> str | None:
     device, target = ARGUMENTS.target.device, ARGUMENTS.target.installs.build
     given = layers()
-    listed = build in BUILDS[device] and same_firmware(build=build)
+    asked = asked_build()
+    known = build in BUILDS[device]
+    rooted_here = known and same_firmware(build=build)
+    if (given or asked is not None) and not known:
+        wanted = layer_build(device=device, given=given) if given else target
+        raise FatalError(
+            message=UNLISTED.format(device.title, build, wanted, device.name)
+        )
+    moving = rooted_here or asked is not None
     if given:
         wanted = layer_build(device=device, given=given)
+        named = "layers" if len(given) > 1 else "layer"
         why = (
             f"A layer goes into the image while slot A is written, so firebreak roots"
-            f" Fire OS 6 {wanted} with the "
-            + ("layers" if len(given) > 1 else "layer")
-            + " given."
+            f" Fire OS 6 {wanted} with the {named} given."
         )
-    elif listed and fireos.outdated(build=build):
+        if older_than(build=build, target=wanted):
+            confirm(
+                force=SESSION.no_wait,
+                question=f"Root Fire OS 6 {wanted} in its place?",
+                what=f"This {device.title} runs rooted Fire OS 6 {build}. firebreak"
+                f" roots Fire OS 6 {wanted} in its place with the {named}: it"
+                " installs TWRP in slot B again and replaces slot A's system. That"
+                " keeps its setup and the rest of /data, but anything else added to"
+                " /system has to be put on again" + older(build=build, target=wanted),
+            )
+            SESSION.upgrade_confirmed = True
+    elif moving and system.outdated(build=build):
         confirm(
             force=SESSION.no_wait,
+            question=f"Root Fire OS 6 {target} in its place?",
             what=f"This {device.title} runs rooted Fire OS 6 {build}. firebreak"
             f" roots Fire OS 6 {target} in its place: it installs TWRP in slot B"
             " again and replaces slot A's system. That keeps its setup and the rest"
             " of /data, but anything added to /system, layers included, has to be"
-            " put on again",
+            " put on again" + older(build=build, target=target),
         )
         SESSION.upgrade_confirmed = True
         why = f"firebreak roots Fire OS 6 {target} in its place."
-    elif listed and adb is not None:
+    elif rooted_here and adb is not None:
         why = (
             f"This run leaves its adb {adb}, which the image slot A holds sets, so"
             f" firebreak roots Fire OS 6 {build} again."
@@ -1292,39 +1463,47 @@ def ring() -> str:
 
 
 # The Fire OS `unlock` roots this Echo with: where layers are given, the one build they
-# are made for, whichever the Echo holds; else the build slot A holds where firebreak
-# lists it and it ships the firmware of the unlock's own build, and the unlock's over
-# any other, as over a boot image a stopped run left incomplete, or over an older build
-# the run was asked to replace. A build not yet rooted on this Echo is asked about
-# first.
+# are made for; where --to named one, that build; each whichever the Echo holds. Else
+# the build slot A holds where firebreak lists it and it ships the firmware of the
+# unlock's own build, and the unlock's over any other, as over a boot image a stopped
+# run left incomplete, or over an older build the run was asked to replace. A build not
+# yet rooted on this Echo is asked about first, and so is a layer's or --to's that is
+# older than the one slot A holds, or may be, where slot A's boot image is incomplete.
 def rooted_build(recovery: Recovery, given: tuple[overlay.Overlay, ...] = ()) -> str:
     device, target = ARGUMENTS.target.device, ARGUMENTS.target.installs.build
     if not nand().boot:
         return target
-    wanted = layer_build(device=device, given=given) if given else None
-    volume = recovery.volumes()["boot_a"]
-    if volume.updating or not volume.used:
+    asked = asked_build()
+    wanted = layer_build(device=device, given=given) if given else asked
+    if incomplete(recovery):
         require(resumable(recovery), NO_BACKUP.format(guide=nand().product + ".md"))
         build = wanted or target
         say(text=INCOMPLETE.format(build=build))
+        ask_maybe_older(
+            declined=refusal(recovery), launch=False, unlisted=False, wanted=build
+        )
     else:
         read: list[tuple[int, str]] = []
         held = installed_build(recovery, read=read)
-        require(held is not None, unknown_build(read=tuple(read), used=volume.used))
+        require(
+            held is not None,
+            unknown_build(read=tuple(read), used=recovery.volumes()["boot_a"].used),
+        )
         if wanted:
             if held != wanted:
                 say(
-                    text=f"This {device.title} runs Fire OS 6 {held}; a layer is made"
-                    f" for {wanted}, which firebreak puts on it"
+                    text=f"This {device.title} runs Fire OS 6 {held}; "
+                    + ("a layer is made for" if given else "--to names")
+                    + f" {wanted}, which firebreak puts on it"
                 )
             build = wanted
         elif (
             held in BUILDS[device]
             and same_firmware(build=held)
-            and not (SESSION.upgrade_confirmed and fireos.outdated(build=held))
+            and not (SESSION.upgrade_confirmed and system.outdated(build=held))
         ):
             build = held
-            if fireos.outdated(build=held):
+            if system.outdated(build=held):
                 say(
                     text=f"Slot A holds Fire OS 6 {held}, which firebreak roots where"
                     " it stands. Run the command again once the Echo is in rooted"
@@ -1332,12 +1511,23 @@ def rooted_build(recovery: Recovery, given: tuple[overlay.Overlay, ...] = ()) ->
                 )
         else:
             build = target
-    if not BUILDS[device][build].verified:
-        confirm(
-            force=SESSION.no_wait,
-            what=UNVERIFIED.format(build, device.title),
+        ask_older(
+            declined=refusal(recovery),
+            held=held,
+            layered=bool(given),
+            upgraded=(recovery.serial or usb_serial()) in UPGRADED,
+            wanted=build,
         )
+    ask_unverified(build=build, declined=refusal(recovery), device=device)
     return build
+
+
+# The Fire OS 6 builds `unlock` roots on a device where it stands, those that ship the
+# firmware its loaders are patches on. A layer names one of them, and so does --to.
+def rooted_in_place(*, device: Device) -> list[str]:
+    return sorted(
+        build for build in BUILDS[device] if same_firmware(build=build, device=device)
+    )
 
 
 # Tell whether `build`'s OTA ships the firmware the unlock's own build does: every image
@@ -1370,14 +1560,35 @@ def sized(transport: Transport) -> None:
         )
 
 
+# What is true of slot A when a run stops in TWRP: this run wrote nothing to it, unless
+# its upgrade wrote the default build's stock images to it.
+def so_far(recovery: Recovery) -> str:
+    serial = recovery.serial or usb_serial()
+    if serial not in UPGRADED:
+        return "This run did not write slot A"
+    build = DEFAULT_BUILDS[ARGUMENTS.target.device]
+    return (
+        f"This run wrote stock {build} to slot A, and its firmware;"
+        " slot A is not rooted"
+    )
+
+
 def stage_loader() -> None:
     """Start the Echo in its USB loader and write slot B, up to its reboot."""
     unlock = LOADER_UNLOCKS[ARGUMENTS.target.device]
     stock = ARGUMENTS.target.unlock is None
     if stock:
-        confirm(force=SESSION.no_wait, what=stock_write(build=ARGUMENTS.build))
+        confirm(
+            force=SESSION.no_wait,
+            question=f"Restore stock {ARGUMENTS.build}?",
+            what=stock_write(build=ARGUMENTS.build),
+        )
     elif not SESSION.upgrade_confirmed:
-        confirm(force=SESSION.no_wait, what=first_write())
+        confirm(
+            force=SESSION.no_wait,
+            question=f"Unlock the {ARGUMENTS.target.device.title}?",
+            what=first_write(),
+        )
     recovery = Recovery(usb_serial(), product=nand().product)
     carrying = Carrying(
         made=made(unlock=unlock),
@@ -1443,6 +1654,8 @@ def stage_restore() -> None:
     save(loaders_of(extracted(), 0))
     confirm(
         force=SESSION.no_wait,
+        question=f"Restore stock {build}?",
+        refusal=refusal(recovery),
         what=stock_write(
             build=build,
             firmware=differing,
@@ -1490,13 +1703,13 @@ def stage_root() -> None:
     given = (
         layers()
     )  # read first: one that cannot be read stops before the Echo is touched
-    key = fireos.lock_key()
+    key = root.lock_key()
     recovery = Recovery(usb_serial(), product=nand().product)
     recovery.check()
     require(
         not stale(recovery),
         "This unit's firmware needs the"
-        f" {ARGUMENTS.target.installs.build} upgrade first; firebreak does that"
+        f" {DEFAULT_BUILDS[ARGUMENTS.target.device]} upgrade first; firebreak does that"
         " before it roots",
     )
     build = rooted_build(recovery, given)
@@ -1533,7 +1746,15 @@ def stage_root() -> None:
 
 
 def stage_upgrade() -> None:
-    """Bring a unit on older firmware up to the default build's, asking first."""
+    """Bring a unit on older firmware up to the default build's, asking first.
+
+    An unlock is asked here, before anything is written, whether the build it roots
+    is the older one for the Echo's setup: the upgrade itself puts a stock build in
+    slot A that never ran on the Echo's /data, and after it the build that ran there
+    is gone. Where no build is read of slot A, the 2022 launch firmware settles it
+    over a complete boot image, since its build predates every listed one.
+
+    """
     build = DEFAULT_BUILDS[ARGUMENTS.target.device]
     recovery = Recovery(usb_serial(), product=nand().product)
     recovery.check()
@@ -1550,11 +1771,41 @@ def stage_upgrade() -> None:
     fits(parts, volumes)
     recovery.unmounted({name: volumes[name] for name in images})
     raising = admitted(build=build, parts=parts, recovery=recovery)
-    if launch_firmware(recovery):
+    launch = launch_firmware(recovery)
+    if launch:
         say(text=LAUNCH_HELD)
-    confirm(force=SESSION.no_wait, what=nand().efuse_ask)
+    confirm(
+        force=SESSION.no_wait,
+        question=f"Upgrade the {ARGUMENTS.target.device.title} to {build}?",
+        refusal=refusal(recovery),
+        what=nand().efuse_ask,
+    )
+    if ARGUMENTS.target.unlock is not None:
+        given = layers()
+        wanted = (
+            layer_build(device=ARGUMENTS.target.device, given=given)
+            if given
+            else asked_build() or build
+        )
+        whole = not incomplete(recovery)
+        held = installed_build(recovery)
+        if held is None:
+            ask_maybe_older(
+                declined=refusal(recovery),
+                launch=launch and whole,
+                unlisted=whole,
+                wanted=wanted,
+            )
+        else:
+            ask_older(
+                declined=refusal(recovery),
+                held=held,
+                layered=bool(given),
+                wanted=wanted,
+            )
     loader = LOADER_UNLOCKS[ARGUMENTS.target.device]
     recovery.stage_helper(fetch(download=loader.files["ubivol"]))
+    UPGRADED.add(recovery.serial or usb_serial())
     upgrade(parts=parts, recovery=recovery)
     STALE.pop(recovery.serial or usb_serial(), None)
     passed(

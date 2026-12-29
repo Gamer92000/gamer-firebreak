@@ -46,7 +46,7 @@ Run the checks that CI runs:
 uvx --with tox-uv tox
 ```
 
-- The code runs on Python 3.12 or later, with the standard library and three
+- The code runs on Python 3.12 or later, with the standard library and four
   pinned dependencies.
 - Each module but `__main__.py` keeps 90% line coverage. The tests fake adb,
   pyserial and amonet, so they need no Echo.

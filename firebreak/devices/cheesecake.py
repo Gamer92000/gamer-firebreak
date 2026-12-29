@@ -313,7 +313,7 @@ UBIVOL = Download(
     url=TREE + RELEASE + "ubivol.img",
 )
 BL2_CHEESECAKE_V1_0_0 = Unlock(
-    author=GAMER92000,
+    authors=(GAMER92000,),
     device=CHEESECAKE,
     family="bl2",
     files={"adbd": ADBD, "tools": TOOLS, "ubivol": UBIVOL},

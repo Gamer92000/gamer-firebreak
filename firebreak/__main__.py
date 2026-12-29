@@ -1,13 +1,15 @@
 """Change the firmware on an Echo Dot (2nd Generation), an Echo (2nd
-Generation), an Echo Dot (3rd Generation), an Echo Spot (1st Generation) or an
-Echo Show 5 (2nd Generation) over USB: unlock it, or return it to stock. It
-discovers what state the Echo is in and moves it toward the target.
+Generation), an Echo Dot (3rd Generation), an Echo Spot (1st Generation), an
+Echo Show 5 (2nd Generation), an Echo Input, or an Echo Link over USB: unlock
+it, or return it to stock. It discovers what state the Echo is in and moves it
+toward the target.
 """
 
 from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import functools
 import os
 import pathlib
@@ -18,23 +20,32 @@ import sys
 import textwrap
 from typing import TYPE_CHECKING
 
-from firebreak import __version__, cannoli, laser, overlay, screen
-from firebreak.backup import backup
+from firebreak import __version__, cannoli, laser, overlay
 from firebreak.cache import make_cache
+from firebreak.commands.backup import backup
+from firebreak.commands.restore import restore
+from firebreak.commands.support import report, write_test
+from firebreak.commands.survey import survey_all
+from firebreak.commands.write_test import EMMC_TARGET
 from firebreak.devices import (
     BUILDS,
     DEFAULT_BUILDS,
     DEFAULTS,
     FIREOS5_BUILDS,
+    KAMAKIRI_UNLOCKS,
     LOADER_UNLOCKS,
     TARGETS,
     biscuit,
 )
 from firebreak.devices.laser import LASER
-from firebreak.emos import child_emos
-from firebreak.entry import (
+from firebreak.plugin import FireOs6, OneSlot, Target
+from firebreak.reach.host import check_adb, check_python, check_root
+from firebreak.run import screen
+from firebreak.run.emos import child_emos
+from firebreak.run.entry import (
     BOOTROM,
     FASTBOOT,
+    HARDWARE_CODES,
     REBOOT,
     SHORT,
     TWRP,
@@ -46,13 +57,8 @@ from firebreak.entry import (
     short_entry,
     twrp_entry,
 )
-from firebreak.host import check_adb, check_python, check_root
-from firebreak.identify import choices, choose_target
-from firebreak.plugin import FireOs6, OneSlot, Target
-from firebreak.restore import restore
-from firebreak.route import root
-from firebreak.support import report, write_test
-from firebreak.survey import survey_all
+from firebreak.run.identify import choices, choose_target
+from firebreak.run.route import root
 from firebreak.targets import STOCK
 from firebreak.ui import (
     ARGUMENTS,
@@ -61,13 +67,13 @@ from firebreak.ui import (
     FatalError,
     Kind,
     confirm,
+    conjoined,
     paint,
     show,
     stop,
     upgrade,
     warn,
 )
-from firebreak.write_test import EMMC_TARGET
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -90,18 +96,28 @@ The bboe TWRP is a fork of their TWRP tree.
   https://github.com/R0rt1z2/amonet/tree/mt8163-biscuit
   https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-dot-2nd-gen-2016-biscuit.4761416/
   https://github.com/R0rt1z2/twrp_device_amazon_echo-mt8163
-Rortiz2 also wrote amonet-radar, kamakiri-donut, amonet-rook and
-amonet-cronos, the unlocks for the Echo (2nd Generation), the Echo Dot (3rd
-Generation), the Echo Spot (1st Generation) and the Echo Show 5 (2nd
-Generation).
+Rortiz2 also wrote amonet-radar, kamakiri-donut, amonet-rook, amonet-cronos
+and kamakiri-sapphire, the unlocks for the Echo (2nd Generation), the Echo Dot
+(3rd Generation), the Echo Spot (1st Generation), the Echo Show 5 (2nd
+Generation) and the Echo Link.
   https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-2nd-gen-2017-radar.4801290/
   https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-dot-3rd-gen-2018-donut.4801400/
   https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-spot-2017-rook.4754878/
   https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-show-5-2nd-gen-2021-cronos.4772596/
+  https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-link-2018-sapphire.4813682/
 Rortiz2 takes support for that work.
   https://www.paypal.com/paypalme/R0rt1z2/
   https://ko-fi.com/r0rt1z2
   https://github.com/sponsors/R0rt1z2
+Ben Grisdale (bengris32) made kamakiri-cupcake, the unlock for the Echo
+Input, with the help of Rortiz2. He also helped Rortiz2 with amonet-koboreru,
+a preloader exploit.
+  https://github.com/bengris32
+  https://paypal.me/bengris32
+  https://github.com/R0rt1z2/kamakiri/tree/mt8516-cupcake
+  https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-input-2018-cupcake.4797603/
+Josh Lukens (apnar) maintains firebreak's support for the Echo Link.
+  https://github.com/apnar
 AntiEngineer helped find the pins and bring up UART on a Dot.
 Gamer92000's recovery trees build the recoveries of Cannoli, of Brownie, the
 Echo Dot (4th Generation), of Cheesecake, the Echo Dot with Clock
@@ -120,8 +136,9 @@ mtkclient, by bkerler, agrees with two of firebreak's bootrom addresses.
   https://github.com/bkerler/mtkclient
 ftvdb keeps an archive of Fire OS builds.
   https://ftvdb.com/"""
-DEVICES = {device.name: device for device in (*TARGETS, LASER)}
-NO_WAIT = "--no-wait"
+DEVICES = {
+    device.name: device for device in (*TARGETS, *KAMAKIRI_UNLOCKS, *LOADER_UNLOCKS)
+}
 NS_VERSION = re.compile(pattern=r"-NS(\d{4})(\d*)_")
 REPORT = "report"
 RESTORE = "restore"
@@ -192,7 +209,9 @@ def build_parser() -> argparse.ArgumentParser:
         " both copies of its partition table into DIRECTORY, and write"
         " backup.json, which says how to put each byte back. A partition that"
         " begins with an image from an OTA firebreak can download names that"
-        " image instead of copying it. It starts the Echo's TWRP to read them,"
+        " image instead of copying it, and one changed from such an image keeps"
+        " only the blocks that differ, when that OTA is in firebreak's cache. It"
+        " starts the Echo's TWRP to read them,"
         " which unlocks a locked Echo first and asks before that.",
         BUILDS_COMMAND: "list every build `stock` takes for each Echo, newest"
         " first, with its Fire OS version. It needs no Echo.",
@@ -246,13 +265,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--end-in-fireos",
         "--force",
         "--no-update-check",
-        "--no-wait",
         "--verbose",
     ]
     rooting = [
         "--factory-reset",
         "--force",
         "--insecure-adb",
+        "--no-factory-reset",
         "--no-update-check",
         "--verbose",
     ]
@@ -321,7 +340,7 @@ other commands:
                     "--factory-reset",
                     "--force",
                     "--insecure-adb",
-                    "--no-wait",
+                    "--no-factory-reset",
                 }
                 else parents
             )[name]
@@ -348,7 +367,7 @@ other commands:
             if name == STOCK
             else argparse.HelpFormatter,
             parents=[
-                (parents if each in uses[name] and each != NO_WAIT else quiet)[each]
+                (parents if each in uses[name] else quiet)[each]
                 for each in sorted({*uses[name], "--device"})
             ],
         )
@@ -408,6 +427,16 @@ other commands:
                 metavar="TARGET",
                 nargs="?",
             )
+            made.add_argument(
+                "--to",
+                default=None,
+                help="the Fire OS 6 build to install in place of the target's;"
+                " `firebreak builds` lists them. An Echo on another build is erased"
+                " unless --no-factory-reset is given; Cannoli, Brownie, Cheesecake and"
+                " Laser keep its setup either way, take only the builds a layer may"
+                " name there, and ask before an older one goes on",
+                metavar="BUILD",
+            )
     return parser
 
 
@@ -443,7 +472,7 @@ def check_for_update() -> None:
 def child_main(*, arguments: list[str], name: str) -> int:
     if sys.path[0] == str(pathlib.Path.cwd()):
         del sys.path[0]
-    return {"emos": child_emos}[name](action=arguments[0], want=arguments[1])
+    return {"emos": child_emos}[name](action=arguments[0])
 
 
 # The target of a run. A route reached through the bootloader's USB loader is named by
@@ -476,6 +505,11 @@ def cli() -> None:
         return
     ARGUMENTS.build = options.build
     ARGUMENTS.verbose = options.verbose
+    if os.environ.pop("ANDROID_SERIAL", None):
+        warn(
+            text="ANDROID_SERIAL is ignored: firebreak works on the one Echo on USB,"
+            " in any mode, and a bootrom or a preloader has no serial to match."
+        )
     check_python()
     for tool in ("adb", "fastboot"):
         if not shutil.which(cmd=tool):
@@ -490,7 +524,7 @@ def cli() -> None:
     SESSION.fastboot = not options.end_in_fireos
     SESSION.no_wait = options.force
     SESSION.short = options.command == SHORT
-    SESSION.device = DEVICES.get(options.device)
+    given_device(command=options.command, name=options.device)
     command = {
         BACKUP: functools.partial(
             backup, directory=options.directory, force=options.force
@@ -518,17 +552,10 @@ def cli() -> None:
     ARGUMENTS.target = chosen(device=options.device, name=name)
     if through_loader(options):
         return
-    ARGUMENTS.factory_reset = options.factory_reset
+    ARGUMENTS.exact = unlock_build(force=options.force, wanted=options.to)
+    reset_by(options)
     ARGUMENTS.overlays = getattr(options, "overlay", ())
     ARGUMENTS.insecure_adb = options.insecure_adb
-    if ARGUMENTS.factory_reset and not (
-        isinstance(ARGUMENTS.target.installs, FireOs6 | OneSlot)
-        and ARGUMENTS.target.unlock
-    ):
-        raise FatalError(
-            message=f"{ARGUMENTS.target.name} takes no --factory-reset for the"
-            f" {ARGUMENTS.target.device.title}: it erases userdata anyway."
-        )
     device = ARGUMENTS.target.device
     if ARGUMENTS.target.name == STOCK:
         stock_build(device=device, force=options.force, wanted=options.build)
@@ -543,6 +570,13 @@ def fireos_version(*, build: str, name: str) -> str:
     # Amazon dots out a four-digit codename, NS6575 as 6.5.7.5, but names a
     # fifth digit as a patch on the undotted base, NS65751 as 6575.1.
     return f"{base}.{patch}" if patch else ".".join(base)
+
+
+def given_device(*, command: str, name: str | None) -> None:
+    if command == SHORT:
+        SESSION.device = DEVICES.get(name)
+    else:
+        SESSION.bootrom_answer = DEVICES.get(name)
 
 
 def leave(*, status: object) -> None:
@@ -589,6 +623,11 @@ def loader_options(
         parser.error("Laser takes one of --select-a and --select-b, and no TARGET")
     if options.check and options.target:
         parser.error("--check takes no TARGET")
+    if (options.check or options.select_a or options.select_b) and options.to:
+        parser.error(
+            "--check, --select-a and --select-b take no --to: each goes through the USB"
+            " loader alone and puts no build on"
+        )
 
 
 # Applies what an Echo whose unlock starts in a USB loader takes: Cannoli's, Brownie's,
@@ -616,13 +655,30 @@ def loader_rules(parser: argparse.ArgumentParser, options: argparse.Namespace) -
             f"{options.device} takes unlock and stock only; see docs/{device.name}.md"
         )
     read: list[overlay.Overlay] = []
+    build = ""
     for path in given:  # read now, before anything is written anywhere
         try:
             read.append(overlay.load(path))
-            cannoli.layer_build(device=device, given=tuple(read))
+            build = cannoli.layer_build(device=device, given=tuple(read))
         except FatalError as error:
             parser.error(f"{path}: {error.message}")
+    if build and options.to and build != options.to:
+        parser.error(
+            f"--to {options.to} and a layer made for Fire OS 6 {build} name two builds"
+        )
     return True
+
+
+# What a loader route's command takes beyond its own options. Its routes keep the Echo's
+# setup, as `--no-factory-reset` asks elsewhere, and erase nothing, so they take that
+# flag as their own and refuse `--factory-reset`.
+def loader_takes(*, command: str) -> set[str]:
+    takes = {"device", "force", "no_factory_reset"}
+    if command == STOCK:
+        takes.add("end_in_fireos")
+    else:
+        takes.add("insecure_adb")
+    return takes
 
 
 def main() -> None:
@@ -649,9 +705,19 @@ def option_parents(*, hidden: bool = False) -> dict[str, argparse.ArgumentParser
         (
             "--factory-reset",
             (
-                "erase userdata before the target's install, and on Fire OS 6"
-                " install the target's build in both slots, where the target"
-                " otherwise keeps the Echo's Wi-Fi and Alexa setup"
+                "erase the Echo and install the target's build even where it is"
+                " already rooted on that build, which the unlock otherwise leaves"
+                " alone; it asks first, as every erase does, unless --force is"
+                " passed"
+            ),
+        ),
+        (
+            "--no-factory-reset",
+            (
+                "keep the Echo's Wi-Fi and Alexa setup: root the Fire OS"
+                " installed, or install the target's build over an older one,"
+                " where the unlock otherwise erases userdata and installs the"
+                " target's build"
             ),
         ),
         (
@@ -668,15 +734,10 @@ def option_parents(*, hidden: bool = False) -> dict[str, argparse.ArgumentParser
             "do not ask PyPI whether a newer gamer-firebreak exists",
         ),
         (
-            "--no-wait",
-            ("start the writes at once, without the 10 seconds that Ctrl-C cancels in"),
-        ),
-        (
             "--force",
             (
                 "do not ask before a write that a command needs to reach the"
-                " state it is named for, and start stock's writes without the 10"
-                " seconds that Ctrl-C cancels in"
+                " state it is named for, or before an erase"
             ),
         ),
         (
@@ -715,8 +776,13 @@ def option_parents(*, hidden: bool = False) -> dict[str, argparse.ArgumentParser
         help=argparse.SUPPRESS
         if hidden
         else "choose the Echo Dot (4th or 5th Generation) or Laser for"
-        " their own routes, or a device for short. "
-        "Other commands identify the connected Echo. One of: " + ", ".join(DEVICES),
+        " their own routes, or whose test point to describe, which an Echo"
+        " that shows no light cannot say itself. Every other command reads the"
+        " device from the Echo, and takes it only where the Echo's bootrom is"
+        " one that several devices share: "
+        + ", ".join(sorted(shared_bootroms()))
+        + ". One of: "
+        + ", ".join(f"{device.name} for the {device.title}" for device in TARGETS),
     )
     return made
 
@@ -736,6 +802,8 @@ def ordered(*, builds: Iterable[str]) -> list[str]:
 def parsed() -> argparse.Namespace:
     parser = build_parser()
     options = parser.parse_args()
+    if not getattr(options, "to", True) and options.to is not None:
+        parser.error(message="argument --to: BUILD is empty")
     for option, default in (
         ("build", ""),
         ("check", False),
@@ -745,12 +813,13 @@ def parsed() -> argparse.Namespace:
         ("factory_reset", False),
         ("force", False),
         ("insecure_adb", False),
+        ("no_factory_reset", False),
         ("no_update_check", False),
-        ("no_wait", False),
         ("only_userdata", False),
         ("select_a", False),
         ("select_b", False),
         ("target", None),
+        ("to", ""),
         ("verbose", False),
     ):
         setattr(options, option, getattr(options, option, None) or default)
@@ -765,17 +834,16 @@ def parsed() -> argparse.Namespace:
         REPORT: set(),
         RESTORE: {"force"},
         SHORT: {"device"},
-        STOCK: {"end_in_fireos", "force", "no_wait"},
+        STOCK: {"end_in_fireos", "force"},
         SURVEY: set(),
         TWRP: {"force"},
         WRITE_TEST: set(),
-    }.get(options.command, {"factory_reset", "force", "insecure_adb"})
+    }.get(
+        options.command,
+        {"factory_reset", "force", "insecure_adb", "no_factory_reset"},
+    )
     if loader_rules(parser, options):
-        takes = {"device", "force"}
-        if options.command == STOCK:
-            takes |= {"end_in_fireos", "no_wait"}
-        else:
-            takes.add("insecure_adb")
+        takes = loader_takes(command=options.command)
     for option in sorted(
         {
             "device",
@@ -783,10 +851,12 @@ def parsed() -> argparse.Namespace:
             "factory_reset",
             "force",
             "insecure_adb",
-            "no_wait",
+            "no_factory_reset",
         }
         - takes
     ):
+        if option == "device" and options.device in shared_bootroms():
+            continue
         if getattr(options, option):
             dashed = option.replace("_", "-")
             parser.error(message=f"{options.command} takes no --{dashed}")
@@ -798,12 +868,10 @@ def parsed() -> argparse.Namespace:
             message=f"argument BUILD: no Echo has a stock build {options.build}."
             f" `firebreak builds` lists the builds {STOCK} takes."
         )
-    if options.no_wait:
-        warn(
-            text=f"{NO_WAIT} is deprecated and goes away in firebreak 2.0. It is"
-            " --force now, which this run takes in its place."
+    if options.factory_reset and options.no_factory_reset:
+        parser.error(
+            message="--factory-reset and --no-factory-reset exclude each other"
         )
-        options.force = True
     return options
 
 
@@ -825,6 +893,38 @@ def reported() -> None:
         screen.release()
 
 
+# What the reset flags mean for the target chosen: an unlock that can erase erases
+# unless --no-factory-reset keeps the setup, --factory-reset erases a rooted Echo too,
+# and a target that erases anyway takes neither. A loader route erases nothing and
+# keeps the setup as --no-factory-reset asks, so it takes that flag as its own.
+def reset_by(options: argparse.Namespace) -> None:
+    if ARGUMENTS.target.device in LOADER_UNLOCKS:
+        ARGUMENTS.factory_reset = False
+        ARGUMENTS.reset_rooted = False
+        return
+    resettable = bool(
+        isinstance(ARGUMENTS.target.installs, FireOs6 | OneSlot)
+        and ARGUMENTS.target.unlock
+    )
+    ARGUMENTS.factory_reset = resettable and not options.no_factory_reset
+    ARGUMENTS.reset_rooted = options.factory_reset
+    if not resettable and (options.factory_reset or options.no_factory_reset):
+        flag = "--factory-reset" if options.factory_reset else "--no-factory-reset"
+        raise FatalError(
+            message=f"{ARGUMENTS.target.name} takes no {flag} for the"
+            f" {ARGUMENTS.target.device.title}: it erases userdata anyway."
+        )
+
+
+def shared_bootroms() -> set[str]:
+    return {
+        device.name
+        for sharing in HARDWARE_CODES.values()
+        if len(sharing) > 1
+        for device in sharing
+    }
+
+
 def stock_build(*, device: Device, force: bool, wanted: str) -> None:
     ARGUMENTS.build = wanted or DEFAULT_BUILDS[device]
     if ARGUMENTS.build not in BUILDS[device]:
@@ -835,6 +935,7 @@ def stock_build(*, device: Device, force: bool, wanted: str) -> None:
     if not BUILDS[device][ARGUMENTS.build].verified:
         confirm(
             force=force,
+            question=f"Restore stock {ARGUMENTS.build} anyway?",
             what=f"stock {ARGUMENTS.build} has not been restored to and unlocked"
             f" from on an {device.title}, so this run would be its first",
         )
@@ -856,8 +957,8 @@ def stock_builds_help() -> str:
     return "\n".join(
         textwrap.wrap(
             "BUILD is the stock build to install. Left out, it is "
-            + ", ".join(defaults[:-1])
-            + f" and {defaults[-1]}. `firebreak builds` lists every build it"
+            + conjoined(conjunction="and", items=defaults)
+            + ". `firebreak builds` lists every build it"
             " takes, with its Fire OS version.",
             width=74,
         )
@@ -915,6 +1016,46 @@ def through_loader(options: argparse.Namespace) -> bool:
         cannoli.rehearse()
         return True
     return False
+
+
+# What `--to` names: the Fire OS 6 build put on exactly, asked about first where none
+# has run on the Echo. A loader route asks that before it writes, in TWRP, where an
+# Echo already on the build is left as it is, and takes only the builds it roots where
+# they stand.
+def unlock_build(*, force: bool, wanted: str) -> bool:
+    if not wanted:
+        return False
+    target = ARGUMENTS.target
+    device = target.device
+    if not isinstance(target.installs, FireOs6):
+        raise FatalError(
+            message=f"{target.name} takes no --to for the {device.title}: only a"
+            " Fire OS 6 target installs a build it is given."
+        )
+    if wanted not in BUILDS[device] or wanted in FIREOS5_BUILDS[device]:
+        raise FatalError(
+            message=f"the {device.title} has no Fire OS 6 build {wanted}."
+            " `firebreak builds` lists them."
+        )
+    if device in LOADER_UNLOCKS:
+        rooted = cannoli.rooted_in_place(device=device)
+        if wanted not in rooted:
+            takes = conjoined(conjunction="and", items=rooted)
+            raise FatalError(
+                message=f"unlock puts no Fire OS 6 {wanted} on the {device.title}:"
+                f" {wanted} ships other firmware than the loaders are made for, so an"
+                f" Echo on it is brought up to {DEFAULT_BUILDS[device]} first. --to"
+                f" takes {takes}."
+            )
+    elif not BUILDS[device][wanted].verified:
+        confirm(
+            force=force,
+            question=f"Unlock onto {wanted} anyway?",
+            what=f"build {wanted} has not been unlocked onto on an"
+            f" {device.title}, so this run would be its first",
+        )
+    ARGUMENTS.target = dataclasses.replace(target, installs=FireOs6(build=wanted))
+    return True
 
 
 def unlock_targets() -> list[str]:

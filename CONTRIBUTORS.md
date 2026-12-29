@@ -3,6 +3,12 @@
 These people reported, tested or changed firebreak. The README's
 [Credits](README.md#credits) name the work firebreak builds on.
 
+- [apnar](https://github.com/apnar) brought the Echo Link (sapphire) into
+  firebreak, tested kamakiri-sapphire on two Links, and gave Rortiz2 the 2018
+  images it is built from, while making
+  [sendspin-link](https://github.com/apnar/sendspin-link), a Sendspin player
+  that replaces Fire OS on the Link. Its install starts with a firebreak
+  backup, and firebreak puts Fire OS back.
 - Astronaut Jones reported an Echo Dot (3rd Generation) Refresh whose unlock
   stopped at an unexplained IDME read
   ([#246](https://github.com/bboe/firebreak/pull/246)), and that an unlisted
@@ -51,12 +57,16 @@ These people reported, tested or changed firebreak. The README's
   ([#12](https://github.com/Gamer92000/gamer-firebreak/issues/12)).
 - [Julian Imhof](https://github.com/Gamer92000) asked for root adb that any
   computer can use, over USB and Wi-Fi
-  ([#282](https://github.com/bboe/firebreak/pull/282)).
+  ([#282](https://github.com/bboe/firebreak/pull/282)), and for `unlock --to`
+  to leave one exact build.
 - [mbaryol](https://github.com/mbaryol) reported the missing fastboot driver
   on Windows ([#72](https://github.com/bboe/firebreak/issues/72)).
 - momro reported a radar run that stopped at `waiting for TWRP` on a USB path
   that lost fastboot's replies, and asked whether a power cycle needs a
   button held.
+- [Pascal76480](https://github.com/Pascal76480) reported an Echo Dot (3rd
+  Generation) that fell back to its bootrom, and the wrong advice the run gave
+  ([#338](https://github.com/bboe/firebreak/issues/338)).
 - [peteh](https://github.com/peteh) reported a Cannoli whose run ended in a
   traceback when the bootloader's port failed while its loader was sent
   ([echo-dot-assist#263](https://github.com/Gamer92000/echo-dot-assist/issues/263)).

@@ -42,6 +42,38 @@ def test_a_line_said_under_a_spinning_step_gets_a_line_of_its_own(
     assert ui.PROGRESS.ticker is None
 
 
+@pytest.mark.parametrize(
+    ("items", "expected"),
+    [
+        ([], ""),
+        (["a"], "a"),
+        (["a", "b"], "a or b"),
+        (["a", "b", "c"], "a, b, or c"),
+        (["a", "b", "c", "d"], "a, b, c, or d"),
+    ],
+)
+def test_a_list_takes_one_conjunction_and_a_comma_before_it(
+    *, expected: str, items: list[str]
+) -> None:
+    assert ui.conjoined(conjunction="or", items=items) == expected
+
+
+def test_a_refusal_says_what_the_caller_says_was_left_unwritten(
+    *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(name="isatty", target=sys.stdin, value=lambda: True)
+    monkeypatch.setattr(name="isatty", target=sys.stdout, value=lambda: True)
+    monkeypatch.setattr(name="input", target=builtins, value=lambda _: "no")
+    with pytest.raises(ui.FatalError, match="Slot A was not written") as declined:
+        ui.confirm(
+            force=False,
+            question="Root it?",
+            refusal="Slot A was not written.",
+            what="TWRP is in slot B already",
+        )
+    assert declined.value.message == "Slot A was not written."
+
+
 def test_a_write_is_asked_about_below_the_step_it_interrupts(
     *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -49,7 +81,7 @@ def test_a_write_is_asked_about_below_the_step_it_interrupts(
     monkeypatch.setattr(name="isatty", target=sys.stdout, value=lambda: True)
     monkeypatch.setattr(name="input", target=builtins, value=lambda _: "yes")
     ui.PROGRESS.begin(estimate=40, label="restarting into fastboot")
-    ui.confirm(force=False, what="this writes")
+    ui.confirm(force=False, question="Write it?", what="this writes")
     assert ui.PROGRESS.open is False
     said = capsys.readouterr().out
     assert said.index("restarting into fastboot") < said.index("This writes.")
@@ -60,12 +92,19 @@ def test_a_write_is_asked_about_once(
 ) -> None:
     monkeypatch.setattr(name="isatty", target=sys.stdin, value=lambda: True)
     monkeypatch.setattr(name="isatty", target=sys.stdout, value=lambda: True)
-    monkeypatch.setattr(name="input", target=builtins, value=lambda _: " YES \n")
-    ui.confirm(force=False, what="this writes")
-    assert "This writes." in capsys.readouterr().out
+    asked = []
+    monkeypatch.setattr(
+        name="input",
+        target=builtins,
+        value=lambda prompt: asked.append(prompt) or " YES \n",
+    )
+    ui.confirm(force=False, question="Write it?", what="this writes")
+    assert "This writes.\n\n" in capsys.readouterr().out.replace("\x1b[0m", "")
+    assert asked == ["Write it? Type yes or no: "]
     monkeypatch.setattr(name="input", target=builtins, value=lambda _: "no")
-    with pytest.raises(ui.FatalError, match="Nothing was written"):
-        ui.confirm(force=False, what="this writes")
+    with pytest.raises(ui.FatalError, match="Nothing was written") as declined:
+        ui.confirm(force=False, question="Write it?", what="this writes")
+    assert declined.value.prefix == ""
 
 
 def test_a_write_is_asked_about_under_a_warning_of_its_own_kind(
@@ -76,11 +115,12 @@ def test_a_write_is_asked_about_under_a_warning_of_its_own_kind(
     monkeypatch.setattr(name="input", target=builtins, value=lambda _: "yes")
     monkeypatch.setenv(name="NO_COLOR", value="1")
     ui.warn(text="keep it plugged in")
-    ui.confirm(force=False, what="this writes")
+    ui.confirm(force=False, question="Write it?", what="this writes")
     assert capsys.readouterr().out.splitlines() == [
         "keep it plugged in",
         "",
         "This writes.",
+        "",
         "",
     ]
 
@@ -93,9 +133,23 @@ def test_a_write_is_asked_about_with_the_ticker_stopped(
     monkeypatch.setattr(name="input", target=builtins, value=lambda _: "yes")
     ui.PROGRESS.begin(estimate=40, label="waiting for fastboot")
     assert ui.PROGRESS.ticker is not None
-    ui.confirm(force=False, what="this writes")
+    ui.confirm(force=False, question="Write it?", what="this writes")
     assert ui.PROGRESS.ticker is None
-    assert "This writes." in capsys.readouterr().out
+    assert "This writes.\n\n" in capsys.readouterr().out.replace("\x1b[0m", "")
+
+
+def test_a_write_is_followed_by_one_blank_line_after_yes(
+    *, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(name="isatty", target=sys.stdin, value=lambda: True)
+    monkeypatch.setattr(name="isatty", target=sys.stdout, value=lambda: True)
+    monkeypatch.setattr(name="input", target=builtins, value=lambda _: "yes")
+    ui.confirm(force=False, question="Write it?", what="this writes")
+    ui.say(text="Next.")
+    ui.confirm(force=False, question="Write it?", what="this writes")
+    ui.warn(text="Careful.")
+    out = ui.ANSI_ESCAPE.sub(repl="", string=capsys.readouterr().out)
+    assert out == "This writes.\n\n\nNext.\n\nThis writes.\n\n\nCareful.\n"
 
 
 def test_a_write_with_no_terminal_to_ask_at_names_force(
@@ -103,8 +157,8 @@ def test_a_write_with_no_terminal_to_ask_at_names_force(
 ) -> None:
     monkeypatch.setattr(name="isatty", target=sys.stdin, value=lambda: False)
     with pytest.raises(ui.FatalError, match="Pass --force to write anyway"):
-        ui.confirm(force=False, what="this writes")
-    ui.confirm(force=True, what="this writes")
+        ui.confirm(force=False, question="Write it?", what="this writes")
+    ui.confirm(force=True, question="Write it?", what="this writes")
 
 
 @pytest.mark.parametrize(

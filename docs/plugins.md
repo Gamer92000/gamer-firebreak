@@ -33,7 +33,7 @@ USB product strings its builds report, its models: `AEOBC` and its TWRPs' model
 names for biscuit, and `AEOCW` for crown. Crown's TWRP reports `Echo Show 8`,
 which later Echo Show 8 generations can report too. So that name is one of
 crown's TWRP models, which count only on TWRP's USB ID, `18d1:d001`, the one
-crown's TWRP uses. `firebreak/identify.py` names the connected device from
+crown's TWRP uses. `firebreak/run/identify.py` names the connected device from
 them, or from the product in fastboot. A target names its device too, `stock`
 included, and a run refuses a target for another device.
 
@@ -64,9 +64,14 @@ A device whose Android does not take `adb reboot bootloader` names the
 bootloader command that reaches its fastboot instead, `fastboot_command`, which
 `firebreak fastboot` writes over the first 32 bytes of `misc` before a plain
 reboot. donut is the one that needs it, `bootonce-bootloader`; a device that
-leaves it empty is rebooted into its bootloader the ordinary way.
+leaves it empty is rebooted into its bootloader the ordinary way. cupcake
+also sets `reboots_into_fastboot`: its Android takes `adb reboot bootloader`,
+so `firebreak fastboot` and `twrp` reboot it the ordinary way, while the
+`fastboot_command` it keeps still shapes how `stock` and `unlock fireos6`
+end and count their steps, as they were measured.
 `recovery_command` does the same for TWRP from rooted Fire OS, where `adb
-reboot recovery` is not reliable: donut's is `boot-recovery`.
+reboot recovery` is not reliable: donut's is `boot-recovery`. sapphire, the Echo
+Link, takes the donut's two commands, since its kaeru holds the same handler.
 
 A device gives the two gestures its owner is asked for in words of its own:
 `fastboot_mode`, the button and the ring that follow it, and `short_gesture`,
@@ -77,11 +82,17 @@ the location differs: the bootrom behind it is the same part on every device
 here. `thread` is the device's XDA thread. A fastbrick that does not start
 points to it, and to `short`, when the device has both.
 
-An unlock's `author` is an `Author`: a name, a home page, and the links that
-take support for the work. An unlock run that reaches its goal after it
-changed the Echo credits the author and gives the device's `thread`. That
+An unlock's `authors` are `Author`s: each a name, a home page, the links that
+take support for the work, and optional `support_text` that introduces those
+links. An unlock run that reaches its goal after it changed the Echo credits
+the first author as the lead, names the others as help, and gives the
+device's `thread`. Only the lead's home page and links are shown. That
 includes a rooted Echo the run installs Fire OS 6 on again. A run that finds
 the Echo already at its goal, and changes nothing, does not.
+
+A device's `maintainers` are `Author`s too: the people who keep firebreak's
+support for that device working, where bboe has none of it to run. The same
+credit names each of them with their home page, before the thread.
 
 A device firebreak can unlock lists the LK build descriptions it knows: the
 rows of its Builds table in [devices.md](devices.md), and any an Echo has
@@ -124,9 +135,9 @@ amonet release holds an `amonet/` and kamakiri's holds a `kamakiri/`.
 
 `probe` asks the chain of the target's device, or of every device that declares
 one before a target names it. Two things stay outside a device: `boot_a_x`,
-which is the boot moved layout's name and which `fireos.py` reads too, and the
-Fire OS 5 and bootrom build sets, which are still biscuit's wherever they are
-read.
+which is the boot moved layout's name and which `fireos/install.py` reads too,
+and the Fire OS 5 and bootrom build sets, which are still biscuit's wherever
+they are read.
 
 An unlock's `little_kernel` is the one other place an LK is named: the
 `lk_build_desc` the unlock's own `lk.bin` reports once it is written. It says
@@ -391,7 +402,7 @@ says so, and the chain does not support one yet.
 
 ## Resolution
 
-`firebreak/plan.py` turns a plan into actions: a target, a byte offset on the
+`firebreak/plan/plan.py` turns a plan into actions: a target, a byte offset on the
 disk or in boot0, a length, and the bytes. It checks that every partition
 exists and that every image fits its partition.
 
@@ -406,7 +417,7 @@ it reaches the bootrom.
 
 ## Layouts
 
-`firebreak/layouts.py` holds each layout and both ways across it, so the
+`firebreak/plan/layouts.py` holds each layout and both ways across it, so the
 shuffle and its undo sit together. A layout's numbers are the device's:
 biscuit's are in `firebreak/devices/biscuit.py`.
 
@@ -459,7 +470,7 @@ shuffle.
 
 ## The recovery executor
 
-`firebreak/recovery.py` carries out a plan's actions with `dd` under TWRP.
+`firebreak/plan/recovery.py` carries out a plan's actions with `dd` under TWRP.
 Its `carry_out` is the TWRP route in `docs/unlocking.md`. The caller passes what
 is not the plan's: the check that the Dot is amonet's, the step before the
 preloader, the partitions to zero, and the reboot after.
@@ -488,8 +499,8 @@ comparison against an installed Dot leaves it out.
 
 ## The bootrom executor
 
-`firebreak/bootrom.py` carries out a plan over USB, through any client that
-offers `firebreak/emmc.py`'s operations.
+`firebreak/plan/bootrom.py` carries out a plan over USB, through any client that
+offers `firebreak/formats/emmc.py`'s operations.
 
 - The bootrom checks where its own word writes land. The GCPU's writes skip
   that check, so one engine write clears it, and plain word writes then reach

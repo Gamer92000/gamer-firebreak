@@ -6,6 +6,31 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ### Added
 
+- `unlock --to BUILD` on a Cannoli, Brownie or Cheesecake puts that build on
+  the Echo, rooted, whatever listed build it runs, a rooted one among them,
+  as a layer's build goes on, and keeps its setup and the rest of `/data`:
+  the `--to` upstream's 2.0.0 gives the eMMC Echoes, where it erases. On an
+  Echo already rooted on `BUILD` the run says the Echo is rooted and
+  writes nothing. `BUILD` has to be one the Echo roots where it stands, as
+  a layer's build has to be: on a Cannoli every build from 8149 on, and
+  7577, 6562 and 4936 are refused. A build not yet verified on the Echo is
+  asked about before slot A is written, and not as the command starts, as
+  upstream asks, where an Echo already on the build would be asked about a
+  write that never comes. From rooted Fire OS on another build the
+  question is `Root Fire OS 6 BUILD in its place?`; a rooted Echo on a
+  listed build of other firmware, 7577, 6562 or 4936 on a Cannoli, is asked
+  that too and brought up to the default build's firmware first, as a
+  stock one is. A build older than the one the Echo runs is asked about as
+  a layer's is, as the entry under Changed says. A rooted Echo on a build
+  firebreak does not list is refused before the loader starts, since TWRP
+  could not tell what slot A holds; that refuses one case that went on
+  before, such an Echo with firmware old enough to be upgraded first,
+  which is refused as the safer side. Where a layer names another build,
+  the run stops when the command line is read, before the Echo is touched,
+  and so it does where `--check`, `--select-a` or `--select-b` is given
+  beside `--to`. A Laser lists 8349 alone, so `--to 8349` is its plain
+  unlock and another build is refused. `--to` has run on no Echo of the
+  four.
 - `unlock --check` on a Cannoli, Brownie or Cheesecake checks all that an
   unlock does before its first write, and writes nothing: the access loader
   is started in the bootloader's RAM, asked what it is and how large slot B's
@@ -155,13 +180,17 @@ This project adheres to [Semantic Versioning](https://semver.org).
   that none of the survey's eight boot images names stops the run with
   nothing written to slot A, where before the build was never read and every
   Dot got 8349. A `boot_a` that a stopped run left mid-update, or empty,
-  still gets 8349, or the build a layer names, and the run says so, where
-  this computer holds the stopped unlock's backup; without one it stops
-  with nothing written. The build is read by hashing slot A's boot image
+  still gets 8349, or the build a layer names, and the run says so: on a
+  Dot whose firmware is 8349's already, where this computer holds the
+  stopped unlock's backup, and without one it stops with nothing written;
+  on older firmware the upgrade comes first and writes a whole boot image
+  over it. The build is read by hashing slot A's boot image
   (`cannoli.BOOT`, the survey's hashes), since Cannoli's `system` is a
   SquashFS image in a UBI volume and not a partition to mount. The firmware
-  upgrade reads no build: a factory unit's 2022 launch firmware may be none
-  of the eight, and that upgrade is for it.
+  upgrade reads the build only to ask about an older one going on, as an
+  entry under Changed says, and goes on where it reads none: a factory
+  unit's 2022 launch firmware may be none of the eight, and that upgrade
+  is for it.
   8149, 8338, 8344 and 8888 ship 8349's bootloader, U-Boot, TEE, SCP and
   MCUPM byte for byte, each with its own boot image and system. So the
   route's pins are kept per build (`cannoli.STOCK`, the firmware in four
@@ -358,16 +387,6 @@ This project adheres to [Semantic Versioning](https://semver.org).
   hold Cannoli's programs byte for byte under archives named for Brownie.
   Nothing comes from Cannoli's release, so changing it never reaches a
   Brownie. Its release is `recovery-2026-12-06`.
-- `unlock` roots the Echo Show 5 (2nd Generation), cronos, on Fire OS 6
-  8892, with amonet-cronos v2.0.2 by Rortiz2. As on the Echo Spot, root is
-  Amazon's own `adbd` patched in a boot image built from the OTA, with no
-  Magisk, and adb is locked to the computer's key unless `--insecure-adb` asks
-  otherwise. An older build gets 8892's `/system` over it and keeps its setup.
-  `backup` reads a cronos too. `restore` takes only `--only-userdata` on it.
-- `stock` reaches the Echo Show 5 (2nd Generation): it restores Fire OS 6
-  8892 by the Echo Spot's route, which never clears boot0 and writes the
-  stock preloader last. The wipe before it, which `--factory-reset` also runs,
-  now uses `toybox dd` where TWRP has it, because the Show's own `dd` cannot
   reach the end of its userdata.
 - The upgrade that brings a factory unit to 8349 names the firmware where the
   Dot's `mcupm_a`, `scp_a`, `tee1` and `tee2` match the one reading firebreak
@@ -385,6 +404,41 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ### Changed
 
+- bboe/firebreak up to 2.0.1 is merged, and its release notes follow under
+  their versions. Of what it changes, this meets the fork's own routes. A
+  Cannoli, Brownie, Cheesecake or Laser keeps its setup and erases
+  nothing, as before: `unlock` there takes `--no-factory-reset` as its own
+  flag, refuses `--factory-reset`, and asks about no erase, where a merge
+  as upstream stands would have asked about one it does not do.
+  `ANDROID_SERIAL` is ignored with a warning, as upstream does: a run
+  works on the one Echo on USB and stops where more than one is on USB,
+  and the guides that told of `ANDROID_SERIAL` say that now. Every
+  question before a write names what it asks, as upstream's questions do,
+  on these routes `Write the 8349 bootloader?` and `Root Fire OS 6 8349 in
+  its place?`. Where a Donut, a Cupcake or an Echo Link falls back to its
+  bootrom after the bootloader writes, the message points at this
+  repository's issues, not at firebreak's Discord.
+- A layer made for a build older than the one the Echo runs is asked about
+  before it goes on, as `--to`'s is: the setup stays, over the newer
+  build's `/data`. One Echo Dot (5th Generation) has been reported that
+  way, on 2026-12-11, rooted 8349 over 8888's, and firebreak has not
+  measured what else an older build does to a newer one's. From rooted
+  Fire OS the question comes before the loader is started; from TWRP,
+  before slot A is written, where a run with no terminal and no `--force`
+  now stops where it went on before; and where the run upgrades the
+  Echo's firmware first, before the upgrade writes, since that puts a
+  stock build in slot A over the one the Echo's `/data` ran: a unit on
+  8888 with the 2022 launch firmware, brought to stock 8888, is still
+  asked about `--to 8349`, and the root stage asks of it no more. It is
+  asked where slot A's boot image is incomplete or of a build firebreak
+  does not list, since nothing there tells how old the build on it was,
+  of a plain unlock too, which before wrote on with a line of output,
+  unless the build going on is the newest listed. On a Cannoli a factory
+  unit is asked nothing either, since the launch firmware's build
+  predates every listed one, but a boot image a stopped run left
+  incomplete is asked about there as anywhere. Before, a layer's build
+  was asked about only where it was not yet verified on the Echo.
+  `--force` answers for it.
 - The answer to `a0`, which starts the handshake with a bootloader's USB
   loader, is read until `5f` on a Cannoli, Brownie or Cheesecake as it is on
   a Laser, so a byte ahead of the `5f` no longer ends the run with
@@ -487,6 +541,18 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ### Fixed
 
+- A question refused in TWRP said `Nothing was written`, though TWRP had
+  gone to slot B before it was asked, and though an upgrade in the run may
+  have written slot A since. A refusal says now whether this run wrote
+  slot A, and if so that it holds the stock build and firmware the
+  upgrade wrote, that the Echo is in TWRP, and to run the command again
+  to be asked again; `--force` is named as answering every question, not
+  advised, since someone who has just declined one may not want the one
+  about the eFuse passed as well. That is, on a Cannoli, Brownie,
+  Cheesecake or Laser, of the questions before a rooted build, the
+  bootloader, the firmware upgrade and `stock`; the refusals where an
+  image's anti-rollback version is below the Echo's say the same of this
+  run and slot A.
 - A run on a Cannoli, Brownie or Cheesecake whose bootloader answers and
   whose port then fails while its loader is sent no longer ends in a
   traceback. `Transport.ram` caught no `OSError` from the port, and
@@ -687,6 +753,186 @@ This project adheres to [Semantic Versioning](https://semver.org).
   read back whole, where `dd` refused `conv=notrunc` with
   `dd: conv option disabled`, so none is given; no piece has been written on
   an Echo yet.
+
+## 2.0.1 - 2026-12-28
+
+### Fixed
+
+- An Echo Dot (3rd Generation), an Echo Input, or an Echo Link that goes back
+  to its bootrom in place of kamakiri's fastboot is reported as that, with what
+  to check. The run only said to run it again
+  ([#338](https://github.com/bboe/firebreak/issues/338)). Reported by
+  [Pascal76480](https://github.com/Pascal76480).
+- Those three Echoes are no longer sent to `firebreak short`, which refuses
+  them, when they show no light. `unlock`, `twrp`, `backup` and `restore` give
+  the button hold, and go on from the bootrom.
+- An Echo Dot (3rd Generation), an Echo Input, or an Echo Link whose button is
+  still held as it restarts into TWRP comes back in fastboot. The run now says
+  to let go and tries again, where it waited for a TWRP that never came.
+- A run opens a bootrom as soon as it sees one. With slow `adb` and `fastboot`
+  tools, as on some Windows hosts, an Echo Dot (3rd Generation) could leave its
+  bootrom first, and the run could not tell which Echo it was.
+- `waiting for the bootrom` is printed once, not twice.
+
+## 2.0.0 - 2026-12-28
+
+### Added
+
+- `unlock --to BUILD` unlocks onto that Fire OS 6 build in place of the
+  target's. With `--no-factory-reset` it moves an older build forward to it,
+  and refuses a newer one. It asks before a build never verified on that
+  Echo. Requested by
+  [Julian Imhof](https://github.com/Gamer92000), whose echo-dot-assist targets
+  one build per Echo.
+
+### Changed
+
+- `unlock` erases the Echo by default when it installs Fire OS. An Echo
+  already rooted on the build it needs keeps its setup. `--no-factory-reset`
+  keeps the setup as `unlock` did before. A firebreak 1.1.x or older root has
+  no mark firebreak can read in TWRP, so such an Echo needs it there too.
+  `--factory-reset` still erases an Echo already rooted on that build, and now
+  asks first.
+- Every erase asks first: `unlock`'s, the Echo Dot (2nd Generation)'s Fire OS 5
+  install and `stock`, whose 10-second countdown is gone. A run with no
+  terminal stops at the question unless it has `--force`.
+- The ring on an Echo Spot's screen no longer pushes the frames of `stock`'s
+  countdown, about 8 MB each time it starts.
+
+### Removed
+
+- `stock --no-wait`, deprecated since 1.1.0. Use `--force`.
+
+## 1.14.1 - 2026-12-20
+
+### Fixed
+
+- `firebreak twrp` on an Echo Input left `boot-recovery` in `misc`, so the
+  next `firebreak reboot` started TWRP again instead of Fire OS. Both now clear
+  it: `twrp` once TWRP has started, and `reboot` before it leaves TWRP, which
+  also frees an Input left that way by an earlier run.
+
+## 1.14.0 - 2026-12-20
+
+### Added
+
+- The Echo Link, sapphire, with kamakiri-sapphire v1.0.0 by Rortiz2. `unlock`
+  roots Fire OS 6 5411 with boot-root.zip, as on the Echo Dot (3rd
+  Generation), and `twrp`, `backup`, `restore` and `stock` work as they do
+  there. `stock` takes 5411, the one build ftvdb has. The Link's bootrom
+  answers as a donut's and an Input's do, so a run that meets it with no
+  `--device` asks which of the three it is, and `--device sapphire` gives that
+  answer ([#316](https://github.com/bboe/firebreak/issues/316)). Implemented and
+  maintained by [apnar](https://github.com/apnar).
+- A device can name its maintainers. A run that unlocks it names them at the
+  end, with the authors and the thread.
+
+### Changed
+
+- A `stock` run stopped part way by Ctrl+C names the Echo not to reboot, as
+  a one-slot `stock` run already did.
+- A bootrom that several Echoes share is named in a list, "an Echo Dot (3rd
+  Generation), an Echo Input, or an Echo Link", where two were joined by "or".
+  The `stock` help's list of default builds and the bootrom write test's
+  list of sizes take the same comma before their last item.
+
+## 1.13.0 - 2026-12-19
+
+### Added
+
+- The Echo Input, cupcake, with kamakiri-cupcake v1.0.0 by Ben Grisdale
+  (bengris32), made with the help of Rortiz2. `unlock` roots Fire OS 6 8888
+  with boot-root.zip, as on the Echo Dot (3rd Generation), and `twrp`,
+  `backup`, `restore` and `stock` work as they do there. `stock` takes 23
+  builds.
+- A run that waits for a TWRP or a bootrom on an Echo Dot (3rd Generation) or
+  an Echo Input that shows on USB without adb says that it may still be
+  booting, and that if it is booted with adb off, it has to start in its
+  bootrom. It then asks for sudo on macOS and gives the button hold. Ctrl+C
+  skips that prompt for an Echo that is only booting, and the prompt ends by
+  itself once adb answers. A skipped prompt is asked once more if adb is still
+  off 30 seconds later. Where no password is asked, the hold comes after 30
+  seconds without adb. A run with no terminal only waits, as before.
+
+### Changed
+
+- Each question before a write names what it does, such as "Unlock the Echo
+  Dot (3rd Generation)? Type yes or no:", in place of "Type yes to continue".
+- When the bootrom of an Echo Dot (3rd Generation) answers, the run waits 5
+  seconds for the button to be let go before it starts kamakiri's payload.
+  An Echo with the same bootrom failed eMMC reads while the button was still
+  held. The question before an unlock to reach a TWRP now comes after that
+  wait, with the bootrom's watchdog off, not before the button hold.
+- A run stops whenever more than one Echo is on USB, in any mode, and names
+  what it sees: unplug all but the one to work on. Before, adb and fastboot
+  stopped on a second Echo, but a bootrom took the first it found.
+  `ANDROID_SERIAL` is now ignored with a warning: a bootrom has no serial
+  for it to match. A phone that adb names as one is no longer taken for the
+  Echo.
+- An Echo Dot (3rd Generation) and an Echo Input report the same bootrom. A
+  run that finds that bootrom with no `--device` asks which Echo it is, then
+  checks the answer against the Echo's own IDME before it writes. With no
+  terminal to ask, it stops and names the `--device` values. Every command
+  now takes `--device` for those two Echoes, to give that answer. A run with
+  no terminal, or with `--force`, on a donut in its bootrom now needs
+  `--device donut`.
+- On an Echo Input, firebreak clears `boot-recovery` from `misc` once TWRP
+  answers and at the end of a `restore`. Nothing on the Input clears it, so
+  it would otherwise start TWRP on every boot.
+- `stock` checks that its format of userdata erased it, as `unlock
+  --factory-reset` does: it writes 1 MiB of random bytes near the end of
+  userdata before the format and reads them back after it. Anything but zeros
+  gets a warning that the old data may still be readable, and the run goes on.
+  A check that cannot run gets a warning too, and does not stop the run.
+
+### Fixed
+
+- A `yes` to a question before a write is followed by one blank line, not
+  two.
+
+## 1.12.0 - 2026-12-15
+
+### Added
+
+- `unlock` roots the Echo Show 5 (2nd Generation), cronos, on Fire OS 6
+  8892, with amonet-cronos v2.0.2 by Rortiz2. As on the Echo Spot, root is
+  Amazon's own `adbd` patched in a boot image built from the OTA, with no
+  Magisk, and adb is locked to the computer's key unless `--insecure-adb` asks
+  otherwise. An older build gets 8892's `/system` over it and keeps its setup.
+  `backup` reads a cronos too. `restore` takes only `--only-userdata` on it.
+- `stock` reaches the Echo Show 5 (2nd Generation): it restores any Fire OS 6
+  build from 5411 to 8892 but 8848, whose LK amonet-cronos refuses, and 8892
+  when none is named, by the Echo Spot's route, which never clears boot0 and
+  writes the stock preloader last. The wipe before it, which `--factory-reset`
+  also runs, now uses `toybox dd` where TWRP has it, because the Show's own
+  `dd` cannot reach the end of its userdata.
+
+### Changed
+
+- `backup` keeps only the blocks that differ for a partition changed from an
+  OTA image it can name, such as a `/system` an unlock patched, where it
+  copied the whole partition before. The Echo Show 5 (2nd Generation)'s
+  `/system` drops from 1.3 GB to under 1 KB, and the Echo Spot's from 788 MiB
+  to 5 KB. The OTA must already be in firebreak's cache. A backup is now
+  format 2, which an older firebreak refuses to restore.
+- `backup` and `restore` read each OTA image straight from the OTA as they
+  use it, and no longer extract it into firebreak's cache, where a few builds'
+  images ran to tens of GB. Each image is still checked by its sha256 before
+  anything is written.
+- `stock` extracts its OTA's images into a `stock-<serial>` folder that it
+  deletes when the run ends, and again at the start of the next run if a killed
+  run left it, where before it kept them in firebreak's cache, about 1 GB for
+  each build. The Echo's own partition table, which the first `stock` run on an
+  Echo saves, now goes to `current-gpt-<serial>.bin` at the top of the cache,
+  which takes the oldest one an earlier release saved, if any. Folders from
+  earlier releases are not read, and can be deleted.
+
+### Fixed
+
+- `unlock --factory-reset` from an Echo already at its goal closes its last
+  step before it says the Echo is rooted. Before, that step was left open, and
+  in a terminal its timer kept running under the final messages. Seen on an
+  Echo Show 5 (2nd Generation), where the step was "waiting for root adb".
 
 ## 1.11.1 - 2026-12-13
 

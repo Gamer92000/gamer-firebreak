@@ -25,12 +25,13 @@ from conftest import (
     pss_sign,
 )
 
-from firebreak import cannoli, cannoli_build, laser, probe, route
+from firebreak import cannoli, cannoli_build, laser
 from firebreak.devices import DEFAULT_BUILDS, LOADER_UNLOCKS, TARGETS
 from firebreak.devices import laser as declaration
 from firebreak.devices.cannoli import CANNOLI, Backup, LoadRam, Repack
 from firebreak.mediatek import bl2, fit
-from firebreak.plugin import FastbootFlash, Reboot, Write, ZeroRpmb
+from firebreak.plugin import FastbootFlash, FireOs6, Reboot, Write, ZeroRpmb
+from firebreak.run import probe, route
 from firebreak.states import State
 from firebreak.ubi import MOUNT, Volume
 from firebreak.ui import FatalError
@@ -296,7 +297,16 @@ def rig(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Echo, 
     echo, loader = Echo(), Loader()
     asked: list[str] = []
     monkeypatch.setattr(laser, "asked", asked, raising=False)
-    monkeypatch.setattr(laser, "confirm", lambda *, what, **_: asked.append(what))
+    declined: list[str] = []
+    monkeypatch.setattr(laser, "declined", declined, raising=False)
+    monkeypatch.setattr(
+        laser,
+        "confirm",
+        lambda *, refusal="Nothing was written.", what, **_: (
+            asked.append(what),
+            declined.append(refusal),
+        ),
+    )
     monkeypatch.setattr(laser, "Recovery", lambda _serial=None, **_options: echo)
     monkeypatch.setattr(laser, "Transport", lambda _serial=None: loader)
     monkeypatch.setattr(laser, "usb_serial", lambda: SERIAL)
@@ -338,7 +348,7 @@ def rig(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Echo, 
     monkeypatch.setattr(
         laser.cannoli, "wait_recovery", lambda _recovery: echo.actions.append("waited")
     )
-    monkeypatch.setattr(laser.fireos, "lock_key", lambda: b"the key")
+    monkeypatch.setattr(laser.root, "lock_key", lambda: b"the key")
     release = LOADER_UNLOCKS[declaration.LASER]
     unpacked = {release.files[name].name: tmp_path / name for name in ("adbd", "tools")}
     monkeypatch.setattr(laser, "unpack", lambda *, download: unpacked[download.name])
@@ -434,6 +444,17 @@ def boot_image() -> bytes:
     image = bytearray(tree.image())
     image[at : at + length] = pss_sign(fit.Fit(image).signed_stream(fit.SIGNATURE))
     return bytes(image)
+
+
+# Aim the run at one Fire OS 6 build, as --to does.
+def exact(monkeypatch: pytest.MonkeyPatch, build: str) -> None:
+    aimed(
+        monkeypatch,
+        dataclasses.replace(
+            TARGETS[declaration.LASER]["fireos6"], installs=FireOs6(build=build)
+        ),
+    )
+    monkeypatch.setattr(name="exact", target=laser.ARGUMENTS, value=True)
 
 
 # A loader release pinned, as Laser's is to be: the unlock's source with a sha256.
@@ -2013,6 +2034,7 @@ def test_the_restore_stage_puts_stock_back_on_both_slots_and_selects_slot_a(
     aimed(monkeypatch, TARGETS[declaration.LASER]["stock"])
     laser.stage_restore()
     assert laser.asked == [cannoli.stock_write(build="8349")]
+    assert laser.declined == ["This run did not write slot A" + cannoli.ASK_AGAIN]
     assert echo.actions[:2] == ["check", "carries"]
     assert echo.written() == [
         "system_a",
@@ -2177,6 +2199,20 @@ def test_through_window_signals_when_it_is_listening() -> None:
     with pytest.raises(FatalError):
         laser.through_window(b"loader", fresh=False, ready=ready, seconds=1)
     assert ready.is_set()
+
+
+def test_to_8349_roots_a_laser_as_the_plain_unlock_does(
+    rig: tuple[Echo, Loader], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Laser lists 8349 alone, so --to 8349 changes nothing the root stage does
+    echo, _ = rig
+    repacking(monkeypatch)
+    exact(monkeypatch, build="8349")
+    pinned(monkeypatch)
+    laser.stage_root()
+    assert echo.written() == ["system_a", "boot_a", "uboot_a", "misc"]
+    assert echo.holds["boot_a"] == (echo.parts / "boot.img").read_bytes()
+    assert echo.actions[-1] == "reboot"
 
 
 def test_traced_prints_the_time_and_the_line(

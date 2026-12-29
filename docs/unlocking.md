@@ -203,8 +203,8 @@ others, and [Back to stock](#back-to-stock-the-stock-target) the `stock` target.
   from Google and HTC only the IDs an Echo uses: TWRP's `18d1:d001` and
   `18d1:4ee2`, and fastboot's `0bb4:0c01`. A phone in Android's generic
   `mtp,adb`, `18d1:4ee2`, still counts.
-- With `ANDROID_SERIAL` set, only the USB device with that serial counts.
-  Without it, two Echo devices that name two different devices name none.
+- Two Echo devices that name two different devices name none. A run stops
+  before that matters, since it stops whenever more than one Echo is on USB.
 - In fastboot it asks `getvar product`, which needs no authorization:
   `BISCUIT` or `RADAR`.
 - Elsewhere it reads the USB product string, `iProduct`, which the host has
@@ -232,7 +232,15 @@ others, and [Back to stock](#back-to-stock-the-stock-target) the `stock` target.
 - Two devices can have a target of the same name: `stock`, `fireos5`,
   `fireos6`, and the default when no target is named. Then the device found
   chooses which one runs. Until one is found, the run waits, as it waits for
-  an Echo, and says once that an Echo that shows no light never names one. It
+  an Echo, and says once that an Echo that shows no light never names one. A
+  donut, cupcake or sapphire takes no short, so where `--device`, USB or the
+  target names one, that advice is its button hold and not `short`. A run that
+  waits for TWRP gives the hold too, and goes on from the bootrom. The other
+  commands name `twrp`, not `unlock`: it reaches the bootrom, and does not
+  erase an Echo that someone wants to back up. These waits do not ask for the
+  password that macOS needs, because most of them end by themselves as the Echo
+  boots. Nobody can hold the button and type, so where sudo would ask, the
+  advice is to run `sudo -v` in the same terminal before the hold. It
   never guesses: each unlock writes a preloader made for its own device, and
   nothing here has run one device's preloader on another. A target name that
   only one device has is checked as above.
@@ -430,18 +438,26 @@ others, and [Back to stock](#back-to-stock-the-stock-target) the `stock` target.
 - A run that starts before the Echo is plugged in waits for it to say which
   device it is, and a bootrom says nothing until a handshake reaches it. That
   wait reads the port list and libusb every 0.25 s, and runs the full probe,
-  with `fastboot devices` and the USB list, every 2 s. The quick reads leave
-  out the USB list, whose PowerShell read on Windows can stall them for
-  seconds; a bootrom only that list sees is still found by the full probe.
-  Nothing checks during a full probe, so a probe's own length is still blind.
-  The wait once slept 2 s and ran the full probe before each bootrom check, so
-  on a slow Windows host the bootrom could be seen 4 s after it appeared. The
-  handshake that names it came after one more full probe, and a donut's
-  bootrom had left by then. Its button was still held, so it went on to
-  fastboot. A user reported this on 1.6.1 in 2026-11 with 7 donuts in a row;
-  plugging the donut in before starting firebreak got past it. A held donut
-  that a handshake reaches stays in its bootrom, so only the time to that
-  first handshake counts.
+  with `fastboot devices` and the USB list, every 2 s. The quick reads leave out
+  the USB list, whose PowerShell read on Windows can stall them for seconds; a
+  bootrom only that list sees is still found by the full probe. Nothing checks
+  during a full probe, so a probe's own length is still blind. The wait once
+  slept 2 s and ran the full probe before each bootrom check, so on a slow
+  Windows host the bootrom could be seen 4 s after it appeared. The handshake
+  that names it came after one more full probe, and a donut's bootrom had left
+  by then. Its button was still held, so it went on to fastboot. A user reported
+  this on 1.6.1 in 2026-11 with 7 donuts in a row; plugging the donut in before
+  starting firebreak got past it. One more way to miss it was left: a bootrom
+  that appeared as the quick reads ended met a full probe, and then the state
+  read before the handshake ran `fastboot devices` and `adb devices` again. The
+  simulator's slow tools took 4.7 s that way on 2026-12-28, against the 4.6 s.
+  So a state read now looks at the port list and libusb first, and a bootrom
+  there runs neither tool. Nor does it renew the USB list, which on Windows
+  starts PowerShell. That list is what stops a run with two Echoes on USB, so
+  the bootrom step reads it afresh once it holds the bootrom, before it asks or
+  writes. Otherwise a second donut, held into its bootrom beside the one the run
+  began with, would be unlocked in its place. A held donut that a handshake
+  reaches stays in its bootrom, so only the time to that first handshake counts.
 - The Windows USB list asks `Get-PnpDevice` for the Echo IDs alone: vendor
   `0e8d` or `1949`, and `0bb4:0c01`, `18d1:4ee2` and `18d1:d001`. It once
   listed every present device and asked PowerShell for each USB device's
@@ -709,6 +725,57 @@ reaching its state by hand first.
   point.
 - An empty system reads as `no-system`, which `reboot` cannot leave, so it
   says that `unlock` or `stock` installs one.
+- A kamakiri device that runs stock Fire OS with adb off, such as a donut on
+  a stock build, has no way to a TWRP but its bootrom. `none` used to name
+  nothing, so a run that waited for a TWRP or a bootrom there waited in
+  silence. Now `none` names the Echo from its USB product, as every state but
+  the bootrom and the preloader does, but only where one Echo is on USB. With
+  two, the one shown may not be the one the run is working on: the Echo it
+  waits for may be off USB while it restarts, and another be plugged in.
+- A kamakiri device named that way, in a wait for a TWRP or a bootrom, is
+  told at once that it may still be booting, and that if it is booted with
+  adb off it has to start in its bootrom. Then comes sudo's
+  prompt, then its bootrom hold. sudo comes before the hold so that nobody
+  types a password while holding the button. The question the unlock asks
+  before it rewrites the bootloaders comes in the bootrom step, once the
+  watchdog is off, as below. `firebreak
+  bootrom` gives no such advice: it is amonet's, and it refuses a kamakiri
+  device in its bootrom.
+- Measured on a rooted donut on 2026-12-19, with adb turned off by
+  `setprop sys.usb.config mtp`: its init maps that to `0e8d:2008` with no adb
+  function, the ID a stock donut shows with adb off, and a power cycle
+  restores adb. `bootrom` named it from `AEODN` and only waited. `twrp` gave
+  the advice, the password, the question and the hold, in that order, and
+  reached TWRP in 1 min 33 s; each bootloader write was skipped, since the
+  donut already held them. With sudo's password cached, `twrp` gave the
+  advice, no prompt, and the question after the wait, and a `no` wrote
+  nothing. Ctrl+C at the password gave `sudo: a password is required`, then
+  the line that says it was skipped, and no hold steps.
+- An Echo that is only restarting, or booting when the run starts, also reads
+  as `none` with its USB product shown until adb answers, and it needs no
+  password and no hold. So the prompt can be skipped: Ctrl+C ends it, and the
+  run ends it by itself when the Echo reads as a state with adb. A bootrom or
+  preloader does not end it, because a user who holds the button at once
+  still has to give the password. A skipped prompt gives no hold steps, and
+  the bootrom step asks for the password again if the Echo reaches it. A
+  prompt skipped by Ctrl+C is asked once more if the Echo still has no adb
+  30 seconds later, since a booting Echo answers well before that; a second
+  Ctrl+C leaves the run to wait out its 10-minute limit. Once the Echo reads
+  as a state with adb, the skip is forgotten: the route restarts it later, and
+  that restart must not be taken for an Echo with adb off. A
+  timed-out probe reads as `starting`, which does not end the prompt, because
+  it does not show that adb answers. Where no prompt is asked, on Linux and
+  Windows or with sudo's password already given, nothing guards the hold
+  steps, so they come only once the Echo has read as `none` for 30 seconds.
+  A restarting Echo answers adb well before that. The run's 10-minute limit
+  on one state starts again when the advice ends, so a prompt left open
+  does not use it up. sudo
+  prints `sudo: a password is required` as it closes, so the run then says
+  that the password was skipped. On 2026-12-19 on macOS the prompt closed
+  both ways, by Ctrl+C and by the run, and the terminal echoed input again
+  after each. The advice is given once a run. A run with no terminal, such
+  as `ssh` without `-t`, gets no advice and only waits: sudo cannot ask
+  there and exits 1, which would stop a run whose Echo is only booting.
 - No command but `short` takes `--device`, and a run that cannot name the Echo
   stops rather than ask for one. Every state these commands write from names
   the device itself: a fastboot answers `getvar product`, a TWRP gives its
@@ -721,6 +788,10 @@ reaching its state by hand first.
   shows no light and names nothing until its bootrom answers. Where the name
   is only wording, as it is for a hold that writes nothing, a run says `Echo`
   and carries on.
+- The one exception is a bootrom whose hardware code more than one device
+  reports, which names none of them. There the run asks, or takes the answer
+  from `--device`, and the IDME check before any write stands behind the
+  answer: see [Naming it](#naming-it).
 - Every message names the Echo from what the run has read, which for these
   commands is a device and never a target: a run with no target says `Echo`
   where it knows the name, as `firebreak short --device biscuit`
@@ -911,6 +982,41 @@ unlock's, not the stock bytes.
   rest of the partition is copied, because `dd` leaves the old bytes past an
   image's end. On the radars backed up on 2026-10-21, lk_a was amonet's
   `lk.bin` for 356,856 bytes and the earlier contents after that.
+- A partition that matches no image whole, but whose bytes hold a
+  `ro.build.version.number` that names an OTA in the cache, is compared with
+  that OTA's image of the same name. The cached OTA must match its sha256, so
+  a backup never downloads one, and an OTA left out of the cache, or one that
+  is cut short, leaves the partition copied whole. Its bytes can hold more
+  than one number: a biscuit's rooted 8888 `system_a` also held a stale
+  `build.prop` with `4503599627548804` in a block the OTA's image does not
+  have. So each image a number names is tried in turn. Where less than half of
+  one differs, the backup names that image and keeps only the 4 KiB blocks
+  that differ, in `<area>.patch.gz` with their offsets in `backup.json`. An
+  image whose OTA cannot be read, or whose bytes do not match the catalog's
+  sha256, is passed over in the same way. A restore rebuilds the image, writes
+  those blocks over it, and checks the sha256 as for any area. This is for a
+  `/system` that an unlock patched in place: the Show's and the Spot's unlocks
+  add the update hosts to `/etc/hosts`, and a mount alone rewrites the ext4
+  superblock. The image is read from the OTA as it is compared, as a restore
+  reads it, so the comparison leaves nothing in the cache.
+- Measured on 2026-12-14 against the Show's and a Spot's backups, rebuilt on
+  the Mac with no Echo attached: the Show's `/system`, 3,253,731,328 bytes
+  that took 1,310 MiB copied, differs from 8892's image in 8 blocks in 4
+  runs, kept in 778 bytes. The Spot's, 1,744,830,464 bytes that took 788 MiB,
+  differs from 690918120's image in 24 blocks in 11 runs, kept in 5,147
+  bytes, and its 106,496 bytes past the image's end in 145. Each rebuilt to
+  the sha256 its backup read. The Show's took 11 s to compare and 7 s to
+  rebuild.
+- On 2026-12-14 a rooted 8888 biscuit was backed up with this in 20 steps and
+  4 min 20 s, from the Linux container. Each `/system` slot named 8888's image
+  and kept 327 blocks in 19 runs, in 549,567 and 549,584 bytes, and the backup
+  took 65 MiB against 312 MiB two days before. `restore` then rebuilt both
+  slots from the OTA and the patches to the bytes the backup read, and found
+  every partition already holding them, so it wrote only boot0. The Dot booted
+  rooted on 8888 and rejoined its Wi-Fi.
+- The manifest is format 2 from then on, and a restore reads formats 1 and 2.
+  A firebreak that reads only format 1 refuses a format 2 backup rather than
+  write it without its patches.
 - A reference names the OTA by its file name, URL and sha256, not by a build
   number. A restore can then download it after the build leaves `BUILDS`, for
   as long as Amazon serves it. The OTAs are not mirrored. Only a build in
@@ -961,10 +1067,29 @@ unlock's, not the stock bytes.
   from its URL, as `stock` downloads one, and checked by its sha256. Its
   image is checked too, over the length the backup gives. So a bad download
   or a damaged copy stops the run while the Echo is still as it was.
-- The images are extracted into the folder `stock` uses for that build,
-  `stock-<device>-<build>` in the cache, so the two commands share one copy.
-  The extract runs every time and keeps each image that checks out, so an
-  image cut short by an earlier run is rebuilt, not trusted.
+- Each image is read straight from the OTA's zip as its area is rebuilt, and
+  hashed on the way: a block OTA's transfer list and `new.dat`, or a
+  `payload.bin`'s operations, decompressed one at a time. Nothing is extracted
+  to the cache, where the images of a few builds ran to tens of GB: on
+  2026-12-14 this Mac's cache held 48 GB of them, 18 from the Show's builds
+  alone at 1.3 GB each. An image read short, or whose bytes over the backup's
+  length do not match its sha256, stops the run before anything is written.
+- Reading in one pass needs each image's blocks in the order they sit in the
+  partition. On 2026-12-14 every OTA in `BUILDS`, 133 of them, was checked:
+  the 59 in the cache whole, and the other 74 by their transfer list or
+  payload manifest alone, fetched with HTTP range requests of 79 to 132 KiB
+  each. Every transfer list's `new` ranges rise, and every payload operation
+  writes one extent past the one before. Streaming every catalog image of the
+  59, 293 in all, gave the sha256 the catalog holds, over its length: a block
+  OTA pads `boot`, `lk` and `tee` with zeros to a whole 4 KiB, and the
+  catalog's length leaves the padding out. One pass over a `/system` took 3 to
+  16 s on the Mac. An OTA whose blocks come out of order stops the run, rather
+  than build the image in a file. On 2026-12-14 a rooted 8888 biscuit was
+  backed up and restored this way from the Linux container: the backup's
+  `/system` slots kept the same 327 blocks in the same runs as one taken that
+  morning by extracting, in 4 min 27 s in all, and the restore rebuilt every
+  area from the stream to the bytes the backup read. The cache's existing
+  `stock-biscuit-8888` was left as it was.
 - A partition the backup holds as one gzip copy, with no OTA image in it, is not
   rebuilt to a file. Its copy is unpacked in memory, and its size and sha256
   must match the backup's as for any other area. Then the copy itself is the
@@ -1266,19 +1391,22 @@ unlock's, not the stock bytes.
   `fastboot --help` for `-S`, the stock target included, because a route to
   stock can pass through fastboot. Old releases, run with no device, set
   these floors.
-- Downloads go to `$XDG_CACHE_HOME/firebreak` (default `~/.cache/firebreak`),
-  or `%LOCALAPPDATA%\firebreak` on Windows. The script moves what the old
+- Downloads go to `$XDG_CACHE_HOME/firebreak` (default `~/.cache/firebreak`), or
+  `%LOCALAPPDATA%\firebreak` on Windows. The script moves what the old
   `overdub-firmware`, `overdub-root` and `overdub-stock` directories hold into
-  it before it reads the cache, so an interrupted downgrade's marker
-  survives. A name already in the new directory stays in the old. Each
-  is checked against a pinned SHA-256 before use and on every run. A stock
-  build's extracted images go to `stock-<device>-<build>`, named for the
-  device because a build number does not name one build: biscuit's OTAs and
-  radar's share numbers while shipping different firmware, and a block-style
-  OTA keeps a `system.img` whose sidecar hash matches, so the other device's
-  image would have been written with nothing to catch it. A folder from
-  before that keeps its old name, is never read again, and holds its images
-  until the cache is cleared. The amonet
+  it before it reads the cache, so an interrupted downgrade's marker survives. A
+  name already in the new directory stays in the old. Each is checked against a
+  pinned SHA-256 before use and on every run. `stock` extracts its build's
+  images into a `stock-<serial>` folder in the cache and deletes it when the run
+  ends, even a run that fails or is stopped, and before it extracts, for a run
+  killed before it could: kept, the images came to about 1 GB a build, and
+  nothing read them again but a second `stock` to that build, which can extract
+  them again. A fresh folder also cannot hand one device's image to another:
+  biscuit's OTAs and radar's share build numbers while shipping different
+  firmware, and a block-style OTA keeps a `system.img` whose sidecar hash
+  matches, so a folder named only by its build once could. The
+  `stock-<device>-<build>` and `stock-<build>` folders of earlier releases are
+  never read again and hold their images until the cache is cleared. The amonet
   trees unpacked from the two zips are not, and neither is the system image
   built from Fire OS's.
 - The system image's directory is named after the zip's hash, so a new zip
@@ -1400,14 +1528,38 @@ unlock's, not the stock bytes.
   checks the entry first: under `PYTHONSAFEPATH` Python adds no such directory.
 - `adb get-state` reports `unauthorized` on stderr, so the script reads both
   streams.
-- Without `ANDROID_SERIAL`, the run uses the one Echo on USB in
-  `adb devices -l`, and ignore network adb: a rooted Echo with tcp/5555 open
-  would make `adb get-state` answer `more than one device/emulator`.
-  The run picks again on every poll, because each reboot drops the Echo
-  off USB. With two Echo devices on USB the run stops and asks for
-  `ANDROID_SERIAL`, which fastboot follows too.
-- An `ANDROID_SERIAL` of the form `host:port` is refused: TWRP starts no
-  Wi-Fi, and fastboot and the bootrom are USB-only.
+- The run uses the one Echo on USB in `adb devices -l`, and ignores network
+  adb: a rooted Echo with tcp/5555 open would make `adb get-state` answer
+  `more than one device/emulator`. The run sets `ANDROID_SERIAL` to that
+  Echo's serial, which fastboot follows too, and picks again on every poll,
+  because each reboot drops the Echo off USB.
+- firebreak works on one Echo at a time, and every poll stops the run when
+  more than one is on USB, in any mode: it counts the devices the USB scan
+  above lists, and names their products. It counts only what an Echo shows:
+  a product an Echo names itself by, a TWRP model on TWRP's ID, or the
+  bootrom, preloader or fastboot IDs. The scan's vendors also cover MediaTek
+  Wi-Fi adapters and Amazon's Kindles, and its Google IDs a phone in
+  `mtp,adb`, and none of them may stop a run on that count. Raw USB that
+  finds two bootroms stops the run as well, rather than read as no bootrom.
+  adb and fastboot stop on a second device of their own too, and so do both
+  ways into a bootrom, raw USB and a serial port, which would otherwise take
+  the first they found. A count across the modes is needed because each
+  probe sees only its own: one Echo in Fire OS and another in its bootrom
+  each give their probe one device.
+- adb's pick passes over a device that `adb devices -l` names as something
+  else: its `device:` field, without `_puffin`, is no Echo's codename, and
+  its `model:` is no Echo's model. Otherwise a phone with USB debugging, on
+  USB while the Echo has no adb, would be read as the Echo, and a rooted
+  one as `rooted`, which the donut's route to TWRP answers by writing that
+  device's `misc`. An `unauthorized` device lists neither field, so it still
+  counts: an Echo locked to another key shows that way. On 2026-12-19 a
+  donut in TWRP listed `model:Echo_Dot__3rd_Gen_ device:donut`.
+- A user's `ANDROID_SERIAL` is dropped at the start of a run, with a
+  warning, because it cannot pick an Echo in every mode: a bootrom and a
+  preloader give USB no serial, so a run pinned to one would lose its Echo
+  at the step that writes its bootloaders, or not tell it from another. It
+  is dropped from the environment, too, so that no adb or fastboot the run
+  starts follows it.
 - Windows 11's adb prints no `usb:` field, so there a line counts as USB unless
   its serial is `host:port` or `emulator-*`.
 
@@ -1749,10 +1901,73 @@ unlock's, not the stock bytes.
 | target | ends in | stops at |
 | --- | --- | --- |
 | `unlock fireos5` | amonet v1.1.0, TWRP 3.7.0_9-bboe2, rooted Fire OS 5.5.5.4 | amonet-fireos5-bboe-booted |
-| `unlock fireos5 [--factory-reset]` on the Echo Spot | amonet-rook v2.0.0's TWRP, root adb on Fire OS 5.5.6.9-9181 (690918120); its `/system` written only over an older build, or with `--factory-reset` | rooted |
-| `unlock fireos6 [--factory-reset]`, the default | amonet v2.0.1's TWRP, `boot-root.zip` on the Fire OS 6 installed; with `--factory-reset`, or no Fire OS 6 installed, on the default build, 8888, in both slots | unlocked-booted |
+| `unlock fireos5 [--no-factory-reset]` on the Echo Spot | amonet-rook v2.0.0's TWRP, root adb on Fire OS 5.5.6.9-9181 (690918120), the Echo erased and `/system` written; with `--no-factory-reset`, its `/system` written only over an older build | rooted |
+| `unlock fireos6 [--no-factory-reset]`, the default | amonet v2.0.1's TWRP, `boot-root.zip` on the default build, 8888, in both slots, the Echo erased; with `--no-factory-reset`, on the Fire OS 6 installed, 8888 installed over an older one | unlocked-booted |
+| `unlock fireos6 --to BUILD [--no-factory-reset]` | the same on `BUILD`; with `--no-factory-reset`, refused over a newer build | unlocked-booted |
 | `stock [BUILD]` | Amazon's Fire OS 6 `BUILD`, the default build when left out, the whole Echo erased | stock-booted |
 
+- An unlock erases by default, because an Echo that comes to it from stock
+  carries a setup firebreak never made, and an erase is the state each
+  route was measured from. An Echo already rooted on the build the run
+  needs is the exception: its setup is the user's own, and nothing has to be
+  installed, so it is rooted again in place. The run tells it from its
+  slot: a rooted mark, `adb_keys` or the blocked update hosts, and no
+  locked stock fastboot seen earlier in the run. On the Echo Spot and the
+  Echo Show 5 only the blocked hosts mark it. A read that is cut, or a
+  slot that does not mount, stops the run: it says nothing about what the
+  Echo holds. A run that finds rooted Fire OS started and only changes its adb
+  keeps the setup whatever the slot's mark or build. `--factory-reset` erases a
+  rooted Echo too, which is the way to wipe one before it changes hands.
+- A run that erases asks before the first stage that writes, and `--force`
+  answers it. An unlocked fastboot or amonet v2's TWRP waits until the slot is
+  read, since a rooted Echo there keeps its setup. The Fire OS 5 chain's TWRP
+  does not wait: the next write leaves Fire OS 5 unable to start. In the
+  bootrom the run cannot read the slot, so the question says that an Echo
+  already rooted on the build keeps its setup. On a kamakiri device it comes
+  after the watchdog is off, or a slow answer would lose the bootrom.
+- `--no-factory-reset` brings back the install over the data, which moves only
+  forward: an older build over a newer one's `/data` was never measured.
+- `--to` is for a tool that expects one exact build, such as echo-dot-assist.
+  It asks before a build that is not verified on the Echo, as `stock` does,
+  and `--force` answers it. Any build other than `BUILD` counts as one to
+  replace, newer ones too. With `--no-factory-reset`, a Fire OS 5 Echo and a
+  `BUILD` below 4315 stop, because the setup moves through 4315. Measured on
+  2026-12-27 on a rooted 8888 biscuit: `--to 8138` erased it and installed
+  8138 in both slots in 7 steps, 3 min 39 s. A second `--to 8138`, booted and
+  from TWRP, rooted it in place and kept a file in `/data`. A plain `unlock`
+  then put 8888 back over its data.
+- Measured with the erase as the default on 2026-12-27, on the same biscuit
+  rooted on 8888, with no terminal: a plain `unlock`, and one with
+  `--factory-reset`, wrote nothing and kept a file in `/data`. The second was
+  an alias for the default then. `--to 8138 --no-factory-reset` was refused
+  over 8888, and `--to 8138` stopped at the erase question, both before any
+  write. `--to 8138 --force` erased it and installed 8138 in 7 steps, 3 min 34
+  s. `unlock --no-factory-reset --force` then installed 8888 over 8138 in 6
+  steps, 3 min 32 s, and kept a file in `/data`. With `--factory-reset` made
+  to erase a rooted Echo, the same day on 8888: without a terminal, and with a
+  `no` typed at one, it wrote nothing and kept the file. A `yes` erased the
+  Echo and installed 8888 in 7 steps, 3 min 42 s. A plain `unlock` from TWRP
+  asked nothing and kept the file.
+- An adb lock change was measured on 2026-12-27 on the same biscuit, booted on
+  rooted 8888: `unlock --insecure-adb` and then `unlock` asked nothing, took
+  about 1 min each and kept `/data`. So did an `unlock` with `adb_keys` and
+  the blocked hosts taken out of both slots, as firebreak 1.1.x left them.
+  From stock 8888 in its locked fastboot, `unlock` asked before any write, a
+  `no` left the bootloader locked, and a `yes` erased and rooted it in 8
+  steps, 4 min 1 s. `stock` asked once, and took 17 steps, 2 min 43 s.
+- The kamakiri question was measured on 2026-12-28 on a donut on rooted 8888,
+  taken into its bootrom by the button. `unlock` asked there, and said that an
+  Echo already rooted on 8888 keeps its setup. After a `yes` it skipped every
+  bootloader write, erased nothing, and kept `/data` and its Wi-Fi network, in
+  14 steps, 1 min 41 s. The answer came within 10 s, so this run does not
+  show that the bootrom outlives a slow one. The `twrp` run of 2026-12-19
+  does, with an answer after about a minute.
+- The one-slot rules were measured on 2026-12-28 on an Echo Spot on rooted
+  690918120. A plain `unlock`, from TWRP and booted, asked nothing and kept
+  `/data`. `--factory-reset` wrote nothing without a terminal, and nothing
+  after a `no`. A `yes` erased the Spot and rooted it again in 7 steps, 9 min
+  10 s, and `restore --only-userdata` then put its setup back in 4 min. No
+  Echo Show 5 (2nd Generation), the other one-slot Echo, has run these.
 - Each poll picks the stage for the state found and the target, so a run
   goes from any state to any target, a rooted Echo included. Every state has
   at most one stage per target, so a table does what a search over the
@@ -1776,12 +1991,11 @@ unlock's, not the stock bytes.
 
 ### Install: Fire OS 6 with boot-root.zip
 
-- With `--factory-reset`, the XDA procedure: in the device's amonet TWRP it runs
+- By default, the XDA procedure: in the device's amonet TWRP it runs
   `twrp wipe cache`, `twrp format data`, and `twrp install` of the OTA twice,
   with a reboot into recovery between, then `twrp install` of
-  `boot-root.zip` and a reboot. A run with `--factory-reset` reboots an Echo
-  already rooted on Fire OS 6 into TWRP for it. Without the flag, that Echo is
-  at the goal and the run changes nothing.
+  `boot-root.zip` and a reboot. An Echo already rooted on the build is at
+  the goal, and the run changes nothing.
 - It pushes the OTA to `/sdcard` before each install. A `/sdcard` on a
   `/data` that did not mount is TWRP's RAM: the push and its read-back pass,
   and the reboot loses the file.
@@ -1828,31 +2042,32 @@ unlock's, not the stock bytes.
   write with `conv=notrunc`, where TWRP has it. The Show's TWRP `dd` answers
   `Invalid argument` at any offset of 2 GiB or more, and its range lies past
   that, so on 2026-12-13 its plain `dd` stopped the wipe before the format,
-  first at the write and then at the read. `mke2fs` zeroes the
-  filesystem's last blocks itself, so blocks at the very end would read zeros
-  whether the discard took or not. Where the last block group is too small,
-  `mke2fs` leaves it out and discards only up to the shorter end, so the range
-  and the old blocks around it keep their bytes, and the warning is right
-  there too. The run counts the blocks as `blockdev --getsz` over 8, not
-  `--getsize64` over 4096: the Spot's shell is 32-bit, and its `userdata`
-  byte count, 5,742,313,984, wraps there, so the 1 MiB landed at block
-  352,844 of 1,401,932 rather than at 1,401,420. In TWRP 3.7.0_9-0 on a
-  radar and a biscuit and in 3.7.0_9-bboe2 on the same biscuit, 2026-12-12,
-  `blockdev` is toybox's, and both counts gave the same block: 323,067,
-  325,115 and, on Fire OS 5's table, 268,672. Zeros mean the discard took.
-  Anything else gets a warning that what userdata held may still be
-  readable, naming TWRP's version and kernel and asking for `report`'s
-  output, which names the eMMC, and the run goes on
-  as before. A file the run leaves on `/data` before the format has to be gone
-  after it, and `/sdcard` mounted, or the run stops before it installs.
-  The eMMCs here all zero a discarded block, an FJ25AB and a P1J94M biscuit,
-  an H4G2a donut and a P1J94M radar, read on 2026-12-08
-  and 2026-11-10, so nothing overwrites userdata where the discard did not
-  take. Each advertises secure erase and trim, `0x55` in EXT_CSD byte 231, and
-  reads an erase as zeros, byte 181. Those bits say what the eMMC supports,
-  not what a plain discard, which `mke2fs` sends, returns, so the run reads
-  instead. Writing zeros over a biscuit's 1.27 GB of userdata, tried by hand
-  with the check forced to fail, took 115 s.
+  first at the write and then at the read. With `toybox dd`, `unlock
+  --factory-reset` then passed the same day on a biscuit and a radar on rooted
+  8888, the wipe taking 8 s and 4 s. `mke2fs` zeroes the filesystem's last
+  blocks itself, so blocks at the very end would read zeros whether the
+  discard took or not. Where the last block group is too small, `mke2fs`
+  leaves it out and discards only up to the shorter end, so the range and the
+  old blocks around it keep their bytes, and the warning is right there too.
+  The run counts the blocks as `blockdev --getsz` over 8, not `--getsize64`
+  over 4096: the Spot's shell is 32-bit, and its `userdata` byte count,
+  5,742,313,984, wraps there, so the 1 MiB landed at block 352,844 of
+  1,401,932 rather than at 1,401,420. In TWRP 3.7.0_9-0 on a radar and a
+  biscuit and in 3.7.0_9-bboe2 on the same biscuit, 2026-12-12, `blockdev` is
+  toybox's, and both counts gave the same block: 323,067, 325,115 and, on Fire
+  OS 5's table, 268,672. Zeros mean the discard took. Anything else gets a
+  warning that what userdata held may still be readable, naming TWRP's version
+  and kernel and asking for `report`'s output, which names the eMMC, and the
+  run goes on as before. A file the run leaves on `/data` before the format
+  has to be gone after it, and `/sdcard` mounted, or the run stops before it
+  installs. The eMMCs here all zero a discarded block, an FJ25AB and a P1J94M
+  biscuit, an H4G2a donut and a P1J94M radar, read on 2026-12-08 and
+  2026-11-10, so nothing overwrites userdata where the discard did not take.
+  Each advertises secure erase and trim, `0x55` in EXT_CSD byte 231, and reads
+  an erase as zeros, byte 181. Those bits say what the eMMC supports, not what
+  a plain discard, which `mke2fs` sends, returns, so the run reads instead.
+  Writing zeros over a biscuit's 1.27 GB of userdata, tried by hand with the
+  check forced to fail, took 115 s.
 - After the wipe in the same run, each file the run pushes to `/sdcard` is
   zeroed before the delete. A deleted file's blocks still hold its bytes, TWRP
   does not discard them, and a backup reads the whole partition. The wipe
@@ -1919,7 +2134,7 @@ unlock's, not the stock bytes.
 - `RC=0` alone does not show that the zip patched anything: it skips a slot
   with no `default.prop` and still ends with 0. The run also needs the zip's
   `slot _a: neutering ota updates` line, for the active slot, in TWRP's log.
-- Without `--factory-reset` the run skips the wipes. It mounts the active
+- With `--no-factory-reset` the run skips the wipes. It mounts the active
   slot's `system` read-only and reads `ro.build.version.name`. The target's
   build, or a newer one, gets `boot-root.zip` over what is there. The zip
   finds its targets in any build: the adbd site by a byte pattern, the
@@ -1973,7 +2188,7 @@ unlock's, not the stock bytes.
   Read on hardware, 2026-12-07: a donut on stock 8349, unlocked through its
   bootrom, was not asked, and the same donut restored to rooted 8349 was.
 - A slot with neither Fire OS 5 nor Fire OS 6 leaves nothing to keep, so the
-  run installs the target's build as `--factory-reset` does. A slot with Fire
+  run installs the target's build as a reset does. A slot with Fire
   OS 5 takes the move below, or stops. The OTA downloads in the background
   either way. A read without its `build-ok` marker stops the run: a USB drop
   must not lead to a wipe.
@@ -2047,6 +2262,11 @@ unlock's, not the stock bytes.
   `/adb_keys` equal to the Mac's key and labeled `adb_keys_file`. The Mac
   got a root shell over USB and Wi-Fi; a second adb server with a new key
   got `offline`.
+- Measured on an Echo Link on 5411, 2026-12-20, over Ethernet from the
+  Raspberry Pi that ran its `unlock`: `ro.adb.secure` 1, adbd on port 5555,
+  and `/adb_keys` held the Pi's key alone. The Pi got a root shell. A second
+  computer with another key got `unauthorized` and no shell, and
+  `/adb_keys` and `/data/misc/adb` did not change.
 - Fire OS 6 has no Android framework: `/system` has no `framework` directory
   and no `app_process`, so `pm` cannot run and the updater cannot be hidden
   as on Fire OS 5. The update client is the native `otad` service. It reads
@@ -2194,7 +2414,7 @@ moved the setup in 37 s.
   `migrated`, and sets `MIGRATION_PUFFIN_FINISH`. On failure it sets
   `MIGRATION_PUFFIN_FAIL`, and its rollback service switches to the other
   slot.
-- So without `--factory-reset`, a slot that holds Fire OS 5.5.5.4 takes that
+- So with `--no-factory-reset`, a slot that holds Fire OS 5.5.5.4 takes that
   path. firebreak writes 4315's boot and then its system to both slots,
   installs `boot-root.zip` over them and blocks updates there, starts it, and
   waits up to 10 minutes for `MIGRATION_PUFFIN_FINISH` and a non-empty
@@ -2288,7 +2508,7 @@ moved the setup in 37 s.
   `MIGRATION_CSM_FINISH` and `init.svc.csm2puffin` to read `stopped`.
 - So a run that finds the Dot already in its Fire OS 5 chain's TWRP, as
   `backup` and `twrp` leave it, writes nothing there unless it passed the
-  check from Fire OS 5 itself or has `--factory-reset`. It stops and says to
+  check from Fire OS 5 itself or erases. It stops and says to
   run `reboot` first.
 - The check also hides `com.amazon.device.software.ota` and deletes
   `/cache/recovery/command` and `/data/ota_package/*.bin`. A queued update
@@ -2301,18 +2521,18 @@ moved the setup in 37 s.
   A 5.5.5.4 whose reports are missing, or not all 1, stops the run too.
 - radar stops the run on any Fire OS 5, before its system and data are
   written. A run that reached TWRP through the bootrom has written the unlock
-  chain by then, so the next run needs `--factory-reset`. Amazon offers
+  chain by then, so the next run has to erase. Amazon offers
   radar its own 4315, but the route was measured only on biscuit. radar
   runs amonet-radar's chain, and its 4315 and 5.5.5.4 were not read.
 - For these two stops, a run on a terminal asks first whether to erase the
-  Echo. A `yes` continues as `--factory-reset` from that point, so the
+  Echo. A `yes` continues as a reset from that point, so the
   unlock chain is not written twice. Two users on Discord, who got only the
   error, asked which command to run. `--force` does not answer the question,
   because the erase loses the setup. Without a terminal, or on any other
-  answer, the run stops and prints the whole command with `--factory-reset`.
-- Each move is asked for first: `Type yes to continue`, or `--force`. It
-  takes two more boots and the 4315 write, where `--factory-reset` takes
-  neither.
+  answer, the run stops and prints the whole command with
+  `--factory-reset`.
+- Each move is asked for first, as a question to answer yes, or `--force`. It
+  takes two more boots and the 4315 write, where a reset takes neither.
 - A run stopped after the 4315 write finds 4315 in the slot. While
   `rollback_required.txt` is still there, it starts 4315 again for the move
   before the upgrade. Boot goes first because the run reads a slot's build
@@ -2374,8 +2594,10 @@ locked fastboot gets the fastbrick, and in any TWRP the restore runs.
   device's default, because the verified list grew to every build, and it
   buried the options.
 - `--no-wait` was the flag that started the writes without the 10-second
-  countdown. `--force` does that now, and `--no-wait` is a hidden alias for it
-  until 2.0, with a warning.
+  countdown. The countdown is gone: a script ran through it, so `stock` asks
+  yes or no before its writes now, as every erase does, and a run with no
+  terminal stops there. `--force` answers it. `--no-wait` was then a hidden
+  alias for `--force`, and 2.0 removed it.
 - Each device has its own builds. biscuit's and radar's OTAs share build
   numbers but not firmware, so the run picks the build only after it knows
   the device. radar has 22, and 8888, Fire OS 6575.1, is what both of its
@@ -2537,8 +2759,22 @@ locked fastboot gets the fastbrick, and in any TWRP the restore runs.
   back in 9 min 8 s. Run again on the stock Dot, it reported nothing to restore
   and downloaded nothing.
 - `sgdisk`, `mke2fs`, `blockdev` and `md5sum` are looked for before the
-  countdown, because `sgdisk` and `mke2fs` are not reached until after 1.6 GB
+  question, because `sgdisk` and `mke2fs` are not reached until after 1.6 GB
   has gone in.
+- cache and userdata are formatted with `mke2fs`, which discards each
+  partition first. A discarded block reads back as whatever the eMMC chooses,
+  so the format gets the check the wipe in
+  [Install: Fire OS 6 with boot-root.zip](#install-fire-os-6-with-boot-rootzip)
+  has: 1 MiB of random bytes goes to the 256 blocks that end 256 blocks short
+  of userdata's end before the format, and is read back after it. Anything
+  but zeros gets the same warning, and the run goes on. The write and the
+  read each run in a subshell, so only `mke2fs` can stop this step. By then
+  boot0 is clear and the table is written, and a check that stopped the run
+  there would leave the Echo half restored. A `dd` that fails in either
+  subshell, as the Show's plain `dd` does at 2 GiB and past, gets a warning
+  that the check did not run, and the run goes on. Before this, the
+  format ran with no check, so a stock restore did not show whether the
+  discard took.
 - 4315 ships a block OTA in place of a `payload.bin`: `system.new.dat`
   with a transfer list, and boot, LK, TZ and the preloader as files in the
   zip. `system.img` is built from the list, which must be version 3 or 4
@@ -2585,8 +2821,13 @@ locked fastboot gets the fastbrick, and in any TWRP the restore runs.
 - The kernel must reread the table before cache and userdata are formatted.
   Against the old one, `mke2fs` would size userdata to amonet's cut.
 - The first run on an Echo saves that Echo's own table as
-  `current-gpt-<serial>.bin`, and later runs keep it rather than saving the
-  stock table over it.
+  `current-gpt-<serial>.bin` at the top of the cache, and later runs keep it
+  rather than saving the stock table over it. It sits outside the run's
+  `stock-<serial>` folder so that it outlives the run. Earlier releases saved it
+  in each build's `stock-<device>-<build>` or `stock-<build>` folder. When the
+  top of the cache holds none for the Echo, the oldest of those is copied there
+  instead of the table the Echo holds now, which an unlock since then may have
+  changed.
 
 ### The writes
 
@@ -3836,12 +4077,12 @@ alone would never have been enough.
 Its payload is two stages, and the second is the surprise: stage1 is only a
 loader, taking `0x4000` to place stage2 and `0x4001` to jump to it, and stage2
 then speaks the protocol this project already sends, down to the commands
-`firebreak/amonet/biscuit_v2_0_0.py` added. So
-`firebreak/kamakiri/donut_v1_0_0.py` is close to a copy of that client, with
-two differences. It pins two hashes rather than one, stage1's and stage2's. And
-it does not flush a read, where biscuit's client reads four bytes of the
-payload's own memory after every read to push the pipe along, because the kit
-reads straight back and never flushes.
+`firebreak/mediatek/payloads/amonet/biscuit_v2_0_0.py` added. So
+`firebreak/mediatek/payloads/kamakiri/donut_v1_0_0.py` is close to a copy of
+that client, with two differences. It pins two hashes rather than one, stage1's
+and stage2's. And it does not flush a read, where biscuit's client reads four
+bytes of the payload's own memory after every read to push the pipe along,
+because the kit reads straight back and never flushes.
 
 The `recovery` target works over fastboot even though a donut has no such
 partition: `getvar partition-size:recovery` comes back empty, `fastboot flash
@@ -3956,7 +4197,27 @@ Three things in the plan are this project's choice rather than the kit's:
   flash and does not outlive a power cycle. The command therefore has to come
   in the same payload session as the reboot, which is the order the kit uses,
   with five seconds after it for the eMMC to settle.
-- The kit resets no bootloader control block, and neither does the plan.
+- A donut that never reaches kamakiri's fastboot can be back in its bootrom.
+  One was reported on 2026-12-28 (#338): every write was a skip, and
+  `0e8d:0003` then came and went every few seconds with a dark ring. The run
+  only said to run it again. So the wait looks for the bootrom in its second
+  half and names it, with the power, the USB wiring and the button to check. A
+  donut that starts is in fastboot in about 8 seconds, before the run looks.
+  No donut here falls back like that, so only the unit tests cover it.
+- A donut whose button is still held as `fastboot reboot recovery` runs comes
+  back in kamakiri's fastboot in place of TWRP. One did on 2026-12-28, and the
+  run waited for a TWRP that nothing was starting, until the same command sent
+  by hand with the button free started it. So the run watches where the Echo
+  lands. A fastboot seen 10 s or more after the command is a return, since an
+  Echo that obeys has left by then. The run says to let go, waits 5 s and sends
+  the command again, and after three tries it stops and names the button. An
+  Echo that left fastboot in those 5 s is left to the run's own wait. A bootrom
+  seen meanwhile ends nothing, because a donut whose button is held passes
+  through its bootrom on its way back to that fastboot.
+- The bootrom step names its wait only where the bootrom is not there yet. A
+  run that has already opened the bootrom, to learn which Echo it is, printed
+  the same line twice.
+- The kit resets the bootloader control block, but the plan does not.
   `ResetBcb` writes `\0ABB\x01\x8f\0` at `0x360` of `misc`, and on a donut
   that offset holds A/B slot metadata, read as `\0ABB\x01\x8e\x8f\0`, so
   the step would change two bytes of slot state for no measured reason. That
@@ -3973,6 +4234,32 @@ Three things in the plan are this project's choice rather than the kit's:
   fastboot others, so the preloader takes the button when the bootrom has
   already passed it on. Letting go early boots the Fire OS. No short was
   needed either way.
+- After it says to let go, the run turns the bootrom's watchdog off and waits
+  5 seconds before it starts the payload, so that the button is up while the
+  payload reads the eMMC. On an Echo Input on 2026-12-04, with the same
+  bootrom and the same stage 2, a read of block 0 failed 5 s into the payload
+  while the button was still held. With the button let go first, 40 reads of
+  block 0 passed. That Input's eMMC later proved worn out, so the reading is
+  from one failing unit. The donut had never shown that failure, and its
+  plan pays the same 5 seconds. On 2026-12-19 a rooted donut with adb off
+  ran `twrp` with the wait: the payload started 8 s after the bootrom
+  answered, every write was skipped, and TWRP came 1 min 15 s into the run.
+- A `twrp`, `backup` or `restore` run asks whether to unlock in that same
+  step, after the wait, not before the hold. The question once came first,
+  because a bootrom answers for only about 40 seconds before its watchdog
+  restarts it, and a slow answer would have lost the hold. With the watchdog
+  off, the answer can wait. Measured on a rooted donut with adb off on
+  2026-12-19: the bootrom answered 13 s into `twrp`, the answer came about
+  a minute after the question, and the payload then started in 2 s, every
+  write was skipped, and TWRP came 2 min 14 s into the run. A `no` there
+  closes the port
+  and says the Echo waits in its bootrom until it is unplugged. A run with no
+  terminal and no `--force` therefore stops only after the hold.
+- A plan that clears boot0's header leaves the Echo with nothing but its
+  bootrom until the chain is written back. So while such a plan runs, the
+  run records that boot0 is erased, and a payload that drops partway gets
+  the messages for an erased boot0, not the usual wait for USB. The donut's
+  plan does not clear it, so its messages are unchanged.
 
 What is missing, and would stop a run driven from the command line, is the
 privileged call. On macOS libusb hands an unprivileged process the bootrom's
@@ -4905,7 +5192,8 @@ came back short or empty, read as a bootloader that declares no version,
 which admitted every build.
 `cannoli.admitted` then stops the run with `Fire OS 8349's TEE
 declares anti-rollback version 2, below the 3 this Echo's firmware already
-runs, so its eFuse would refuse it. Nothing was written`. An image that is
+runs, so its eFuse would refuse it. This run did not write slot A`. An
+image that is
 missing, mid-update or no FIT or bootloader firebreak can parse holds no
 version, so a factory unit's volumes and a recovery's refuse nothing, and a
 pinned OTA whose image declares none is refused itself. A read that fails
@@ -4961,9 +5249,10 @@ unlock made, on this computer and of this unlock, every file of it whole
 backup is reused without reading the Echo, and none can be made of a slot A
 mid-update. Without one, as after a stopped `stock`, the run stops before
 anything is written (`cannoli.NO_BACKUP`), rather than say it writes 8349
-and then stop at the backup. The firmware upgrade does not read
-the build: a factory unit's
-2022 launch firmware may be no surveyed build, and that upgrade is for it.
+and then stop at the backup. The firmware upgrade reads the build too, for
+the question about an older one below, and goes on where it reads none: a
+factory unit's 2022 launch firmware may be no surveyed build, and that
+upgrade is for it.
 
 TWRP in slot B and the loaders are made from the device's default build's OTA
 whatever the Dot holds, because 8349's kernel is the one that has run as a
@@ -4981,6 +5270,78 @@ asks before it restores a build no Echo has run, and `--force` answers.
 start with adb off as 8349's does. A Dot on 8888, or on any other build
 from 8149, is not stale, since its TEE, SCP and MCUPM already are 8349's,
 so it is asked nothing about the eFuse.
+
+`unlock --to BUILD` names a build as a layer does. It takes only one the
+Echo roots where it stands (`cannoli.rooted_in_place`, the test a layer
+gets), and is refused beside `--check` and Laser's `--select` options,
+which put no build on. The question about a build not `verified` is asked
+before slot A is written, and not as the command starts, as it is on the
+eMMC Echoes: on these routes an Echo already on `BUILD` is left as it is,
+and would otherwise be asked about a write that never comes. The build
+that goes on, from `--to`, from a layer or by a plain unlock, is compared
+with the one slot A holds (`cannoli.ask_older`) and asked about where it
+is the older, since the setup stays over the newer build's `/data`. One
+Echo Dot (5th Generation) has been reported that way, rooted 8349 over
+8888's on 2026-12-11, and nothing else of it is measured. From rooted Fire
+OS the question comes before the loader is started (`cannoli.rerooting`),
+and `SESSION.upgrade_confirmed` carries that into TWRP, where nothing asks
+it again. An upgrade puts a stock build in slot A that never ran on the
+Echo's `/data`, and the build that ran there can be read no more, so
+`stage_upgrade` asks the same question before it writes, of the build read
+of slot A: a unit can be on 8888 with the 2022 firmware, be brought to
+stock 8888, and `--to 8349` is still the older build for its `/data`. A
+listed build is compared on the launch firmware as on any other. That
+firmware settles one case alone, and on a Cannoli alone, the one whose
+table names a reading of it: a complete boot image of no listed build,
+since a factory unit's build is none the survey has read and predates
+every listed build. A Cheesecake's table names no reading, so there it
+settles nothing. Where slot A's boot image is incomplete, or is of a
+build firebreak does not list and the launch firmware does not settle
+it, nothing tells, so the question is asked there too
+(`cannoli.ask_maybe_older`), unless the build going on is the newest
+listed, which is older than no build firebreak lists. That exception
+has a limit: a build no survey has read may be newer than the newest
+listed one still, and the question does not reach that, since dropping
+the exception would ask every factory Cheesecake on a plain unlock,
+whose build is the newest listed. An incomplete image is asked about
+on the launch firmware as well: `boot_a` is written before the firmware
+volumes, so a unit on 8888 with that firmware, whose `stock` or `--to
+8888` stopped while the upgrade wrote `boot_a`, still carries the launch
+firmware, and else a plain `unlock` after that would put 8349 over
+8888's `/data` unasked. `cannoli.UPGRADED` holds the recovery serials
+whose upgrade in this run has begun: the root stage asks none of them
+again, since each was asked before anything was written. That record
+lives in the run, and the build that ran on the Echo's `/data` before
+the upgrade is gone from the Echo with it, so a run that stops once the
+upgrade has written `boot_a`, taken up again, compares the build going
+on with the stock build now in slot A, and not with the one that ran on
+`/data`. A `--to`, a layer or a plain unlock is asked about only where
+its build is older than that stock build. Where the first run asked
+about the older build, that was before the upgrade. Where it was
+`stock`, which asks nothing of a build, or named a build that was not
+older, as `--to 8888` on a unit on 8888, nothing was asked, and a plain
+unlock then puts 8349 over 8888's `/data` unasked. A layer or
+`--to` on a rooted Echo whose build firebreak does not list is
+refused before the loader starts (`cannoli.UNLISTED`): its boot image
+would name no build in TWRP, and the run would stop there with TWRP
+written to slot B. That refuses one case that went on before, such an
+Echo with firmware old enough to be upgraded first, since the upgrade
+writes a stock boot image over the unknown one. It is refused as the
+safer side.
+
+A question asked in TWRP comes after TWRP went to slot B, and one asked
+after an upgrade in the run comes after stock images went to slot A, so
+its refusal cannot say `Nothing was written`: `confirm()` takes the text,
+and `cannoli.refusal` says of this run that it did not write slot A, or
+that it wrote the stock build and its firmware there (`cannoli.so_far`),
+that the Echo is in TWRP, and to run the command again to be asked again.
+It says it of the run and not of the slot, since an earlier run may have
+left a half-written image in it. Each question is asked before what it
+asks about is written, so that holds.
+`--force` is named as answering every question rather than advised:
+someone who has just declined one may not want the one about the eFuse
+passed as well. The anti-rollback refusals of `cannoli.admitted` say the
+same of slot A.
 
 The UBI writer resolves volume names through sysfs, rejects mounted targets,
 and uses the character-device `UBI_IOCVOLUP` operation. Removing a busy
@@ -5514,7 +5875,8 @@ below, because the Spot has no bootrom to fall back on.
 
 Its root follows the Fire OS 6 routes rather than biscuit's Fire OS 5 one: no
 Magisk, adb locked to the computer's key over USB and Wi-Fi, and the Echo's
-setup kept unless `--factory-reset` asks for an erase.
+setup erased unless the Spot is already rooted on its build or the run has
+`--no-factory-reset`.
 
 #### Its install
 
@@ -5669,8 +6031,8 @@ setup kept unless `--factory-reset` asks for an erase.
 
 - While a run works in TWRP, the Spot's screen shows "Running firebreak" in a
   ring that fills with the run, in place of TWRP's own screen.
-  `scripts/screen_frame.py` draws each frame, its text and every position of
-  its ring, into `rook-screen-running.z` and `rook-screen-starting.z`.
+  `scripts/screen_frame.py` draws the frame, its text and every position of
+  its ring, into `rook-screen-running.z`.
 - The run covers the screen as soon as it reaches TWRP: `backup` and `restore`
   once TWRP names the device, and every other command before each stage it
   runs from TWRP. A cover whose loop still runs on the running frame is left
@@ -5688,7 +6050,7 @@ setup kept unless `--factory-reset` asks for an erase.
   hand. A host killed
   outright never gives it back; a restart of TWRP or of the Spot does.
 - The cover pushes the empty ring and the input floods first, 0.9 MB, stops
-  TWRP and draws the ring, then pushes the 17 MB of positions and starts the
+  TWRP and draws the ring, then pushes the 16 MB of positions and starts the
   loop. Measured on the Spot, 2026-12-12: TWRP's page showed 2 to 3 s past
   the run's first answer from TWRP when the cover pushed everything first,
   and the empty ring drew 0.4 s after the cover started with the split.
@@ -5719,24 +6081,11 @@ setup kept unless `--factory-reset` asks for an erase.
   bytes, and the kernel refuses the part event at its end. Holding TWRP on its
   action page with a waiting `twrp cmd` was tried too, and taps there do
   nothing, but the flood covers every page.
-- Before the stock restore's 10-second countdown, the ring fills over the 10
-  seconds under "Starting firebreak, tap to cancel". A tap or a volume button
-  cancels the run as Ctrl-C does, before anything is written. One
-  `getevent -c 1` waits on each device, and the run polls for the file the
-  first one to finish writes. Each waits in a subshell that redirects its own
-  input and output with `exec`. With the redirections on the subshell, as in
-  `(a && b) >/dev/null &`, `adb shell` waited for it to end. A `getevent`
-  still waiting after the countdown touches a file that nothing reads, and the
-  flood when TWRP gets its screen back ends it. Each countdown first deletes
-  the touched file, which such a `getevent` can leave after a later tap. When
-  the host's 10 seconds end, the run reads the touched file once more, so a
-  tap in the last moment still cancels. Mute is a switch that cuts the
-  microphones and sends no input event, so it cannot cancel. The countdown
-  ring has 200 positions, because one write takes about 40 ms and 500 would
-  fall behind in 10 seconds. Measured on the Spot, 2026-12-12: a tap and a
-  volume button each canceled, and with no input the countdown ran its whole
-  10 seconds. After the countdown, the run's ring comes back at the step the
-  run had reached.
+- The `stock` restore once counted down 10 seconds on this screen, and a tap or
+  a volume button canceled it. `stock` asks at the terminal now, so 2.0 removed
+  that ring, its frames and the wait for a tap. A backup on the Spot on
+  2026-12-28 then drew and filled the run's ring as before, and gave TWRP its
+  screen back at the end.
 - TWRP's own objects were tried first, on 2026-12-12. A progress bar added to
   its main page and driven by `twrp set` works, but every `twrp set` shows the
   action page for a frame, and the ring flickered at each update. A zip whose
@@ -5745,9 +6094,9 @@ setup kept unless `--factory-reset` asks for an erase.
   waits behind it.
 - TWRP's `dd` refuses `conv=`, so every write is plain `dd` with `seek`.
 - The ring has 500 positions; at 100 and 250 the steps showed as jumps. Each
-  position's write is the rows it changes, about 7 MB for all 500, pushed with
-  the countdown's 200. The positions ship built, 141 KB compressed for both
-  frames: built in Python while the cover started, they took 17 s in a stock
+  position's write is the rows it changes, about 6 MB for all 500. The
+  positions ship built, 76 KB compressed: built in Python while the cover
+  started, they took 17 s with the countdown's 200 in a stock
   run on the Spot, 2026-12-12, behind the OTA's checks on other threads, and
   about 1 s alone. A shell loop on the Spot does the drawing. At each step the
   run writes three numbers to a file: where the step starts, where it ends,
@@ -5769,7 +6118,7 @@ setup kept unless `--factory-reset` asks for an erase.
   does not know its count, the ring holds.
 - To end the ring, the run asks the loop to end and waits up to 3 seconds for
   it, so no ring write lands after TWRP resumes. A loop that has not ended by
-  then is killed, so a countdown or a resume never starts a second loop
+  then is killed, so a new cover never starts a second loop
   beside it. The loop works in integers, so
   it divides by the estimate before it scales by 90%, and a long step cannot
   overflow 32 bits.
@@ -5844,29 +6193,41 @@ the Spot's restore, below.
   --force` took 6 steps and about 1 min 22 s. The fastbrick took 8 s, TWRP
   came up 36 s later, the build read matched, so no `/system` write, and root
   adb answered 34 s after the boot image was written.
-- Not yet run on hardware: `--factory-reset`. Its wipe is the one `stock`
-  runs, which passed.
+- `unlock --factory-reset` ran on 2026-12-14 on macOS, from the Show rooted on
+  8892, 6 steps with the boot image written by 3 min 32 s. TWRP in 26 s, the
+  wipe in 4 s, 8892's `/system` in 177 s although it was already 8892, because
+  a reset reads no build, the hosts patch, the boot image, and rooted 8892
+  with no saved Wi-Fi and an empty `/data/adb`. Its last step was left open: a
+  run that starts at its goal marks that state passed, so the route did not
+  close the step when the Show came back to it, and the one-slot ending did
+  not either. It does now. A second run the same day, with the fix, took 6
+  steps and 6 min 3 s, root adb answering 149 s after the boot image was
+  written.
 
 #### Its stock restore
 
-- The target restores 8892, the build the unlock pins and the one build it
-  lists. cronos sets `full_restore` to false, so `stock` runs the Spot's
-  restore: boot0 is never cleared, every other write comes first, and the
-  preloader is written last, the second pair before the first.
+- The target restores 18 of the 19 builds ftvdb lists, 5411 to 8892, and 8892,
+  the build the unlock pins, when none is named. 8848 is left out: its LK is
+  `fbacd25-20260415_111709`, which amonet-cronos refuses, so a Show restored
+  to it could not be unlocked again. cronos sets `full_restore` to false, so
+  `stock` runs the Spot's restore: boot0 is never cleared, every other write
+  comes first, and the preloader is written last, the second pair before the
+  first.
 - cronos' OTA ships boot0 as one 1 MiB `images/preloader.img`, which its
   updater writes whole, where the Spot's ships the preloader and its two
-  headers apart. The layout inside is the Spot's: the headers at 0x0 and
-  0x800 point to copies at 0x1000 and 0x41000. The run takes each header from
-  the image, and each copy over the whole boot region its header names,
-  0x22000 bytes in 8892. An image whose two copies differ writes nothing.
-  The Spot's checks of the headers then apply as they are.
+  headers apart. The layout inside is the Spot's: the headers at 0x0 and 0x800
+  point to copies at 0x1000 and 0x41000. The run takes each header from the
+  image, and each copy over the whole boot region its header names, 0x22000
+  bytes in each build. An image whose two copies differ writes nothing. The
+  Spot's checks of the headers then apply as they are.
 - The image also holds a GPT from 0xfbe00 to its end. The kit's
   `preloader.img` holds one too, which differs from 8892's only in its GUIDs
   and CRCs. The restore writes nothing past the second copy, so the kit's
   stays.
 - amonet-cronos' LK and TZ are 8892's `lk.bin` and `tz.img`, byte for byte,
-  so as on the Spot only the preloader, `tee1`, `expdb`, `boot` and
-  `/system` change.
+  and every listed build ships the same two but 5411, whose LK is the
+  2022-01-28 `3c87b1c`. So on 8892 as on the Spot only the preloader, `tee1`,
+  `expdb`, `boot` and `/system` change.
 - `recovery` and `swdl` keep TWRP. 8892's `/system` holds
   `install-recovery.sh`, which builds stock recovery from `boot` on the first
   boot. Nothing in the OTA writes `swdl`, and its stock bytes were never read:
@@ -5880,6 +6241,18 @@ the Spot's restore, below.
   before its unlock. `fastboot reboot` then reached stock Fire OS, which showed
   on USB as `1949:01e1` with adb off after 149 s. The unlock from it is under
   Its install, and the Show's userdata came back from its backup after it.
+- Every other listed build was restored and unlocked from on the Show the same
+  day, on macOS, 8892 being the run above. 5411 and 6208 went `stock BUILD`, a
+  boot to stock, the 3-button fastboot hold, then `unlock`. Each stock boot
+  showed on USB in 145 s. The other 15, 6225 to 8890, went `stock BUILD`, then
+  `unlock` from the locked fastboot the restore ends in, so none of them was
+  booted. Every listed build ships the same preloader and headers, byte for
+  byte, and the same TEE, and 5411 and 6208 cover each LK the list holds:
+  5411's `3c87b1c` and the others' `44072a3`. Each stock run took 5 min 6 s to
+  5 min 30 s, 259 s to 284 s of it `/system`, and ended in fastboot, which
+  read `unlock_status: false` and the build's own LK. Each unlock took 5 min
+  35 s to 6 min 16 s over 7 steps, writing 8892's `/system` over the restored
+  build, and ended rooted on 8892. None failed.
 
 #### Its restore
 
@@ -5890,3 +6263,199 @@ the Spot's restore, below.
   written to `/data` after the backup was not there after the restore. `reboot`
   then reached `sys.boot_completed` 1 in 37 s with root adb, SELinux Enforcing,
   and its Wi-Fi network.
+
+### Echo Input
+
+#### Naming it
+
+- Its bootrom answers as a donut's does. On 2026-12-18 an Input read hardware
+  code `0x8167`, sub code `0x8a00`, hardware version `0xcb00`, software
+  version `0x1` and target config `0xe5`, each the donut's value. Nothing a
+  bootrom gives before the exploit tells the two apart. The ME ID is unique to
+  each chip, so it names no model.
+- So the hardware code now maps to every device that reports it. Where one
+  device has the code, the code names it, as before. Where several do, the
+  run first writes the bootrom's watchdog off. The bootrom then outlives the
+  answer and the kit's download that comes after the read. A device the run
+  already named is kept, and a run named as a device that does not share the
+  code is refused as before. Otherwise the run lists the devices and asks
+  which one this is. With `--force`, or where the input is
+  not a terminal, the run stops and names each `--device` that would answer
+  it. Each command takes `--device` for this one question, and for a device
+  that shares no bootrom it still refuses the option. The name answers only
+  the question: it does not name the Echo for any other step. The first
+  `stock` run on the Input started in its bootrom and was named a donut.
+- A run with no terminal, or with `--force`, that meets a donut in its
+  bootrom therefore needs `--device donut`, where the code once named it
+  alone. Telling the two apart without an answer would mean starting a
+  kit's payload before the run knows which kit fits, and a donut's kit on
+  an Input is not measured.
+- `twrp` that meets an unnamed Echo in its bootrom reads its hardware code
+  for this question alone. A code no two devices share stops the run there,
+  with no payload started, as it did before the question existed.
+- An answer is a guess that nothing has checked yet, so it is safe only
+  because of the IDME check. The Input's `device_type_id` is
+  `A1JJ0KFC4ZPNJ3`, read from its own IDME. Before any write, the kamakiri
+  route reads IDME and stops when that ID is not in it. A donut gives
+  `A32DOYMUN6DTXA` there, so a wrong answer stops the run with nothing
+  written.
+- Stock Fire OS starts with adb off, so a stock Input reads as `none`, and
+  the run names it from its USB product, `AEOCK`. From there it gets the
+  adb-off advice, the password and the hold that
+  [One command per entry point](#one-command-per-entry-point) covers, as a
+  donut does. Before `none` named an Echo, a run that started there met the
+  Input's bootrom with no name. On 2026-12-18 a run on an Input on stock
+  Fire OS, started with no `--device`, named it from `AEOCK`, asked for the
+  password, and then took the hold.
+
+#### Its misc command
+
+- firebreak reaches the Input's TWRP from Fire OS as it does a donut's: it
+  writes `boot-recovery` over the first 32 bytes of `misc` and sends a plain
+  reboot. On a donut, kaeru reads the command and clears it: its image holds
+  `%s: Bootloader command pending.`, `boot-recovery` and
+  `bootonce-bootloader`. The Input kit's kaeru holds none of the three. The
+  Input still reaches TWRP, because the LK's own recovery path reads
+  `boot-recovery`, but nothing clears it, TWRP 3.7.0_9-0 included. So every
+  later reboot started TWRP again.
+- Measured on 2026-12-18. A `backup` started from rooted Fire OS read `misc`
+  with `boot-recovery` in it, and a `restore` of that backup wrote it back, so
+  `firebreak reboot` landed in TWRP each time, which read as a boot loop.
+  Every other Echo backup here, the two donuts' included, holds an empty
+  command field. `bootonce-bootloader` written the same way started Fire OS
+  in 19 s rather than fastboot, and the field read as zeros afterwards.
+- So `keeps_recovery_command` marks the Input. Once TWRP answers, and again at
+  the end of a `restore` and before `reboot` leaves TWRP, firebreak zeroes the
+  first 32 bytes of `misc` where they hold the recovery command, and reads
+  them back. A backup then reads a clean `misc`, and a run stopped part way
+  does not leave the Input starting TWRP. Any other command is left alone.
+  Where the zeros do not read back, or `misc` cannot be read or written in
+  time, the run warns and goes on.
+- Up to 1.14.0, only `unlock`, `stock` and `restore` cleared it, since they
+  wait for TWRP through the step that does. `twrp` reached TWRP another way
+  and did not, and `reboot` did not either, so on 2026-12-20 an Input on
+  rooted 8888 that `twrp` took to TWRP started TWRP again on `reboot`, with
+  `boot-recovery` still in `misc`. Now any run that arrives in TWRP waits for
+  MTP and clears it there, and `reboot` clears it before it restarts. Where
+  MTP does not come up in 30 s, as when it is turned off in TWRP, they clear
+  it then and go on, rather than stop. The same day, on that Input, `reboot`
+  from that TWRP cleared it and started rooted 8888 in 19 s, and a `twrp` from
+  there reached TWRP with the field already zeros.
+- The same flag routes the restart between `unlock fireos6`'s two slot
+  installs. The donut asks for fastboot there, then for TWRP from it. On
+  2026-12-18 an Input asked that way started the new Fire OS 8888 with adb off,
+  and the run stopped after 120 s with no fastboot. The Input writes
+  `boot-recovery` and restarts, and the field is cleared once TWRP answers.
+- `firebreak fastboot` and `twrp` reach the Input's fastboot with `adb
+  reboot bootloader`, which the donut does not take. On 2026-12-19 an Input
+  on rooted 8888, on kamakiri's LK, took it and answered fastboot as
+  `CUPCAKE` with `unlock_status: true`, and `firebreak fastboot` then took
+  it there from rooted Fire OS in 6 s. `bootonce-bootloader` in `misc`
+  starts Fire OS instead, as above. Read in an emulator of the stock LK, the
+  kernel's reboot into the bootloader sets bit 2 of a watchdog register that
+  outlives the reset, the preloader leaves it, and the LK enters fastboot on
+  it. That stock side is not yet run on an Input.
+
+### Echo Link
+
+#### Naming it
+
+- The Link carries the MT8516 that the donut and the Input carry, and
+  kamakiri-sapphire's `stage1.bin` and `stage2.bin` are the donut kit's, byte
+  for byte. So the donut's client speaks to it, and the Link declares the
+  donut's hardware code, `0x8167`, which a Link's bootrom gave firebreak on
+  2026-12-20.
+- The code now names three devices, and the question lists all three. The
+  answer is checked as the Input's is: the Link's `device_type_id` is
+  `A27VEYGQBW3YR5`. Two Links read here hold it in IDME, whose first 64
+  blocks of boot1 begin `beefdeed`, and 5411's `build.prop` gives it as
+  `ro.product.config.type`. The Echo Link Amp, kyanite, has its own LK and
+  TEE, and the kit is not for it.
+- Read by hand on 2026-12-18, from a Linux host's udev log and from fastboot,
+  and through firebreak on 2026-12-20: stock 5411 shows `0e8d:2008` with the
+  product `AEOSP`, and rooted 5411, with adb on, `0e8d:201c`. kamakiri's
+  fastboot is `0bb4:0c01` and answers `getvar product` with `SAPPHIRE`. The
+  kit's TWRP 3.7.0_9-0 is `18d1:4ee2`, which udev logs as `Echo_Link`, the
+  product `Echo Link` with its space replaced, and gives `sapphire` as
+  `ro.product.device`. So the Link's models are `AEOSP` and `Echo Link`. The
+  TWRP's ID is not `18d1:d001`, so `twrp_models` would not match it, and the
+  name goes in `models` as biscuit's and radar's do.
+- 5411 starts with adb off, as the Input's stock builds do. Measured on
+  2026-12-20: after `stock 5411`, the Link showed only as `0e8d:2008`, and a
+  run with no `--device` named it the Echo Link from that and asked for its
+  bootrom, so it never asked which of the three it is.
+
+#### Its power and its button
+
+- The Link takes its power from its own adapter, not from USB, and its
+  micro-USB port is on the board, inside the case. So the case is opened to
+  reach it, and a hold is timed against the power plug, not the cable.
+- Held as the power goes in, the action button reaches the bootrom. Pressed
+  about a second after the power goes in and held about five seconds, it
+  reaches kamakiri's fastboot. Measured by hand on one Link on 2026-12-18: a
+  hold from the start reached the bootrom where fastboot was wanted. The
+  button is on the back. The kit's thread says the light cycles through
+  colors in kamakiri's fastboot. The released kit's kaeru adds a
+  `led_thread` that the copy run by hand lacked, so that light is not yet
+  seen here.
+
+#### Its misc command
+
+- The kit's kaeru holds `%s: Bootloader command pending.`,
+  `boot-recovery` and `bootonce-bootloader`, as the donut's does and the
+  Input's does not, in the copy run by hand and in the released kit, both
+  `V1.1.4.TB`. So the Link takes the donut's commands: firebreak writes
+  `bootonce-bootloader` for fastboot and `boot-recovery` for TWRP, and does
+  not clear `misc` as it does on an Input. Measured on 2026-12-20: from
+  rooted 5411, `twrp` reached TWRP in 17 s and `fastboot` reached kamakiri's
+  fastboot in 8 s, and the unlock's hop to the second slot asked for
+  fastboot from TWRP the same way.
+
+#### The kit, run by hand
+
+- On 2026-12-18 the kit's own scripts unlocked two Links outside firebreak.
+  They were a copy from before the thread. The released zip differs from it
+  only in kaeru, as above, and in the text of its scripts, README, AGENTS.md
+  and LICENSE: every other image, both payloads and the plan in `main.py` are
+  the same.
+  One had never taken an update and carried the 2018 preloader and LK; the
+  other carried 5411's. On the first, `bootrom-step.sh` wrote `tee2`, both
+  LKs, kaeru, the TEE payload and the preloader in under 15 s and restarted into
+  kamakiri's fastboot, and `fastboot-step.sh` started TWRP 3.7.0_9-0 with
+  `unlock_status: true`.
+- 5411, installed from that TWRP into both slots, started Fire OS. A power
+  cycle with the hold then reached kamakiri's fastboot, and `fastboot reboot
+  recovery` reached TWRP. The install left boot0 and `expdb` as the kit wrote
+  them, put `tee1` back to stock and rewrote `lk_b`.
+- The kit also zeroes the RPMB before it writes. The plan here leaves that
+  out, as the Input's does. On 2026-12-20 a Link unlocked without it started
+  rooted 5411 twice, once from a Link running another firmware and once from
+  stock 5411.
+- In those two runs the TEE and both LKs skipped, since the Link already held
+  the kit's, 5411's. So on 2026-12-20 the Link that never took an update had
+  its own 2018 preloader, LK, TEE and an empty `expdb` written back, read back
+  to match its factory dump, and `twrp --device sapphire` met it in its
+  bootrom: every write in the plan ran, the TEE in 13 s, both LKs in 3 s,
+  kaeru in 1 s, the TEE payload in 6 s and the preloader in 1 s. kamakiri's
+  fastboot came 6 s after the flag, and TWRP 17 s later. The payload had
+  waited 7 minutes at the question before it was answered.
+
+#### Its stock restore
+
+- `stock` takes 5411, the one build ftvdb has, and 5411 is verified:
+  `stock 5411`, then an `unlock` from it, ran on one Link on 2026-12-20, as
+  [measurements.md](measurements.md#whole-run-timings) records. Both LKs and
+  `tee2` skipped, since the kit's LK and TEE are 5411's, and the restore
+  wrote `tee1` and the preloader back and zeroed `expdb`, where kaeru lives.
+  So a restored Link has no `bootonce-bootloader`, and the next unlock starts
+  from its bootrom.
+
+#### Its boot-root.zip
+
+- The Link's thread attaches a `boot-root.zip` of its own. It is the shared
+  one without `patch/sepolicy/`, the two prebuilt policies, and its
+  `update-binary`, `updater-script`, `magiskpolicy32` and rules are the
+  shared one's, byte for byte. The prebuilt policies are used only when
+  `magiskpolicy` fails, and only for a policy whose md5 matches one of them,
+  so the route installs the shared zip on a Link too. On 2026-12-20 it rooted
+  5411 on a Link in 9 s, twice.

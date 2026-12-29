@@ -209,7 +209,7 @@ SOURCE = Download(
     url="https://xdaforums.com/attachments/kamakiri-donut-v1-0-0-zip.6384586/",
 )
 KAMAKIRI_V1_0_0 = Unlock(
-    author=RORTIZ2,
+    authors=(RORTIZ2,),
     device=DONUT,
     family="kamakiri",
     plan=(
@@ -268,10 +268,9 @@ CONFIG = DeviceConfig(
             goal=State.UNLOCKED_BOOTED,
             installs=FireOs6(build=DEFAULT_BUILD),
             name=FIREOS6,
-            summary=f"boot-root.zip's root adb on Fire OS 6 {DEFAULT_BUILD}, installed"
-            " over an older Fire OS 6 if need be, which keeps the Echo's setup;"
-            " with --factory-reset, Fire OS 6"
-            f" {DEFAULT_BUILD}, with the Echo erased.",
+            summary=f"boot-root.zip's root adb on Fire OS 6 {DEFAULT_BUILD}, with the"
+            " Echo erased; with --no-factory-reset, installed over an older Fire OS"
+            " 6 if need be, which keeps the Echo's setup.",
             unlock=KAMAKIRI_V1_0_0,
         ),
     ),

@@ -1,9 +1,10 @@
 #!/bin/sh
-# Usage: [DEVICE=radar|donut|rook|cronos] [START=no-light|twrp|stock-booted|unplugged|fireos5] [STOCK=BUILD] simulator/run.sh OUT TARGET [FLAG...]
+# Usage: [DEVICE=radar|donut|rook|cronos|cupcake|sapphire] [START=no-light|twrp|stock-booted|unplugged|fireos5] [STOCK=BUILD] simulator/run.sh OUT TARGET [FLAG...]
 # Create a fresh simulated Dot, or with DEVICE=radar an Echo (2nd
 # Generation), with DEVICE=donut an Echo Dot (3rd Generation), with
-# DEVICE=rook an Echo Spot (1st Generation) and with DEVICE=cronos an Echo
-# Show 5 (2nd Generation), whose button is held into its bootrom when firebreak asks, in stock fastboot or,
+# DEVICE=rook an Echo Spot (1st Generation), with DEVICE=cronos an Echo
+# Show 5 (2nd Generation), with DEVICE=cupcake an Echo Input and with
+# DEVICE=sapphire an Echo Link, whose button is held into its bootrom when firebreak asks, in stock fastboot or,
 # with START=no-light,
 # unplugged with boot0 erased and plugged in when firebreak asks for the
 # short. START=twrp starts it unlocked with amonet v2, in that TWRP, and
@@ -53,16 +54,16 @@ command -v timeout >/dev/null || { echo "run.sh needs timeout (coreutils)" >&2; 
     || { echo "the virtualenv's port hook is not active" >&2; exit 2; }
 if [ "$start" = fireos5 ]; then
     PYTHONUNBUFFERED=1 XDG_CACHE_HOME=$cache timeout 1500 env PYTHONPATH="$here/.." \
-        "$python" -m firebreak unlock fireos5 --no-update-check < /dev/null > "$out.fireos5.log" 2>&1 \
+        "$python" -m firebreak unlock fireos5 --force --no-update-check < /dev/null > "$out.fireos5.log" 2>&1 \
         || { echo "unlock fireos5 failed: see $out.fireos5.log" >&2; exit 1; }
     "$python" "$here/dot.py" register >/dev/null || exit 1
 fi
 set -- env PYTHONPATH="$here/.." "$python" -m firebreak "$target" --no-update-check "$@"
 : > "$out.log"
-if [ "$start" = no-light ] || [ "$start" = unplugged ] || [ "$device" = donut ]; then
+if [ "$start" = no-light ] || [ "$start" = unplugged ] || [ "$device" = cupcake ] || [ "$device" = donut ] || [ "$device" = sapphire ]; then
     (
         trap 'exit 0' TERM
-        until grep -qE "test point and plug it in|start it in its bootrom|on USB. Connect it|Waiting for an Echo to appear" "$out.log"; do sleep 0.5; done
+        until tr '\n' ' ' < "$out.log" | grep -qE "test point and plug it in|start it in its bootrom|on USB. Connect it|Waiting for an Echo to appear"; do sleep 0.5; done
         "$python" "$here/dot.py" plug >/dev/null
     ) &
     plugger=$!

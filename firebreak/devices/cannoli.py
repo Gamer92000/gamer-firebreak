@@ -146,7 +146,7 @@ class Upgrade:
 
 
 BL2_CANNOLI_V1_0_0 = Unlock(
-    author=GAMER92000,
+    authors=(GAMER92000,),
     device=CANNOLI,
     family="bl2",
     files={"adbd": ADBD, "tools": TOOLS, "ubivol": UBIVOL},

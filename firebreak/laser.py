@@ -18,14 +18,21 @@ from typing import TYPE_CHECKING
 import serial
 import serial.tools.list_ports
 
-from firebreak import cannoli, fireos, overlay
+from firebreak import cannoli, overlay
 from firebreak.cache import unpack
 from firebreak.devices import LOADER_UNLOCKS
 from firebreak.devices.cannoli import Backup, LoadRam, Repack
 from firebreak.devices.laser import LIMITS
-from firebreak.host import adb_shell, adb_state, fastboot_checked, stream, usb_serial
 from firebreak.mediatek import bl2, fit
 from firebreak.plugin import FastbootFlash, Reboot, Step, Write
+from firebreak.reach.host import (
+    adb_shell,
+    adb_state,
+    fastboot_checked,
+    stream,
+    usb_serial,
+)
+from firebreak.run.fireos import root
 from firebreak.states import State
 from firebreak.ubi import MOUNT, Volume, digest, require
 from firebreak.ubi import Recovery as Adb
@@ -678,6 +685,7 @@ def rescue(*, check: bool, force: bool, select: str | None, serial: str | None) 
             return
         confirm(
             force=force,
+            question=f"Select slot {select.upper()} again?",
             what=f"write the boot-control block that selects slot {select} again",
         )
         write(transport, "misc", misc_image(select))
@@ -737,9 +745,17 @@ def stage_loader() -> None:
     unlock = LOADER_UNLOCKS[ARGUMENTS.target.device]
     stock = ARGUMENTS.target.unlock is None
     if stock:
-        confirm(force=SESSION.no_wait, what=cannoli.stock_write(build=ARGUMENTS.build))
+        confirm(
+            force=SESSION.no_wait,
+            question=f"Restore stock {ARGUMENTS.build}?",
+            what=cannoli.stock_write(build=ARGUMENTS.build),
+        )
     elif not SESSION.upgrade_confirmed:
-        confirm(force=SESSION.no_wait, what=cannoli.first_write())
+        confirm(
+            force=SESSION.no_wait,
+            question=f"Unlock the {ARGUMENTS.target.device.title}?",
+            what=cannoli.first_write(),
+        )
     recovery = Recovery(usb_serial())
     transport = Transport(None)
     carrying = Carrying(
@@ -776,7 +792,12 @@ def stage_restore() -> None:
     recovery.check()
     recovery.carries()
     parts = cannoli.extracted(build=build)
-    confirm(force=SESSION.no_wait, what=cannoli.stock_write(build=build))
+    confirm(
+        force=SESSION.no_wait,
+        question=f"Restore stock {build}?",
+        refusal=cannoli.refusal(recovery),
+        what=cannoli.stock_write(build=build),
+    )
     Carrying(
         made=cannoli.Made(cannoli.nand().made),
         parts=parts,
@@ -808,7 +829,7 @@ def stage_root() -> None:
     """Carry out the plan from TWRP: back up, repack, write slot A, select it."""
     unlock = ARGUMENTS.target.unlock
     given = cannoli.layers()
-    key = fireos.lock_key()
+    key = root.lock_key()
     recovery = Recovery(usb_serial())
     recovery.check()
     recovery.carries()

@@ -34,13 +34,15 @@ from test_cannoli_repack import (
 )
 
 from firebreak import __main__ as main
-from firebreak import cannoli, cannoli_build, fireos, overlay, route, squashfs, ubi
+from firebreak import cannoli, cannoli_build, overlay, squashfs, ubi
 from firebreak import cannoli_repack as repack
 from firebreak.devices import BUILDS, DEFAULT_BUILDS, LOADER_UNLOCKS, TARGETS, brownie
 from firebreak.devices import cheesecake as declaration
 from firebreak.devices.cannoli import CANNOLI, LoadRam
 from firebreak.mediatek import fit
-from firebreak.plugin import FastbootFlash, Nand, Write
+from firebreak.plugin import FastbootFlash, FireOs6, Nand, Write
+from firebreak.run import route
+from firebreak.run.fireos import root
 from firebreak.states import State
 from firebreak.ui import FatalError
 
@@ -219,7 +221,16 @@ def rig(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Echo, 
     echo, loader = Echo(), Loader()
     asked: list[str] = []  # What firebreak asked to do, had it a user to ask.
     monkeypatch.setattr(cannoli, "asked", asked, raising=False)
-    monkeypatch.setattr(cannoli, "confirm", lambda *, what, **_: asked.append(what))
+    declined: list[str] = []
+    monkeypatch.setattr(cannoli, "declined", declined, raising=False)
+    monkeypatch.setattr(
+        cannoli,
+        "confirm",
+        lambda *, refusal="Nothing was written.", what, **_: (
+            asked.append(what),
+            declined.append(refusal),
+        ),
+    )
     monkeypatch.setattr(
         cannoli,
         "Recovery",
@@ -229,6 +240,7 @@ def rig(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Echo, 
     monkeypatch.setattr(cannoli, "usb_serial", lambda: SERIAL)
     monkeypatch.setattr(cannoli, "in_fastboot", lambda: False)
     monkeypatch.setattr(cannoli, "STALE", {})
+    monkeypatch.setattr(cannoli, "UPGRADED", set())
     made = tmp_path / "made"
     made.mkdir()
     for name in MADE:
@@ -434,6 +446,16 @@ def declares(data: bytes) -> int | None:
 
 def digest(path: pathlib.Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+# Aim the unlock at one Fire OS 6 build, as --to does.
+def exact(monkeypatch: pytest.MonkeyPatch, build: str) -> None:
+    aimed(cannoli, monkeypatch, "fireos6")
+    target = dataclasses.replace(
+        cannoli.ARGUMENTS.target, installs=FireOs6(build=build)
+    )
+    monkeypatch.setattr(name="exact", target=cannoli.ARGUMENTS, value=True)
+    monkeypatch.setattr(name="target", target=cannoli.ARGUMENTS, value=target)
 
 
 def flattened(blob: bytes) -> dict[str, dict[str, bytes]]:
@@ -644,8 +666,8 @@ def test_a_bootloader_declaring_more_than_the_build_s_stops_stock(
         FatalError,
         match=(
             r"Fire OS 8888's bootloader declares anti-rollback version 1, below the 2"
-            r" this Echo's firmware already runs, so its eFuse would refuse it. Nothing"
-            r" was written"
+            r" this Echo's firmware already runs, so its eFuse would refuse"
+            r" it. This run did not write slot A"
         ),
     ):
         cannoli.stage_restore()
@@ -747,7 +769,8 @@ def test_a_layer_made_for_another_build_is_put_on_the_echo(
     monkeypatch: pytest.MonkeyPatch, rig: tuple[Echo, Loader], tmp_path: pathlib.Path
 ) -> None:
     # An Echo on 8888 and a layer made for 8149: it is put on rooted 8149 with the
-    # layer in it, and asked first, since no Cheesecake has run rooted 8149
+    # layer in it, and asked twice: an older build over a newer one's /data rests on
+    # one report alone, and no Cheesecake has run rooted 8149
     repacked = repacking(monkeypatch, tmp_path)
     older = beside("8149", declaration.NAND.parts, monkeypatch)
     monkeypatch.setattr(
@@ -755,7 +778,9 @@ def test_a_layer_made_for_another_build_is_put_on_the_echo(
     )
     echo, _ = rig
     cannoli.stage_root()
-    assert cannoli.asked == [FIRST.format("8149")]
+    assert len(cannoli.asked) == 2
+    assert "puts Fire OS 6 8149 on it in its place" in cannoli.asked[0]
+    assert cannoli.asked[1] == FIRST.format("8149")
     assert repacked[0]["overlays"][0].build == "8149"
     assert echo.holds["boot_a"] == (older / "boot.img").read_bytes()
 
@@ -825,8 +850,8 @@ def test_a_u_boot_declaring_more_than_the_build_s_stops_stock(
         FatalError,
         match=(
             r"Fire OS 8888's U-Boot declares anti-rollback version 1, below the 2 this"
-            r" Echo's firmware already runs, so its eFuse would refuse it. Nothing was"
-            r" written"
+            r" Echo's firmware already runs, so its eFuse would refuse"
+            r" it. This run did not write slot A"
         ),
     ):
         cannoli.stage_restore()
@@ -1286,8 +1311,8 @@ def test_stock_refuses_a_build_whose_firmware_declares_less_than_the_echo_s(
         FatalError,
         match=(
             r"Fire OS 8888's TEE declares anti-rollback version 1, below the 2 this"
-            r" Echo's firmware already runs, so its eFuse would refuse it. Nothing was"
-            r" written"
+            r" Echo's firmware already runs, so its eFuse would refuse"
+            r" it. This run did not write slot A"
         ),
     ):
         cannoli.stage_restore()
@@ -1906,7 +1931,7 @@ def test_the_root_stage_backs_up_repacks_writes_slot_a_and_selects_it(
     assert repacked == [
         {
             "daemon": tmp_path / "adbd" / "adbd",
-            "key": fireos.adb_key(),
+            "key": root.adb_key(),
             "nand": declaration.NAND,
             "overlays": (),
             "recovery": echo,
@@ -2534,6 +2559,22 @@ def test_the_usb_init_is_cannoli_s_but_for_the_echo_s_name() -> None:
         "cannoli-usb-bind", "cheesecake-usb-bind"
     )
     assert "mt_usb" not in usb
+
+
+def test_to_8349_roots_a_cheesecake_on_8888_on_8349(
+    monkeypatch: pytest.MonkeyPatch, rig: tuple[Echo, Loader], tmp_path: pathlib.Path
+) -> None:
+    # --to 8349 on an Echo on 8888: asked about the older build over the newer one's
+    # /data, then about 8349 itself, since no Cheesecake has been restored to a build
+    repacking(monkeypatch, tmp_path)
+    older = beside("8349", declaration.NAND.parts, monkeypatch)
+    exact(monkeypatch, build="8349")
+    echo, _ = rig
+    cannoli.stage_root()
+    assert len(cannoli.asked) == 2
+    assert "puts Fire OS 6 8349 on it in its place" in cannoli.asked[0]
+    assert cannoli.asked[1] == FIRST.format("8349")
+    assert echo.holds["boot_a"] == (older / "boot.img").read_bytes()
 
 
 def test_waiting_for_twrp_adopts_the_recovery_that_answers_by_another_serial(

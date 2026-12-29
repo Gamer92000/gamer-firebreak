@@ -1,7 +1,9 @@
-"""Simulate an Echo Dot (2nd Generation), an Echo (2nd Generation) or an Echo
-Dot (3rd Generation) for firebreak.
+"""Simulate an Echo Dot (2nd Generation), an Echo (2nd Generation), an Echo
+Dot (3rd Generation), an Echo Spot, an Echo Show 5 (2nd Generation), an Echo
+Input or an Echo Link for firebreak.
 
-python3 simulator/dot.py create [--cache DIR] [--device biscuit|donut|radar]
+python3 simulator/dot.py create [--cache DIR]
+    [--device biscuit|cronos|cupcake|donut|radar|rook|sapphire]
     [--runner PID]
     [--start fastboot|no-light|stock-booted|twrp] [--stock BUILD]
 python3 simulator/dot.py plug
@@ -98,12 +100,6 @@ CRONOS_TABLE = (
     ("userdata", 7188480, 8085087),
 )
 DEFAULT_STOCK = "8349"
-DESCRIBE = """\
-import pathlib, sys
-from firebreak.survey import build_description
-for path in sys.argv[1:]:
-    print(build_description(data=pathlib.Path(path).read_bytes()))
-"""
 DETACH_SHELL = "mkdir -p /sim/run && cat > /sim/run/loops && /sim/bin/sim-boot detach"
 DEVICES_SECONDS = float(os.environ.get("FIREBREAK_SIM_DEVICES_SECONDS") or 0)
 DONUT_TABLE = (
@@ -161,6 +157,23 @@ else
     unset_adb_persistent_property
 fi
 """
+OTA_LKS = """\
+import hashlib, sys
+from firebreak.formats.android.ota import image_chunks
+from firebreak.commands.backup import catalog
+from firebreak.cache import CACHE
+from firebreak.devices import BUILDS, DEVICES
+from firebreak.commands.survey import build_description
+device = next(device for device in DEVICES if device.name == sys.argv[1])
+seen = set()
+for row in catalog(device=device):
+    path = CACHE / BUILDS[device][row.build].name
+    if row.image == "lk" and row.sha256 not in seen and path.is_file():
+        seen.add(row.sha256)
+        data = b"".join(image_chunks(name="lk", update=path))[: row.size]
+        md5 = hashlib.md5(data, usedforsecurity=False).hexdigest()
+        print(row.size, md5, build_description(data=data), sep="\\t")
+"""
 PUSH_SHELL = 'cat > "$1" && { [ "$2" = 0 ] || chmod 666 "$1"; }'
 ROOK_TABLE = (
     ("kb", 2048, 2048),
@@ -177,6 +190,7 @@ ROOK_TABLE = (
     ("cache", 3533824, 524286),
     ("userdata", 4058110, 11215457),
 )
+SAPPHIRE_TABLE = (*DONUT_TABLE[:-1], ("userdata", 4475904, 3257311))
 SECTOR = 512
 SERIAL = "G090SIM000000001"
 SHELL_UID = 2000
@@ -255,6 +269,24 @@ DEVICES = {
         },
         "table": CRONOS_TABLE,
     },
+    "cupcake": {
+        "boot_bytes": 4194304,
+        "default_stock": "8338",
+        "device_type": "A1JJ0KFC4ZPNJ3",
+        "hardware": 0x8167,
+        "kaeru": "bin/kaeru-cupcake.bin",
+        "kaeru_reads_misc": False,
+        "kit": "kamakiri-cupcake-v1.0.0.zip",
+        "model": "AEOCK",
+        "sectors": 7634944,
+        "stocks": {
+            "8338": {
+                "lk": "6f7225e-20230407_012241",
+                "name": "Fire OS 6.5.7.5 (NS6575/8338)",
+            },
+        },
+        "table": DONUT_TABLE,
+    },
     "donut": {
         "boot_bytes": 4194304,
         "device_type": "A32DOYMUN6DTXA",
@@ -317,6 +349,23 @@ DEVICES = {
         },
         "table": ROOK_TABLE,
     },
+    "sapphire": {
+        "boot_bytes": 2097152,
+        "default_stock": "5411",
+        "device_type": "A27VEYGQBW3YR5",
+        "hardware": 0x8167,
+        "kaeru": "bin/kaeru-sapphire.bin",
+        "kit": "kamakiri-sapphire-v1.0.0.zip",
+        "model": "AEOSP",
+        "sectors": 7733248,
+        "stocks": {
+            "5411": {
+                "lk": "6f7225e-20230407_000633",
+                "name": "Fire OS 6.5.6.4 (NS6564/5411)",
+            },
+        },
+        "table": SAPPHIRE_TABLE,
+    },
 }
 TABLE_BACKUP_SECTORS = 33
 TABLE_PRIMARY_SECTORS = 34
@@ -324,8 +373,10 @@ TOOL_CACHE = "firebreak"
 TWRPS = {
     "bboe": "3.7.0_9-bboe2",
     "cronos": "3.7.0_9-0",
+    "cupcake": "3.7.0_9-0",
     "donut": "3.7.0_9-0",
     "rook": "3.7.0_9-0",
+    "sapphire": "3.7.0_9-0",
     "v1": "3.2.3-0",
     "v2": "3.7.0_9-0",
 }
@@ -410,11 +461,17 @@ def adb(*, arguments: list[str]) -> int:  # ruff: ignore[complex-structure, too-
 def boot(*, into: str, state: dict) -> None:
     sim_boot(action="boot", state=state)
     known = state["known"]
+    updates = sorted(
+        path.name for path in (SIM_CACHE / TOOL_CACHE).glob("update-kindle-*.bin")
+    )
+    if updates != known.get("updates"):
+        known["ota_lks"] = ota_lks(device=state["device"])
+        known["updates"] = updates
     known["stock_lks"] = stock_lks(
         cache=pathlib.Path(state["cache"]),
         description=state["stock_lk"],
         device=state["device"],
-        named=known.get("stock_lks", []),
+        found=known["ota_lks"],
     )
     known["lk"]["stock"] = [found[:2] for found in known["stock_lks"]]
     spec = {
@@ -576,7 +633,7 @@ def create(
         )
     if "kit" in spec:
         with zipfile.ZipFile(cache / spec["kit"]) as kit:
-            tee = member(archive=kit, suffix="bin/tee-donut.bin")
+            tee = member(archive=kit, suffix=f"bin/tee-{device}.bin")
         stock[f"{BY_NAME}/tee1"] = stock[f"{BY_NAME}/tee2"] = tee
     device_type = (
         f"\0device_type_id\0{spec['device_type']}\0".encode()
@@ -750,7 +807,13 @@ def decide_kamakiri(*, facts: dict, into: str, lk: str, state: dict) -> dict:  #
     kaeru = identify(prefixes=facts["prefixes"].get("expdb", {}), table=known["kaeru"])
     description = stock_description(facts=facts, state=state)
     slot = facts["active"] or "a"
-    marker = kaeru and facts.get("misc_bootonce")
+    reads_misc = DEVICES[device].get("kaeru_reads_misc", True)
+    marker = kaeru and reads_misc and facts.get("misc_bootonce")
+    ignored = (
+        {"consumed": "misc", "consumed_bytes": BOOTONCE_BYTES}
+        if (kaeru and not reads_misc and facts.get("misc_bootonce"))
+        else {}
+    )
     recovering = kaeru and facts.get("misc_recovery")
     if into in FASTBOOT_INTO or marker:
         slots = {"current-slot": slot, "slot-count": "2"} if kaeru else {}
@@ -775,7 +838,7 @@ def decide_kamakiri(*, facts: dict, into: str, lk: str, state: dict) -> dict:  #
         if twrp is None:
             return {**none, "why": "swdl holds no TWRP this simulator knows"}
         return {
-            "consumed": "misc" if recovering else None,
+            "consumed": "misc" if recovering and reads_misc else None,
             "consumed_bytes": BOOTONCE_BYTES,
             "flavor": "twrp-3.7.0",
             "lk": lk,
@@ -796,6 +859,7 @@ def decide_kamakiri(*, facts: dict, into: str, lk: str, state: dict) -> dict:  #
         return {**none, "why": f"system_{slot} holds no OS this simulator knows"}
     if facts.get(f"root_adb_{slot}"):
         return {
+            **ignored,
             "flavor": "fire-os-6",
             "lk": lk,
             "mode": "device",
@@ -813,7 +877,7 @@ def decide_kamakiri(*, facts: dict, into: str, lk: str, state: dict) -> dict:  #
             },
             "uid": 0,
         }
-    return {"lk": lk, "mode": "unauthorized"}
+    return {**ignored, "lk": lk, "mode": "unauthorized"}
 
 
 def decide_one_slot(*, facts: dict, into: str, lk: str | None, state: dict) -> dict:  # ruff: ignore[too-many-return-statements]
@@ -885,18 +949,6 @@ def decide_one_slot(*, facts: dict, into: str, lk: str | None, state: dict) -> d
         "shell_protocol": not fire_os_5,
         "uid": 0,
     }
-
-
-def described(*, paths: list[pathlib.Path]) -> list[str]:
-    if not paths:
-        return []
-    return subprocess.run(
-        [str(WORK / "venv" / "bin" / "python"), "-c", DESCRIBE, *map(str, paths)],
-        capture_output=True,
-        check=True,
-        env={**os.environ, "PYTHONPATH": str(HERE.parent)},
-        text=True,
-    ).stdout.splitlines()
 
 
 def destroy() -> None:
@@ -1210,7 +1262,7 @@ def known_images(*, cache: pathlib.Path, description: str, device: str) -> dict:
                     ]
                 },
                 "recovery": {
-                    "donut": [member(archive=kit, suffix="bin/twrp-donut.img")]
+                    device: [member(archive=kit, suffix=f"bin/twrp-{device}.img")]
                 },
             }
         return {
@@ -1272,10 +1324,15 @@ def link_downloads(*, cache: pathlib.Path) -> None:
 
 def lk_held(*, facts: dict, known: dict) -> str | None:
     prefixes = facts["prefixes"].get("lk", facts["prefixes"].get("lk_a", {}))
-    found = [
-        name
+    matched = {
+        name: max(size for size, digest in images if prefixes.get(str(size)) == digest)
         for name, images in known["lk"].items()
         if any(prefixes.get(str(size)) == digest for size, digest in images)
+    }
+    found = [
+        name
+        for name, size in matched.items()
+        if name != "stock" or size >= max(matched.values())
     ]
     if "stock" not in found or len(found) == 1:
         return found[0] if found else None
@@ -1464,6 +1521,24 @@ def member(*, archive: zipfile.ZipFile, suffix: str) -> bytes:
         if name.endswith(suffix):
             return archive.read(name)
     raise KeyError(suffix)
+
+
+def ota_lks(*, device: str) -> list[list]:
+    lines = subprocess.run(
+        [str(WORK / "venv" / "bin" / "python"), "-c", OTA_LKS, device],
+        capture_output=True,
+        check=True,
+        env={
+            **os.environ,
+            "PYTHONPATH": str(HERE.parent),
+            "XDG_CACHE_HOME": str(SIM_CACHE),
+        },
+        text=True,
+    ).stdout.splitlines()
+    return [
+        [int(size), digest, name]
+        for size, digest, name in (line.split(sep="\t") for line in lines)
+    ]
 
 
 def partition_bytes(*, node: str, state: dict) -> int | None:
@@ -1883,7 +1958,7 @@ def stock_description(*, facts: dict, state: dict) -> str:
 def stock_lk(*, cache: pathlib.Path, description: str, device: str) -> bytes:
     if "kit" in DEVICES[device]:
         with zipfile.ZipFile(cache / DEVICES[device]["kit"]) as kit:
-            return member(archive=kit, suffix="bin/lk-donut.bin")
+            return member(archive=kit, suffix=f"bin/lk-{device}.bin")
     return (
         (f"SIM STOCK LK {description}\0product\0{device.upper()}\0")
         .encode()
@@ -1892,23 +1967,14 @@ def stock_lk(*, cache: pathlib.Path, description: str, device: str) -> bytes:
 
 
 def stock_lks(
-    *, cache: pathlib.Path, description: str, device: str, named: list[list]
+    *, cache: pathlib.Path, description: str, device: str, found: list[list]
 ) -> list[list]:
     own = stock_lk(cache=cache, description=description, device=device)
-    found = [[len(own), md5(data=own), description]]
-    known = {digest: name for _, digest, name in named}
-    unnamed = []
-    for path in sorted((SIM_CACHE / TOOL_CACHE).glob(f"stock-{device}-*/lk.img")):
-        data = path.read_bytes()
-        digest = md5(data=data)
-        found.append([len(data), digest, known.get(digest)])
-        if digest not in known:
-            unnamed.append(path)
-    names = iter(described(paths=unnamed))
-    for entry in found:
-        if entry[2] is None:
-            entry[2] = next(names)
-    return found
+    digest = md5(data=own)
+    return [
+        [len(own), digest, description],
+        *(entry for entry in found if entry[1] != digest),
+    ]
 
 
 def stock_rpmb() -> bytes:
@@ -2058,12 +2124,13 @@ def write_image(*, local: pathlib.Path, node: str, seek: int = 0, state: dict) -
 
 
 def write_kamakiri(*, state: dict) -> None:
+    device = state["device"]
     write_chain(
-        archive=DEVICES[state["device"]]["kit"],
+        archive=DEVICES[device]["kit"],
         images=(
-            ("tee1", "bin/tee-donut-payload.bin"),
-            ("expdb", DEVICES[state["device"]]["kaeru"]),
-            ("swdl", "bin/twrp-donut.img"),
+            ("tee1", f"bin/tee-{device}-payload.bin"),
+            ("expdb", DEVICES[device]["kaeru"]),
+            ("swdl", f"bin/twrp-{device}.img"),
         ),
         state=state,
     )

@@ -14,13 +14,19 @@ import time
 from typing import TYPE_CHECKING, NoReturn, TextIO
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from firebreak.plugin import Device
 
 ANSI_ESCAPE = re.compile(pattern=r"\033\[[0-9;]*[A-Za-z]")
 ARGUMENTS = argparse.Namespace(
-    build="", factory_reset=False, insecure_adb=False, target="", verbose=False
+    build="",
+    exact=False,
+    factory_reset=False,
+    insecure_adb=False,
+    reset_rooted=False,
+    target="",
+    verbose=False,
 )
 BOOT0_EMPTY = (
     "boot0 may hold no preloader until the last step, so an Echo that restarts"
@@ -161,13 +167,21 @@ class Progress:
 
 @dataclasses.dataclass
 class Session:
+    adb_off_at: float = 0.0
+    adb_off_said: bool = False
+    adb_off_skipped: float | None = None
+    adb_off_told: bool = False
+    backup_device: Device | None = None
     boot0_erased: bool = False
+    bootrom_answer: Device | None = None
     carries: bool | None = None
     dd: str = "dd"
     device: Device | None = None
+    erase_confirmed: bool = False
     fastboot: bool = False
     hardware_code: int | None = None
     held: bool = False
+    hold_said: bool = False
     migration_confirmed: bool = False
     named: str = ""
     no_wait: bool = False
@@ -221,7 +235,9 @@ def color(*, stream: TextIO) -> bool:
     return stream.isatty()
 
 
-def confirm(*, force: bool, what: str) -> None:
+def confirm(
+    *, force: bool, question: str, refusal: str = "Nothing was written.", what: str
+) -> None:
     if force:
         return
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
@@ -233,13 +249,21 @@ def confirm(*, force: bool, what: str) -> None:
     if SESSION.shown is Kind.WARN:
         print()
     warn(text=f"{what[:1].upper()}{what[1:]}.")
-    try:
-        answer = input("Type yes to continue: ")
-    except EOFError as error:
-        raise FatalError(message="Nothing was written.") from error
-    if answer.strip().lower() != "yes":
-        raise FatalError(message="Nothing was written.")
     print()
+    try:
+        answer = input(f"{question} Type yes or no: ")
+    except EOFError as error:
+        raise FatalError(message=refusal, prefix="") from error
+    if answer.strip().lower() != "yes":
+        raise FatalError(message=refusal, prefix="")
+    print()
+    SESSION.shown = None
+
+
+def conjoined(*, conjunction: str, items: Sequence[str]) -> str:
+    if not items[2:]:
+        return f" {conjunction} ".join(items)
+    return f"{', '.join(items[:-1])}, {conjunction} {items[-1]}"
 
 
 def explained(*, error: FatalError) -> str:
@@ -324,6 +348,19 @@ def reseat() -> str:
     return (
         "A poor USB connection can cause this. Unplug both ends of the cable and"
         " plug them back in firmly. " + again()
+    )
+
+
+def reset_command() -> str:
+    return invocation(
+        options=[
+            *(
+                word
+                for word in sys.argv[1:]
+                if word not in {"--factory-reset", "--no-factory-reset"}
+            ),
+            "--factory-reset",
+        ]
     )
 
 

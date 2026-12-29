@@ -13,9 +13,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from firebreak import cache, fireos, host, identify, ui
+from firebreak import cache, ui
 from firebreak.devices import BISCUIT, DEFAULTS, TARGETS
 from firebreak.mediatek import fit, gcpu, libusb, usbdl
+from firebreak.reach import host
+from firebreak.run import identify
+from firebreak.run.fireos import root
 
 if TYPE_CHECKING:
     import pathlib
@@ -1205,17 +1208,24 @@ class FitTree:
 def adb_home(*, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path) -> None:
     key = tmp_path / "adbkey"
     key.write_bytes(data=adb_private_key())
-    monkeypatch.setattr(name="HOST_KEY", target=fireos, value=key)
+    monkeypatch.setattr(name="HOST_KEY", target=root, value=key)
 
 
 @pytest.fixture(autouse=True)
 def fresh_session() -> Iterator[None]:
     ui.ARGUMENTS.target = TARGETS[BISCUIT][DEFAULTS[BISCUIT]]
+    ui.ARGUMENTS.exact = False
+    ui.ARGUMENTS.reset_rooted = False
     ui.ARGUMENTS.verbose = False
     vars(ui.SESSION).update(vars(ui.Session()))
     vars(ui.PROGRESS).update(vars(ui.Progress()))
     yield
     ui.PROGRESS.halt()
+
+
+@pytest.fixture(autouse=True)
+def no_password_asked(*, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(name="authorized_already", target=identify, value=lambda: True)
 
 
 @pytest.fixture(autouse=True)

@@ -4,7 +4,7 @@ import dataclasses
 
 from firebreak.cache import Download
 from firebreak.devices.authors import RORTIZ2
-from firebreak.layouts import BootMovedLayout, StockLayout
+from firebreak.plan.layouts import BootMovedLayout, StockLayout
 from firebreak.plugin import (
     BOOT0,
     ClearBoot0Header,
@@ -346,7 +346,7 @@ V1_1_0_SOURCE = Download(
     url="https://xdaforums.com/attachments/amonet-biscuit-v1-1-0-zip.6331296/",
 )
 UNLOCK_TO_FIREOS5 = Unlock(
-    author=RORTIZ2,
+    authors=(RORTIZ2,),
     device=BISCUIT,
     family="amonet",
     files={"twrp": BBOE_RECOVERY},
@@ -423,7 +423,7 @@ WRITE_KAERU = Write(image="bin/biscuit-kaeru.bin", label="write kaeru", target="
 
 
 UNLOCK_TO_FIREOS6 = Unlock(
-    author=RORTIZ2,
+    authors=(RORTIZ2,),
     device=BISCUIT,
     family="amonet",
     fastbricks={
@@ -522,12 +522,10 @@ CONFIG = DeviceConfig(
             goal=State.UNLOCKED_BOOTED,
             installs=FireOs6(build=DEFAULT_BUILD),
             name=FIREOS6,
-            summary=f"boot-root.zip's root adb on Fire OS 6 {DEFAULT_BUILD}, installed"
-            " over an older Fire OS 6, or over Fire OS 5.5.5.4 through Amazon's"
-            " bridge build 4315, if need be, which keeps the Dot's setup;"
-            " with --factory-reset, Fire OS 6"
-            f" {DEFAULT_BUILD} with TWRP {V2_0_1_TWRP_VERSION}, with the Dot"
-            " erased.",
+            summary=f"boot-root.zip's root adb on Fire OS 6 {DEFAULT_BUILD} with TWRP"
+            f" {V2_0_1_TWRP_VERSION}, with the Dot erased; with --no-factory-reset,"
+            " installed over an older Fire OS 6, or over Fire OS 5.5.5.4 through"
+            " Amazon's bridge build 4315, if need be, which keeps the Dot's setup.",
             unlock=UNLOCK_TO_FIREOS6,
         ),
     ),

@@ -545,13 +545,14 @@ that build, whatever it ran.
 Rooted Fire OS takes adb from this computer's key alone, as on Cannoli, and
 `--insecure-adb` leaves it open to any computer. Run again on an Echo in
 rooted Fire OS, the command roots it again through the loader and TWRP for
-the three reasons [Cannoli's](cannoli.md#run-again-on-a-rooted-dot) does:
-layers given, a listed build older than 8349, 8149, 8338, 8344 or 6562,
-which is asked about first and has 8349 put in its place, or an adb that is
-not what the run asks for. An Echo locked to another computer's key is
-taken back in the same way, by `unlock` and by `stock`. Otherwise it says
-the Echo is rooted and writes nothing. From TWRP, started with Volume Up,
-the command carries on with the backup, as it does for a run that stopped.
+the reasons [Cannoli's](cannoli.md#run-again-on-a-rooted-dot) does: layers
+given, `--to` naming another build, a listed build older than 8349, 8149,
+8338, 8344 or 6562, which is asked about first and has 8349 put in its
+place, or an adb that is not what the run asks for. An Echo locked to
+another computer's key is taken back in the same way, by `unlock` and by
+`stock`. Otherwise it says the Echo is rooted and writes nothing. From TWRP,
+started with Volume Up, the command carries on with the backup, as it does
+for a run that stopped.
 
 ## Other builds
 
@@ -572,7 +573,9 @@ the survey read. Then:
   rooted 8349, as every Echo did before.
 - **A boot image left half-written**, as a run that stopped while it wrote
   `boot_a` leaves it, or an empty `boot_a`: rooted 8349 is written over it,
-  or the build a layer names, and firebreak says so. That needs the backup
+  or the build a layer or `--to` names, and firebreak says so. Nothing tells
+  there what build the Echo's setup came from, so that is asked about too,
+  unless the build going on is the newest listed. That needs the backup
   the stopped unlock made on this computer; without it firebreak stops with
   nothing written.
 - **Any other build**: firebreak stops, and nothing is written to slot A.
@@ -583,6 +586,17 @@ The route puts no other firmware on an Echo for any of these: the U-Boot it
 writes to `uboot_a` is the one every build ships, with its patches on, and
 it writes no TEE and no bootloader at all, nor `system_b`. TWRP is made
 from the 8349 OTA whatever the Echo holds.
+
+`unlock --device brownie --to BUILD` puts that build on the Echo, rooted,
+whatever listed build it runs, a rooted one among them, as a layer's build
+goes on, and keeps its setup and the rest of `/data`. `BUILD` has to be one
+of the six, and where a layer names another, firebreak stops before the
+Echo is touched. A layer or `--to` on an Echo rooted on a build firebreak
+does not list is refused as well, since in TWRP firebreak could not tell
+what slot A holds. A build older than the Echo's, from `--to` or from a
+layer, is asked about first, and so is one not yet verified on the Echo.
+On an Echo already rooted on `BUILD` it says the Echo is rooted and writes
+nothing. `--to` has run on no Echo.
 
 ## Afterwards
 
@@ -631,8 +645,8 @@ installs, which is that U-Boot with its patches. Before `stock` or
 volumes declares, and stops where the build's declares less:
 
 > Fire OS 8349's U-Boot declares anti-rollback version 1, below the 2 this
-> Echo's firmware already runs, so its eFuse would refuse it. Nothing was
-> written
+> Echo's firmware already runs, so its eFuse would refuse it. This run did
+> not write slot A
 
 A volume that holds no U-Boot firebreak can read declares nothing, so an
 Echo whose volumes hold no usable image is stopped for nothing; a read that

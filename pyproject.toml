@@ -9,7 +9,7 @@ dependencies = [
     "update_checker==1.0.1",
     "zstandard==0.25.0",
 ]
-description = "Root an Echo Dot (2nd, 3rd, 4th or 5th Generation) or an Echo (2nd or 4th Generation), or return it to stock. Unofficial fork of bboe/firebreak."
+description = "Root an Echo Dot (2nd, 3rd, 4th or 5th Generation), an Echo (2nd or 4th Generation), an Echo Spot, an Echo Show 5 (2nd Generation), an Echo Input, or an Echo Link, or return it to stock. Unofficial fork of bboe/firebreak."
 dynamic = ["version"]
 license = "BSD-2-Clause"
 license-files = ["LICENSE.txt"]
@@ -45,6 +45,7 @@ packages = ["firebreak"]
 path = "firebreak/__init__.py"
 
 [tool.pytest.ini_options]
+pythonpath = ["tests/formats", "tests/formats/android"]
 testpaths = ["tests"]
 
 [tool.ruff]
