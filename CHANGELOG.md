@@ -88,9 +88,11 @@ This project adheres to [Semantic Versioning](https://semver.org).
   it stood, from native Windows 11, the loader's `1949:0670` given a compatible
   Android bootloader driver by hand before fastboot could see it; and two after
   the upgrade, one from a Mac and one whose first runs were from Windows.
-  `stock` has run on one, with 8888 and before it wrote firmware. No build is
-  marked verified: the guide says what each run showed, what was read from the
-  OTAs and what is still assumed from cannoli.
+  `stock` has run on one, with 8888 and before it wrote firmware, and the unlock
+  has rooted 8888 on three, so 8888 is marked verified, as a build is once it
+  has been restored to and unlocked from on hardware: neither command asks about
+  it first. No other build is marked: the guide says what each run showed, what
+  was read from the OTAs and what is still assumed from cannoli.
   Reported by [taqee](https://github.com/taqee)
   ([#18](https://github.com/Gamer92000/gamer-firebreak/issues/18)).
 - `unlock --device cannoli` and `--device brownie` lock the rooted system's
@@ -363,11 +365,12 @@ This project adheres to [Semantic Versioning](https://semver.org).
   [jackmstuart](https://github.com/jackmstuart) and
   [Simaky](https://github.com/Simaky)
   ([#17](https://github.com/Gamer92000/gamer-firebreak/issues/17)).
-  No build is marked verified: the guide says what each run showed, on
-  how many, and by what. Laser's TWRP release was first published as
-  `recovery-2026-12-17`: the first Laser's runs of that day took its three
-  files from a computer's cache, before it was, and the release's files hash
-  to their pins. The bundle route it replaces rooted three, on 8349.
+  8349 is marked verified, as `stock` has put it back whole on four Lasers and
+  the unlock has rooted it on six, so neither asks about it first: the guide
+  says what each run showed, on how many, and by what. Laser's TWRP release was
+  first published as `recovery-2026-12-17`: the first Laser's runs of that day
+  took its three files from a computer's cache, before it was, and the release's
+  files hash to their pins. The bundle route it replaces rooted three, on 8349.
   The guide is `docs/laser.md`.
 - `firebreak/ext4.py` reads an ext4 filesystem into a `squashfs.Node` tree
   and writes a tree's changes back into the image, in place, so that
@@ -611,13 +614,14 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ### Fixed
 
-- `stock`'s question said the run "would be its first" to restore and unlock
-  the build on that Echo, which is no longer so for 8349 on a Laser and for
-  8888 on a Cheesecake: it says now that the build is not yet verified on
-  hardware, as `firebreak builds` does. The `--check` help said a Laser's
-  "also practises its rescue move", which by this route `unlock --check`
-  stops before ([#24](https://github.com/Gamer92000/gamer-firebreak/issues/24)):
-  it says now that it is meant to, and stops before it.
+- `stock`'s question said the run "would be its first" to restore and unlock the
+  build on that Echo, which was no longer so for 8349 on a Laser nor for 8888 on
+  a Cheesecake. Both are marked verified since, so it is asked of neither: of
+  a build not marked it says now that the build is not yet verified on hardware,
+  as `firebreak builds` does. The `--check` help said a Laser's "also practises
+  its rescue move", which by this route `unlock --check` stops before
+  ([#24](https://github.com/Gamer92000/gamer-firebreak/issues/24)): it says now
+  that it is meant to, and stops before it.
 - A question refused in TWRP said `Nothing was written`, though TWRP had
   gone to slot B before it was asked, and though an upgrade in the run may
   have written slot A since. A refusal says now whether this run wrote
@@ -714,11 +718,13 @@ This project adheres to [Semantic Versioning](https://semver.org).
   where it read `1/11` and then `4/10`; and Laser's lines say `slot A` and
   `TWRP is in slot B's boot image` where they said `slot a` and `boot_b
   written over fastboot`.
-- The question before a rooted build is written no longer says it has not
-  run on the Echo where it has. The mark it goes by is set only once `stock`
-  has run on the Echo too, so it said so of 8349 on a Cheesecake since
-  2026-12-16 and on a Laser since 2026-12-17. It says the build is not yet
-  verified on hardware, as `firebreak builds` does.
+- The question before a rooted build is written no longer says it has not run on
+  the Echo where it has. The mark it goes by is set only once `stock` has run on
+  the Echo too, so it said so of 8349 on a Cheesecake since 2026-12-16 and on a
+  Laser since 2026-12-17. A Laser's 8349 and a Cheesecake's 8888 are marked
+  verified since, so they are not asked about; of a build not marked, the
+  question says that the build is not yet verified on hardware, as
+  `firebreak builds` does.
 - `unlock --device laser` no longer writes through whatever is in fastboot
   when it begins. An Echo there was taken for the access loader left in the
   RAM, as `--check` leaves it, and flashed without `identify`; the stock

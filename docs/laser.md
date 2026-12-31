@@ -254,9 +254,9 @@ uv run firebreak unlock --device laser
 
 Nothing needs to be plugged in yet. firebreak downloads what it needs and
 asks before the first write, `install TWRP in slot B, then replace slot A
-with rooted Fire OS`. It asks once more before slot A is written, since
-no build is marked verified for a Laser, though `stock` has run on several.
-Then, by itself:
+with rooted Fire OS`. Of the build it asks nothing more before slot A is
+written: 8349 is marked verified, as `stock` has put it back on four Lasers
+and the unlock has rooted it on six. Then, by itself:
 
 1. You disconnect the power, press Enter and power the Echo on. The listener
    is already running and uploads the access loader in the preloader window.
@@ -401,9 +401,8 @@ Then:
 
 - **8349**: rooted on 8349, from an image made of its own OTA, and its own
   stock boot image goes back on. That has run on six Lasers, all but the
-  first by their testers' accounts, and `stock`, whole, on four of those.
-  No build is marked verified, so it is still asked about, and `--force`
-  answers for it.
+  first by their testers' accounts, and `stock`, whole, on four of those, so it
+  is marked verified and is not asked about.
 - **Any other boot image**: firebreak stops, and nothing is written to
   slot A. That includes one a stopped run left half-written in `boot_a`,
   which an eMMC partition cannot tell from another build's. TWRP is in slot

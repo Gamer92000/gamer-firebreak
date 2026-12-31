@@ -58,9 +58,9 @@ BOOTLOADER = "write the 8888 bootloader, four volumes"
 # The four raw MTD partitions that take one bootloader image, as Cannoli's do.
 BRHGPTLK = ("brhgptlk_0", "brhgptlk_1", "brhgptlk_2", "brhgptlk_3")
 BUILD = "8888"
-# No build is marked verified, though the unlock has rooted 8349 on one Cheesecake and
-# 8888 on three: the mark also silences the question before `stock` writes a build, and
-# `stock` has run once, before it wrote any firmware.
+# 8888 is marked verified: `stock` has put it back on one Cheesecake and the unlock has
+# rooted it there and on two more. No other build is, as `stock` has put back none of
+# them: the mark also silences the question before `stock` writes a build.
 BUILDS = {
     "6562": cdn_ota(
         path="2026/5/22/33dae131-13c0-41f2-a33b-68fe2d678ef1/"
@@ -91,6 +91,7 @@ BUILDS = {
         path="2026/11/25/fc9f017d-f6c9-4bb7-afc4-72b33d68d48a/"
         "update-kindle-cheesecake-NS65751_user_8888_0013759592580.bin",
         sha256="5f6b55675734d9541ba745a528192e69b0a2ad88a3dd0f943d1768d85630e0f0",
+        verified=True,
     ),
 }
 CHEESECAKE = Device(

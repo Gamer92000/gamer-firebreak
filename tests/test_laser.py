@@ -503,6 +503,32 @@ def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def test_8349_is_asked_about_until_a_laser_has_run_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    aimed(monkeypatch, TARGETS[declaration.LASER]["fireos6"])
+    monkeypatch.setattr(laser.cannoli, "layers", lambda: ())
+    asked: list[str] = []
+    monkeypatch.setattr(
+        laser.cannoli, "confirm", lambda **options: asked.append(options["what"])
+    )
+    builds = declaration.BUILDS
+    monkeypatch.setitem(
+        builds, "8349", dataclasses.replace(builds["8349"], verified=False)
+    )
+    echo = answered(monkeypatch)
+    monkeypatch.setattr(
+        echo, "remote_digest", lambda *_given: declaration.BOOT[declaration.BUILD][1]
+    )
+    assert laser.cannoli.rooted_build(echo) == "8349"
+    assert asked == [
+        (
+            "rooted Fire OS 6 8349 is not yet verified on hardware for the Amazon Echo "
+            "(4th Generation), so firebreak asks before it writes one"
+        )
+    ]
+
+
 def test_a_boot_control_block_selects_a_slot_and_asks_for_its_recovery_or_not() -> None:
     image = laser.misc_image("b", recovery=True)
     assert len(image) == 0x80000
@@ -673,12 +699,9 @@ def test_a_slot_a_with_the_listed_build_s_boot_image_is_rooted_where_it_stands(
         echo, "remote_digest", lambda *_given: declaration.BOOT[declaration.BUILD][1]
     )
     assert laser.cannoli.rooted_build(echo) == "8349"
-    assert asked == [
-        (
-            "rooted Fire OS 6 8349 is not yet verified on hardware for the Amazon Echo "
-            "(4th Generation), so firebreak asks before it writes one"
-        )
-    ]
+    # 8349 is marked verified, as `stock` has put it back on four Lasers and the unlock
+    # has rooted it on six, so nothing is asked of the build
+    assert asked == []
 
 
 def test_a_staged_image_is_a_file_only_while_it_is_written(

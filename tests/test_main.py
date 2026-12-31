@@ -766,6 +766,31 @@ def test_stock_asks_before_a_build_not_verified(
     ]
 
 
+def test_stock_asks_before_a_cheesecake_s_8349_and_not_before_its_8888(
+    *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[tuple[bool, str, str]] = []
+    monkeypatch.setattr(
+        name="confirm",
+        target=main,
+        value=lambda *, force, question, what: asked.append((force, question, what)),
+    )
+    cheesecake = main.DEVICES["cheesecake"]
+    main.stock_build(device=cheesecake, force=False, wanted="8888")
+    assert not asked
+    main.stock_build(device=cheesecake, force=True, wanted="8349")
+    assert asked == [
+        (
+            True,
+            "Restore stock 8349 anyway?",
+            (
+                "stock 8349 is not yet verified on hardware for the Echo Dot with"
+                " Clock (5th Generation), so firebreak asks before it restores it"
+            ),
+        )
+    ]
+
+
 def test_stock_asks_before_cannoli_s_8888_which_no_dot_has_run(
     *, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -788,6 +813,19 @@ def test_stock_asks_before_cannoli_s_8888_which_no_dot_has_run(
             " Generation), so firebreak asks before it restores it"
         )
     ]
+
+
+def test_stock_asks_not_before_a_laser_s_8349(
+    *, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[tuple[bool, str, str]] = []
+    monkeypatch.setattr(
+        name="confirm",
+        target=main,
+        value=lambda *, force, question, what: asked.append((force, question, what)),
+    )
+    main.stock_build(device=main.DEVICES["laser"], force=False, wanted="8349")
+    assert not asked
 
 
 @pytest.mark.parametrize("build", [[], ["8338"]])
@@ -867,10 +905,10 @@ def test_the_builds_list_gives_each_device_a_block_newest_first() -> None:
         "  6562          Fire OS 6.5.7.3, not yet verified on hardware",
         "  4936          Fire OS 6.5.6.1, not yet verified on hardware",
     ]
-    # None of Cheesecake's six is marked verified, though `stock` has put 8888 back
-    # on one and an unlock rooted it there, reported on 2026-12-17
+    # 8888 alone of Cheesecake's six is marked verified: `stock` put it back on one and
+    # an unlock rooted it there, reported on 2026-12-17, and rooted it on two more since
     assert blocks[3].split("\n")[1:] == [
-        "  8888          Fire OS 6575.1, not yet verified on hardware",
+        "  8888          Fire OS 6575.1",
         "  8349          Fire OS 6.5.7.5, not yet verified on hardware",
         "  8344          Fire OS 6.5.7.5, not yet verified on hardware",
         "  8338          Fire OS 6.5.7.5, not yet verified on hardware",
@@ -880,10 +918,10 @@ def test_the_builds_list_gives_each_device_a_block_newest_first() -> None:
     donut = blocks[6].split("\n")[1:]
     assert donut[0] == "  8888          Fire OS 6575.1"
     assert donut[-1] == "  1895          Fire OS 6.5.2.9"
-    # Laser's one build is not marked verified either, though its route has rooted
-    # 8349 on six Lasers and `stock` has put it back whole on four
+    # Laser's one build is marked verified: `stock` has put it back whole on four
+    # Lasers and its route has rooted it on six
     assert blocks[7].split("\n")[1:] == [
-        "  8349          Fire OS 6.5.7.5, not yet verified on hardware",
+        "  8349          Fire OS 6.5.7.5",
     ]
 
 

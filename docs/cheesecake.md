@@ -168,13 +168,13 @@ uv run firebreak unlock --device cheesecake
 
 Nothing needs to be plugged in yet. firebreak downloads what it needs, asks
 before the first write, `install TWRP in slot B, then replace slot A with
-rooted Fire OS`, and asks about the rooted build too: a build is asked about
-until a Cheesecake has been restored to it and unlocked from it, and none is
-marked so yet, though 8349 has been unlocked from on one Cheesecake and
-8888 both restored to and unlocked from on another. Each time it needs the
-Echo's bootloader it asks for the Echo's power to be cut, starts listening on
-USB, and the power is connected again. The bootloader answers on USB for
-under a second after power-on, so it only works in that order.
+rooted Fire OS`, and asks about a rooted build too, but only one that no
+Cheesecake has been restored to and unlocked from: 8888 has been both, on one,
+by the report of 2026-12-17, and is marked verified; 8349 has been unlocked from
+on one, and is still asked about. Each time it needs the Echo's bootloader it
+asks for the Echo's power to be cut, starts listening on USB, and the power is
+connected again. The bootloader answers on USB for under a second after
+power-on, so it only works in that order.
 
 Then, by itself:
 
@@ -263,8 +263,9 @@ its boot image against the builds the survey read. Then:
 - **Any of the six**: rooted on that build, from an image made of that
   build's own OTA, and that build's stock boot image goes back on. Rooted
   8349 has run on one Cheesecake, on 2026-12-16, and rooted 8888 on three
-  since; the other four have run on none. Each is asked about first all the
-  same, and `--force` answers for it.
+  since; the other four have run on none. 8888 is marked verified, as
+  [Restore stock](#restore-stock) has put it back on one, so it alone is not
+  asked about first; each other is, and `--force` answers for it.
 - **A boot image left half-written**, as a run that stopped while it wrote
   `boot_a` leaves it, or an empty `boot_a`: rooted 8888 is written over it,
   or the build a layer or `--to` names, and firebreak says so. 8888 is the
@@ -488,17 +489,18 @@ To put another listed build back instead, name it:
 uv run firebreak stock --device cheesecake 8349
 ```
 
-`firebreak builds` lists the six, newest first: 8888, 8349, 8344, 8338,
-8149 and 6562. Each is put back from its own OTA, with its own system and
-boot image. All six ship one bootloader and one firmware, so with one of
-them `stock` writes what it writes with no build, under another system and
-boot image. All six declare the same anti-rollback versions, so [the
-eFuse](#the-efuse) refuses none of them after another has run, and firebreak
-reads the Echo's own versions before it writes to be sure of it. Each build
-asks first, since no build is marked as run: one has been restored to 8888,
-and that before `stock` wrote any firmware. TWRP, and the loaders that run
-in the Echo's RAM, are made from the 8888 OTA whatever the build. The U-Boot
-`stock` writes is the build's own, unpatched.
+`firebreak builds` lists the six, newest first: 8888, 8349, 8344, 8338, 8149 and
+6562. Each is put back from its own OTA, with its own system and boot image. All
+six ship one bootloader and one firmware, so with one of them `stock` writes
+what it writes with no build, under another system and boot image. All six
+declare the same anti-rollback versions, so [the eFuse](#the-efuse) refuses none
+of them after another has run, and firebreak reads the Echo's own versions
+before it writes to be sure of it. With 8888 the build is not asked about, as
+one Cheesecake has been restored to it and unlocked from it, though before
+`stock` wrote any firmware; with each other build it is asked about first, as
+none has been put back on a Cheesecake. TWRP, and the loaders that run in the
+Echo's RAM, are made from the 8888 OTA whatever the build. The U-Boot `stock`
+writes is the build's own, unpatched.
 
 ## What has run on a Cheesecake
 

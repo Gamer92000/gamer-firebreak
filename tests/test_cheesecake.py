@@ -597,8 +597,8 @@ def signed(value: int, bits: int) -> int:
 def test_8349_is_asked_about_until_an_echo_has_run_it(
     monkeypatch: pytest.MonkeyPatch, rig: tuple[Echo, Loader], tmp_path: pathlib.Path
 ) -> None:
-    # None of the six is marked verified, though `stock` has put 8888 back on one and
-    # rooted 8349 ran on another, so the unlock asks before it writes 8349
+    # 8349 is not marked verified, though rooted 8349 ran on one Cheesecake: `stock` has
+    # put back 8888 alone, so the unlock asks before it writes 8349
     repacking(monkeypatch, tmp_path)
     other = beside("8349", declaration.NAND.parts, monkeypatch)
     echo, _ = rig
@@ -623,6 +623,19 @@ def test_8349_is_not_asked_about_once_an_echo_has_run_it(
     cannoli.stage_root()
     assert cannoli.asked == []
     assert echo.holds["boot_a"] == (other / "boot.img").read_bytes()
+
+
+def test_8888_is_asked_about_until_an_echo_has_run_it(
+    monkeypatch: pytest.MonkeyPatch, rig: tuple[Echo, Loader], tmp_path: pathlib.Path
+) -> None:
+    repacking(monkeypatch, tmp_path)
+    builds = BUILDS[declaration.CHEESECAKE]
+    monkeypatch.setitem(
+        builds, "8888", dataclasses.replace(builds["8888"], verified=False)
+    )
+    cannoli.stage_root()
+    assert cannoli.asked == [FIRST.format("8888")]
+    assert rig[0].written() == ["system_a", "boot_a", "uboot_a"]
 
 
 def test_a_backup_names_cheesecake_and_suits_no_other_echo(
@@ -682,7 +695,9 @@ def test_a_bootloader_that_is_8888_s_already_is_neither_asked_about_nor_written(
     repacking(monkeypatch, tmp_path)
     echo = cannoli.Recovery()
     cannoli.stage_root()
-    assert cannoli.asked == [FIRST.format("8888")]
+    # 8888 is marked verified, as `stock` and an unlock have run it, so the build is
+    # not asked about either
+    assert cannoli.asked == []
     assert echo.written() == ["system_a", "boot_a", "uboot_a"]
 
 
@@ -699,9 +714,8 @@ def test_a_bootloader_write_that_may_raise_the_efuse_says_so(
     for name in declaration.BRHGPTLK:
         echo.holds[name] = held
     cannoli.stage_root()
-    # The build is asked about first, then the bootloader
+    # The bootloader is asked about, and the build is not, as 8888 is marked verified
     assert cannoli.asked == [
-        FIRST.format("8888"),
         (
             "write the 8888 bootloader, four volumes, which may be one-way: this Echo's"
             " bootloader declares a lower anti-rollback version than the build's, or"
@@ -915,8 +929,8 @@ def test_a_unit_upgraded_by_an_older_tool_gets_its_bootloader_during_the_install
     echo = cannoli.Recovery()
     del echo.holds["brhgptlk_2"]
     cannoli.stage_root()
-    assert cannoli.asked == [FIRST.format("8888"), declaration.BOOTLOADER]
-    assert "eFuse" not in cannoli.asked[1]
+    assert cannoli.asked == [declaration.BOOTLOADER]
+    assert "eFuse" not in cannoli.asked[0]
     assert echo.written() == ["brhgptlk_2", "system_a", "boot_a", "uboot_a"]
 
 
@@ -1104,9 +1118,10 @@ def test_every_stock_build_is_pinned_and_its_ota_is_named_for_cheesecake_and_it(
     for build, download in builds.items():
         assert download.name.startswith("update-kindle-cheesecake-NS")
         assert f"_user_{build}_" in download.name
-    # None of the six is marked verified, though rooted 8349 has run on one
-    # Cheesecake, rooted 8888 on three, and `stock` put 8888 back on one
-    assert not [build for build, ota in builds.items() if ota.verified]
+    # 8888 alone is marked verified: `stock` put it back on one Cheesecake and the
+    # unlock rooted it there, reported on 2026-12-17, and on two more since. Rooted
+    # 8349 has run on one, which is not enough
+    assert [build for build, ota in builds.items() if ota.verified] == ["8888"]
     for build in builds:
         table = declaration.nand(build=build)
         # One U-Boot in every build; each its own boot image and system
@@ -1664,11 +1679,11 @@ def test_the_ota_is_amazon_s_own_and_pinned() -> None:
     assert ota.sha256 == (
         "5f6b55675734d9541ba745a528192e69b0a2ad88a3dd0f943d1768d85630e0f0"
     )
-    # None of the six is marked verified, though rooted 8349 has run on one
-    # Cheesecake, rooted 8888 on three, and `stock` put 8888 back on one
-    assert not [
+    # 8888 alone is marked verified: `stock` put it back on one Cheesecake and the
+    # unlock rooted it there, reported on 2026-12-17, and on two more since
+    assert [
         each for each in BUILDS[declaration.CHEESECAKE].values() if each.verified
-    ]
+    ] == [ota]
     assert main.fireos_version(build="8888", name=ota.name) == "6575.1"
     # Every build starts stock with adb off: `init.fosflags.sh` is one file in all six
     assert declaration.CONFIG.adb_off_builds == frozenset(
@@ -1925,8 +1940,8 @@ def test_the_root_stage_backs_up_repacks_writes_slot_a_and_selects_it(
     echo.holds["boot_b"] = b"twrp"
     cannoli.stage_root()
     # The Echo carries the build's bootloader already, so there is nothing one-way and
-    # nothing to ask of it; the build is asked about first, as none is marked verified
-    assert cannoli.asked == [FIRST.format("8888")]
+    # nothing to ask of it; nor is the build, as 8888 is marked verified
+    assert cannoli.asked == []
     assert echo.named == ["cheesecake"]
     assert repacked == [
         {
@@ -2417,12 +2432,12 @@ def test_the_unlock_names_the_build_by_slot_a_s_boot_image_and_keeps_a_listed_on
         return original(volume, size)
 
     monkeypatch.setattr(echo, "remote_digest", remote_digest)
-    # The default build: rooted on its own images, which is asked about first, as
-    # no build is marked verified
+    # The default build: rooted on its own images, with nothing asked, as 8888 is
+    # marked verified
     assert cannoli.installed_build(echo) == declaration.BUILD
     assert reads == ["boot_a"]
     assert cannoli.rooted_build(echo) == declaration.BUILD
-    assert cannoli.asked == [FIRST.format("8888")]
+    assert cannoli.asked == []
 
 
 @pytest.mark.usefixtures("rig")
@@ -2565,7 +2580,7 @@ def test_to_8349_roots_a_cheesecake_on_8888_on_8349(
     monkeypatch: pytest.MonkeyPatch, rig: tuple[Echo, Loader], tmp_path: pathlib.Path
 ) -> None:
     # --to 8349 on an Echo on 8888: asked about the older build over the newer one's
-    # /data, then about 8349 itself, since no build is marked verified
+    # /data, then about 8349 itself, since 8349 is not marked verified
     repacking(monkeypatch, tmp_path)
     older = beside("8349", declaration.NAND.parts, monkeypatch)
     exact(monkeypatch, build="8349")

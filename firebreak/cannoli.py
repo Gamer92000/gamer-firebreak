@@ -1466,9 +1466,10 @@ def ring() -> str:
 # are made for; where --to named one, that build; each whichever the Echo holds. Else
 # the build slot A holds where firebreak lists it and it ships the firmware of the
 # unlock's own build, and the unlock's over any other, as over a boot image a stopped
-# run left incomplete, or over an older build the run was asked to replace. A build not
-# yet rooted on this Echo is asked about first, and so is a layer's or --to's that is
-# older than the one slot A holds, or may be, where slot A's boot image is incomplete.
+# run left incomplete, or over an older build the run was asked to replace. A build
+# not marked verified for this Echo is asked about first, and so is a layer's or --to's
+# that is older than the one slot A holds, or may be, where slot A's boot image is
+# incomplete.
 def rooted_build(recovery: Recovery, given: tuple[overlay.Overlay, ...] = ()) -> str:
     device, target = ARGUMENTS.target.device, ARGUMENTS.target.installs.build
     if not nand().boot:

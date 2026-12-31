@@ -5452,10 +5452,11 @@ gives the table of a build, as `brownie.nand` does: the default build's with
 another build's boot image, system and directory of images. All six ship one
 bootloader, U-Boot, TEE, SCP and MCU firmware, so the loaders fit each.
 `unlock` reads the build by hashing slot A's boot image against `BOOT`, and
-`cannoli.same_firmware` keeps every listed build. No build is `verified`: a
-run asks before it roots any of the six. A layer may name any of the six,
-and a boot image that none of them names stops the run with nothing written
-to slot A, as on [Cannoli](#cannoli).
+`cannoli.same_firmware` keeps every listed build. 8888 alone is `verified`,
+since one Cheesecake has been restored to it and unlocked from it, though before
+`stock` wrote any firmware: a run asks before it roots any of the other five. A
+layer may name any of the six, and a boot image that none of them names stops
+the run with nothing written to slot A, as on [Cannoli](#cannoli).
 
 **The eFuse.** Cheesecake's bootloader is its own image, one in all six
 builds, and carries Cannoli's anti-rollback messages, for the TEE, the
@@ -5835,7 +5836,8 @@ slot A. So does one a stopped run left half-written in `boot_a`, which on
 eMMC reads as any other: a UBI volume's header says how much of it is
 written, where an eMMC partition says only its size. So `INCOMPLETE` and
 `NO_BACKUP` are Cannoli's alone, and on a Laser `stock` is the way back from
-both. No build is `verified`, so every unlock is asked about first.
+both. 8349 is `verified`, as `stock` has put it back on four Lasers and the
+unlock has rooted it on six, so the build is not asked about first.
 
 **The block.** The LK reads its slot decision from the end of the first
 0x368 bytes of `misc`: magic `0x42424100`, an init byte, then one flags

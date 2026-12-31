@@ -39,6 +39,7 @@ BUILDS = {
         path="2026/10/27/abcf99ed-160d-486c-b6e5-daa706fdb83e/"
         "update-kindle-laser_mt8512-NS6575_user_8349_0013323246980.bin",
         sha256="a117deba405ba3d8c17f0a1b054e24274ebd14b703150536abc5b0f00f88218f",
+        verified=True,
     ),
 }
 LASER = Device(
