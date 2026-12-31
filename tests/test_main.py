@@ -759,8 +759,8 @@ def test_stock_asks_before_a_build_not_verified(
             True,
             "Restore stock 8338 anyway?",
             (
-                "stock 8338 has not been restored to and unlocked from on an Echo"
-                " (2nd Generation), so this run would be its first"
+                "stock 8338 is not yet verified on hardware for the Echo (2nd"
+                " Generation), so firebreak asks before it restores it"
             ),
         )
     ]
@@ -784,8 +784,8 @@ def test_stock_asks_before_cannoli_s_8888_which_no_dot_has_run(
     assert main.ARGUMENTS.build == "8888"
     assert asked == [
         (
-            "stock 8888 has not been restored to and unlocked from on an Echo Dot (5th"
-            " Generation), so this run would be its first"
+            "stock 8888 is not yet verified on hardware for the Echo Dot (5th"
+            " Generation), so firebreak asks before it restores it"
         )
     ]
 
@@ -867,8 +867,8 @@ def test_the_builds_list_gives_each_device_a_block_newest_first() -> None:
         "  6562          Fire OS 6.5.7.3, not yet verified on hardware",
         "  4936          Fire OS 6.5.6.1, not yet verified on hardware",
     ]
-    # None of Cheesecake's six is verified, as `stock` has put no build back on one,
-    # though rooted 8349 ran on one on 2026-12-16
+    # None of Cheesecake's six is marked verified, though `stock` has put 8888 back
+    # on one and an unlock rooted it there, reported on 2026-12-17
     assert blocks[3].split("\n")[1:] == [
         "  8888          Fire OS 6575.1, not yet verified on hardware",
         "  8349          Fire OS 6.5.7.5, not yet verified on hardware",
@@ -880,7 +880,8 @@ def test_the_builds_list_gives_each_device_a_block_newest_first() -> None:
     donut = blocks[6].split("\n")[1:]
     assert donut[0] == "  8888          Fire OS 6575.1"
     assert donut[-1] == "  1895          Fire OS 6.5.2.9"
-    # Nothing of Laser's loader route has run, so its one build is not verified either
+    # Laser's one build is not marked verified either, though its route has rooted
+    # 8349 on six Lasers and `stock` has put it back whole on four
     assert blocks[7].split("\n")[1:] == [
         "  8349          Fire OS 6.5.7.5, not yet verified on hardware",
     ]

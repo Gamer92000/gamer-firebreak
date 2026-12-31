@@ -26,19 +26,17 @@ Run it again with another target to move the device. A stopped run picks up
 where it left off. It also roots an Echo Dot (5th Generation), Cannoli on
 NS6575/build 8349, with nothing to build, and an Amazon Echo (4th
 Generation), Laser on the same build; a Dot Amazon has updated to 8888 is
-rooted on 8888. See
-[the Cannoli guide](docs/cannoli.md) and [the Laser guide](docs/laser.md).
-The same route is declared for an Echo
-Dot (4th Generation), Brownie, and for an Echo Dot with Clock (5th
-Generation), Cheesecake; see the
-[Brownie guide](docs/brownie.md) and the
-[Cheesecake guide](docs/cheesecake.md). All four are community supported:
-kept by their author, not tested by firebreak's maintainer. The three Dots
-are reached over USB wires soldered to test pads, and Laser through the
-preloader's USB window, over the USB it already has. Of Cheesecake's route,
-`unlock` has run on one Cheesecake, on 8349; of Laser's, on three Lasers,
-the second and third by their testers' accounts, and its `stock` on both.
-The bundle route Laser's replaces rooted three.
+rooted on 8888. See [the Cannoli guide](docs/cannoli.md) and [the Laser
+guide](docs/laser.md). The same route is declared for an Echo Dot (4th
+Generation), Brownie, and for an Echo Dot with Clock (5th Generation),
+Cheesecake; see the [Brownie guide](docs/brownie.md) and the [Cheesecake
+guide](docs/cheesecake.md). All four are community supported: kept by their
+author, not tested by firebreak's maintainer. The three Dots are reached over
+USB wires soldered to test pads, and Laser through the preloader's USB
+window, over USB wires soldered to its pads. Of Cheesecake's route, `unlock`
+has run on four Cheesecakes, on 8349 and 8888, and its `stock` on one; of
+Laser's, on six Lasers, all but the first by their testers' accounts, and its
+`stock` whole on four. The bundle route Laser's replaces rooted three.
 
 > [!NOTE]
 > The biscuit, radar, and donut unlocks build on Rortiz2's work.
@@ -225,7 +223,7 @@ commands for the Echo Dot (4th Generation):
         itself, with TWRP in slot B, as it does for Cannoli.
   community supported
       kept by its author, not by firebreak's maintainer, who has not
-      tested it. It has run on one Echo. It needs a soldered USB
+      tested it. It has run on four Echoes. It needs a soldered USB
       connection, one of whose pads carries 12 V, and its TWRP takes adb
       from any computer, with no key. See docs/brownie.md.
 
@@ -260,9 +258,9 @@ commands for the Echo Dot with Clock (5th Generation):
         eFuse.
   community supported
       kept by its author, not by firebreak's maintainer, who has not
-      tested it. It has run on one Cheesecake, on 8349. It needs a
-      soldered USB connection, and its TWRP takes adb from any computer,
-      with no key. See docs/cheesecake.md.
+      tested it. It has run on four Cheesecakes, on 8349 and 8888. It
+      needs a soldered USB connection, and its TWRP takes adb from any
+      computer, with no key. See docs/cheesecake.md.
 
 commands for the Echo Show 5 (2nd Generation):
   stock [BUILD]
@@ -306,8 +304,8 @@ commands for the Amazon Echo (4th Generation):
         itself, with TWRP in slot B, as it does for Cannoli.
   community supported
       kept by its author, not by firebreak's maintainer, who has not
-      tested it. Its loader route, with TWRP, has run on three Lasers, on
-      8349, the second and third by their testers' accounts: the bundle it
+      tested it. Its loader route, with TWRP, has run on six Lasers, on
+      8349, all but the first by their testers' accounts: the bundle it
       took before rooted three. Its TWRP takes adb from any computer, with
       no key. See docs/laser.md.
 

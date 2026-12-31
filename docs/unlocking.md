@@ -4475,7 +4475,7 @@ second NAND Echo: `unlock --device brownie` and `stock --device brownie`,
 rooted stock Fire OS in slot A and headless TWRP in slot B.
 [The Brownie guide](brownie.md) gives the commands, and
 [what has run on an Echo](brownie.md#what-has-run-on-an-echo). Every stage
-of the route has run on one Echo, a stage at a time and with scripts
+of the route first ran on one Echo, a stage at a time and with scripts
 outside the command: first firebreak's own upload started `access` and the
 slot loaders, each answering as the route expects; next the Echo started
 `recovery-b` from the RAM, stock U-Boot booted TWRP from slot B, it passed
@@ -4490,7 +4490,9 @@ and the Echo booted rooted Fire OS, 8349 on an Echo that was on 8149, with
 root adb, SELinux enforcing and no updater running. The command itself has
 run since, from that Echo's TWRP and with a layer: its second half. Then
 `stock` put that Echo back to stock 8349, and the whole command rooted it
-again from stock with a layer. Only the recovery's download has not run
+again from stock with a layer. On that Echo the recovery's download did not
+run; the three Echoes since, each on a build none of the six names and
+rooted 8349 after `stock`, ran from readers' computers
 ([the guide](brownie.md#what-has-run-on-an-echo)).
 
 **One route, a table for each Echo.** What the route needs of one NAND Echo
@@ -4529,13 +4531,14 @@ against `BOOT`, and by `cannoli.same_firmware` keeps every listed build,
 since the six differ in nothing their tables pin but their boot images and
 their systems: an Echo on 8888, or on 6562, is rooted on that build, from
 an image made of its own system, and asked first since no Echo has run it.
-The one Echo the route ran on was on 8149 and got rooted 8349; it would be
-rooted 8149 now. A layer names its build too, and may name any of the six.
-A boot image that none of the six names stops the run
-with nothing written to slot A; a `boot_a` mid-update or empty gets 8349,
-or the layer's build, as on [Cannoli](#cannoli).
-The seven edits apply to each build's system files, `init.fosflags.sh` is
-one file in all six, and 8888's policy is 8349's: all read on 2026-12-13.
+The first Echo the route ran on was on 8149 and got rooted 8349; it would be
+rooted 8149 now. The three since came on builds none of the six names, and
+were rooted 8349 after `stock`. A layer names its build too, and may name
+any of the six. A boot image that none of the six names stops the run with
+nothing written to slot A; a `boot_a` mid-update or empty gets 8349, or the
+layer's build, as on [Cannoli](#cannoli). The seven edits apply to each
+build's system files, `init.fosflags.sh` is one file in all six, and 8888's
+policy is 8349's: all read on 2026-12-13.
 
 **The eFuse, for the U-Boot alone.** Brownie's bootloader carries the same
 anti-rollback code as Cannoli's, for two kinds: it refuses a TEE or a U-Boot
@@ -4546,7 +4549,8 @@ writes no TEE and no bootloader on a Brownie, so `Nand.rollback` names its
 two U-Boot volumes alone and `Nand.bootloader` stays empty: `stock` and
 `unlock` read the version each volume declares before they write, and no
 raw partition is read. This has run against the six OTAs' images on a
-computer, and on no Echo.
+computer, and the reads before a write on three Echoes since, where nothing
+was refused.
 
 **The recovery ramdisk is packed lzma and labelled `none`.** Stock labels
 its own ramdisk `gzip`, and gzips it; Cannoli's stock labels its own `none`.
@@ -4702,10 +4706,12 @@ stopped there, and not from the bootloader's code. The XOR over the 2 MB
 took 35 ms on one computer and 722 ms on a Raspberry Pi 3B+, so `d5` left
 about 550 ms after the ack on both of those and 35 ms on a fast one. The
 second Dot took its loaders and was rooted once the checksum was taken
-before `bl2.listen()`; no other Echo has run that. Taken at the start of
-`upload()` instead, it delays `a0`, and the bootloader answers `01`.
-Whether the builds before `gb8c5f60` wait as little is not read. Laser's
-route still takes its checksum after the upload.
+before `bl2.listen()`. Every run since 2026-12-13 takes it there: the
+Cannoli of 2026-12-21, two more Cannolis, three Brownies and all four
+Cheesecakes; whether their bootloaders wait as little is not reported. Taken
+at the start of `upload()` instead, it delays `a0`, and the bootloader
+answers `01`. Whether the builds before `gb8c5f60` wait as little is not
+read. Laser's route still takes its checksum after the upload.
 
 **The start.** Since 2026-12-20 every loader route reads the answer to `a0`
 until `5f`, past any bytes ahead of it. Laser's route, where the preloader's
@@ -4721,9 +4727,11 @@ a review of it sent that back. A start that came late, to which a
 `U-Boot 2019.04-gb8c5f60` bootloader answers `01`, still ends the run, now
 with `no handshake reply to a0 in 1 try, the last answering 01`, and on a
 Laser with `in 6 tries`. Nothing after the start is changed: every other
-exchange waits as it did and reads exactly its count. That start ran on one
-Cannoli on 2026-12-21, in both of that day's runs; whether a byte came ahead
-of `5f` in them is not recorded.
+exchange waits as it did and reads exactly its count. On the other three
+routes that start ran on one Cannoli on 2026-12-21, in both of that day's
+runs, and since, at `73b402c`, on two more Cannolis and a Brownie, reported
+on 2026-12-22, 2026-12-28 and 2026-12-29; whether a byte came ahead of `5f`
+in any of them is not recorded.
 
 On Linux the window is a `/dev/ttyACM*` node, which a user opens only through
 `contrib/73-<device>.rules`. Laser's node could not be opened for its first
@@ -4785,9 +4793,13 @@ does, and the run then says to cut it. That the access loader restarts the
 Echo is an inference: every unlock's last step sends `reboot` to a
 slot-selection loader and the Echo restarts, and the access loader is the
 same U-Boot under another patch. What the access loader answers to `reboot`
-is read from no Echo, and none of `--check` has run on a Cannoli, Brownie
-or Cheesecake. Laser's `--check` is its own, in its section below, and
-rehearses its rescue move.
+is read from no Echo. That it leaves USB is read from one: on a Cannoli,
+reported on 2026-12-22, it was gone about a second after `reboot`, and
+whether the Dot started again was not looked for. `--check` has run on that
+Cannoli and on one Brownie, whose report says only that it did, and on no
+Cheesecake. Laser's `--check` is its own, in its section below, and is meant
+to rehearse its rescue move, which as the code stands it stops before
+([#24](https://github.com/Gamer92000/gamer-firebreak/issues/24)).
 
 The wait for TWRP after the restart into slot B is three minutes, and
 reads what the computer lists on USB meanwhile, at most every ten seconds,
@@ -4804,20 +4816,20 @@ script for the ring. That file is the recovery's own: init imports
 `/init.recovery.${ro.hardware}.rc` after reading the kernel's command
 line, and the stock U-Boot's names `mt8519` there. Until 2026-12-20 the file
 held stock's writes to `mt_usb`'s `cmode`, and the packer emptied it, as it
-empties Brownie's, which `Nand.ramdisk_rc` names. For a
-Cannoli that is None now: the packer leaves the file alone, and requires it
-of the ramdisk all the same, as the init file of the SoC the fstab names.
-The release
-`recovery-2026-12-20`, the tree's build of that day, is pinned in
-`RECOVERY`, with the daemon, the policy tool and the UBI helper of the
-release before, byte for byte. It ran on one Dot on 2026-12-21, by this
-route from end to end, from a
-computer's cache before its release existed: the ring filled in TWRP's
-orange, `ro.hardware` read `mt8519`, the kernel's log had init starting the
-service 10.5 s in, and `/sys/class/leds` held `lp5036:ledmod_0` to
-`lp5036:ledmod_11` and nothing else. Each LED read back 255 for its
+empties Brownie's, which `Nand.ramdisk_rc` names. For a Cannoli that is None
+now: the packer leaves the file alone, and requires it of the ramdisk all the
+same, as the init file of the SoC the fstab names. The release
+`recovery-2026-12-20`, the tree's build of that day, is pinned in `RECOVERY`,
+with the daemon, the policy tool and the UBI helper of the release before,
+byte for byte. It ran on one Dot on 2026-12-21, by this route from end to
+end, from a computer's cache before its release existed: the ring filled in
+TWRP's orange, `ro.hardware` read `mt8519`, the kernel's log had init
+starting the service 10.5 s in, and `/sys/class/leds` held `lp5036:ledmod_0`
+to `lp5036:ledmod_11` and nothing else. Each LED read back 255 for its
 brightness and 252, 115, 0 for its colour, where the script wrote 255, 127
-and 0; which side scales the two is not read.
+and 0; which side scales the two is not read. Two more Dots have run it
+since, at `73b402c`, reported on 2026-12-22 and 2026-12-29, and say nothing
+of the ring.
 
 Until then no recovery took the ring: the trigger of each LED in the
 recovery's device trees is the kernel's own `boot-anim`, as it is in the
@@ -4829,7 +4841,7 @@ each `disabled` with twelve LEDs under it, and their stock U-Boot holds one
 routine that names all three, by its strings, and is taken to enable the
 board's own before it starts a kernel. So the kernel may name the LEDs after
 any of the three under `/sys/class/leds`: the Dot above named the first, the
-tester of the one Cheesecake read its ring as a TI LP5036, and a Dot with
+tester of the first Cheesecake read its ring as a TI LP5036, and a Dot with
 either of the others is not read. Two Dots whose ring turned after that
 restart, on Windows, were reported on 2026-12-04 and 2026-12-08, the one as
 restarting before the kernel and the other as a recovery missing its board's
@@ -4851,7 +4863,8 @@ TWRP. Windows has bound a driver to it all the same: two installs run
 natively from Windows on the earlier route had TWRP answering adb
 (2026-11-18 and 2026-11-26), by what is not read. Where it has not, the
 warning says what to choose for the device by hand, Android ADB Interface or
-Android Bootloader Interface. No run has yet done so on a Dot. At the end of
+Android Bootloader Interface. No Cannoli report says it was done; a Brownie's
+was, reported on 2026-12-22, with "Android ADB Interface". At the end of
 the wait the message goes by a list read as the wait ends, since the last
 one is up to ten seconds old, and by what the last check said.
 TWRP listed, with the last check adb's own failure, is the driver on Windows
@@ -4957,11 +4970,14 @@ for a key where `ro.adb.secure` is 1; its strings carry both. With
 `--insecure-adb` the image is made as before, `ro.adb.secure=0` and no
 `/adb_keys`. `service.adb.tcp.port` is -1 either way, so adb listens on USB
 alone. TWRP stays open: its recovery sets `ro.adb.secure=0`, and it is what
-a Dot that refuses the computer's key is taken into. An image with a key
-ran on a Cheesecake on 2026-12-16 and on a Cannoli on 2026-12-21, its adb
-answering the computer that holds the key. A first boot whose adb refuses
-the computer stops the run with `--insecure-adb` named: a plain run would
-lock the Dot to the same key again, and fail the same way.
+a Dot that refuses the computer's key is taken into. An image with a key ran on
+a Cheesecake on 2026-12-16 and on a Cannoli on 2026-12-21, its adb answering the
+computer that holds the key, and since on another Cheesecake, by its tester's
+account, and on two more Cannolis, one by its run's last line and the other by a
+command naming no `--insecure-adb`. Three Brownies are taken to have run one
+too: no report of theirs names `--insecure-adb`. A first boot whose adb refuses
+the computer stops the run with `--insecure-adb` named: a plain run would lock
+the Dot to the same key again, and fail the same way.
 
 A run that finds the Dot in rooted Fire OS takes it as rooted by its
 product and its root shell, whatever `ro.adb.secure` says. A Dot locked to
@@ -4993,7 +5009,9 @@ computer that holds no backup of the Dot makes one of it as it
 is, rooted. The answer to the upgrade's question lasts the run: a run that
 stops after it, before slot A is written, leaves TWRP in slot B and the
 old build in slot A, and the next run, from TWRP, roots the build slot A
-holds and says how to be asked again. None of this has run on an Echo.
+holds and says how to be asked again. Of this, taking a rooted Dot back in
+through the loader and putting a layer on it has run, on one, on 2026-12-21;
+the rest has run on no Echo.
 
 The daemon is AOSP `android-7.1.1_r58`'s `system/core/adb`, built by the
 recovery tree without its remount and verity services: those are what
@@ -5049,7 +5067,12 @@ is where such a script was written to run: Echo Dot Assist runs its own on
 the Echo under Fire OS's toybox, and TWRP's shell is mksh with toybox 0.7.6's
 `sed` and `tr` and a `grep` of its own, in each of the four recoveries. In
 recovery it ran on one Dot on 2026-12-21, in a run with Echo Dot Assist's
-layer, at both of its mirror steps.
+layer, at both of its mirror steps. By the commits they ran, it has also
+run on two Brownies, reported on 2026-12-18 and 2026-12-28, on a Laser,
+reported on 2026-12-19, and on a Cheesecake on 2026-12-28, whose upgrade is
+later than the change; no report of these runs mentions the script. A Laser
+reported on 2026-12-31 ran a layer its report does not name.
+
 The manifest is checked as it is read: paths relative and inside the image,
 modes, members present, at most so many of each, no carriage return in a
 mirror script, such as a Windows checkout gives its text files and a shell
@@ -5211,7 +5234,10 @@ the GFH record of type 8, which sits at 0x40bc in each of the four
 bootloaders. On a computer this ran against the images of the eight OTAs,
 every build against a stand-in holding every other's, and none was refused;
 with the stand-in's TEE patched to declare one more, every build was, as 8349
-was with a bootloader so patched. On no Dot has it run.
+was with a bootloader so patched. It has run on three Dots: the one of
+2026-12-21, in both of its runs, and the two reported on 2026-12-22 and
+2026-12-29, before each of those was asked about the eFuse; it refused
+nothing.
 
 `stock` writes the build it was given. `unlock` reads the build as the other
 devices' do, in TWRP, and keeps it where it can. They mount the slot's
@@ -5379,18 +5405,18 @@ declared for a third NAND Echo: `unlock --device cheesecake` and `stock
 slot B, as on a Cannoli. [The Cheesecake guide](cheesecake.md) gives the
 commands, and
 [what has run on a Cheesecake](cheesecake.md#what-has-run-on-a-cheesecake):
-the unlock, once, on one Cheesecake on 2026-12-16, which found each of its
-assumptions to hold on that unit. Every stage of the route has run on a
-Cannoli, and is taken over whole; what is Cheesecake's own was read from
-Amazon's OTAs, and what neither says is assumed from Cannoli and listed in
-the guide.
+the unlock on four Cheesecakes, on 8349 on 2026-12-16, which found each of
+its assumptions to hold on that unit, and on 8888 on three since. Every
+stage of the route has run on a Cannoli, and is taken over whole; what is
+Cheesecake's own was read from Amazon's OTAs, and what neither says is
+assumed from Cannoli and listed in the guide.
 
 **One route, a table for each Echo**, as [Brownie's](#brownie) is:
 `cannoli.nand()` returns the table of the device a run is aimed at, and
 Cheesecake's is in `firebreak/devices/cheesecake.py`. Its plan is Cannoli's
-thirteen steps and one more, `Upgrade`: the six steps to the restart into
-TWRP, the upgrade, then the backup, the repack, the three writes to slot A,
-slot A selected and the restart into rooted Fire OS. The six builds ship one
+fourteen steps, `Upgrade` among them: the six steps to the restart into TWRP,
+the upgrade, then the backup, the repack, the three writes to slot A, slot A
+selected and the restart into rooted Fire OS. The six builds ship one
 firmware, so a unit on any of them is never `stale-twrp` and is rooted where
 it stands. Where one of `mcupm_a`, `scp_a`, `tee1` or `tee2` is not 8888's,
 as on a unit that left the factory on the 2022 launch firmware, TWRP on the
@@ -5462,14 +5488,12 @@ beside the ring a Cannoli has, and nothing in the recovery drives the
 display. The release `recovery-2026-12-20`, the tree's build of that day,
 is pinned in `RECOVERY`, with the daemon, the policy tool and the UBI
 helper of the release before, byte for byte. Its recovery carries the ring's
-script, as Cannoli's does, and has run on no Cheesecake, though the same
-script filled a Cannoli's ring on 2026-12-21; the wait for TWRP says the
-ring fills and that nothing drives the display. The
-image firebreak's
-packer makes from the tree's ramdisk is the one the tree's own packer makes,
+script, as Cannoli's does, and is named by no Cheesecake report, though the
+same script filled a Cannoli's ring on 2026-12-21; the wait for TWRP says the
+ring fills and that nothing drives the display. The image firebreak's packer
+makes from the tree's ramdisk is the one the tree's own packer makes,
 13127680 bytes from either ramdisk, under the 13676544 that Cannoli's units
-report for a boot volume, which the one Cheesecake that has run the unlock
-reported too.
+report for a boot volume, which the Cheesecake of 2026-12-16 reported too.
 
 **Cannoli's patches at Cheesecake's addresses.** Cheesecake's U-Boot payload
 is 990008 bytes of AArch64, loaded at `0x44e00000` as Cannoli's is.
@@ -5506,9 +5530,10 @@ bootloader was taken to run the recovery loader written to `uboot_b`, as a
 Cannoli's does and a Brownie's did not; where it does not, the run stops at
 the restart into TWRP with nothing written to slot A. The USB pads, the
 button the hook reads and the board revision the recovery boots are the
-guide's to list. On the one Cheesecake that has run the unlock, on
-2026-12-16, each held. Its bootloader carries `cheesecake` as its only name,
-so its own fastboot and the `access` loader answer `product` alike.
+guide's to list. On the Cheesecake of 2026-12-16 each held; the three since
+ran the route whole, and say no more of each. Its bootloader carries
+`cheesecake` as its only name, so its own fastboot and the `access` loader
+answer `product` alike.
 
 TeamWin, OmniROM and [minimal-manifest-twrp][cannoli-manifest] provide the
 recovery sources, as for Cannoli.
@@ -5526,9 +5551,9 @@ the computer, write slot A from TWRP, and select it. `stock --device laser`
 puts the build back on both slots the same way. [The Laser guide](laser.md)
 has the commands and opens with what bricks an Echo and the rules that keep a
 run clear of it. In `firebreak/laser.py` each of those rules is a check
-rather than a promise. **The route has run on three Lasers**, `unlock` from
-end to end, and `stock` on two of them by their testers' accounts: what has
-run, on how many, and by what, is [the guide's last
+rather than a promise. **The route has run on six Lasers**, `unlock` from
+end to end, and `stock` whole on four of them by their testers' accounts:
+what has run, on how many, and by what, is [the guide's last
 section](laser.md#what-has-run-on-a-laser).
 
 **One route, a table for each Echo**, as [Brownie's](#brownie) and
@@ -5649,7 +5674,10 @@ that has worked does `--check` report the move as shown. If the Echo is
 still in fastboot once `reboot` has returned and no window was caught, the
 rehearsal stops at once instead of waiting out its ten minutes. A reset is
 also what an Echo does whose slot does not boot, which is why catching the
-window after one is the rescue move.
+window after one is the rescue move. An `unlock --check` given alone does
+not reach the rehearsal as the code stands: it stops before, at `Laser's RAM
+loader checked; nothing was written`
+([#24](https://github.com/Gamer92000/gamer-firebreak/issues/24)).
 
 **The window.** `0e8d:2000` appears for about 1.3 s at each power-on and
 reset. Its tty node cannot be opened for its first ~100 ms, so opening is
@@ -5681,7 +5709,9 @@ unlock begins is taken for the loader, and spared the upload, only as
 `Android Fastboot`, and `identify` is put to it before the first write; under
 any other name, as the stock fastboot's, it is left alone, and the loader is
 uploaded through the window. The run of 2026-12-17 began that way, with the
-loader already in fastboot.
+loader already in fastboot. On one Windows computer, reported on 2026-12-26, the
+loader that `--check` had left in the RAM was listed as `fastboot`, and the next
+command uploaded the loader again.
 
 **What goes over fastboot.** The loader takes at most 0x1e00000 bytes per
 download and starts every download at the start of the partition, so each
@@ -5784,15 +5814,18 @@ piece began at, with nothing after it written: the pieces before it stay on
 the partition, and the Echo comes back into TWRP, where the next run writes
 again from the start. The partition is read back whole at the end, as after
 a stream. Against a stand-in adb that cuts at 0x1a, with `PIECE` at 8 MiB,
-a 20 MiB image went over in three pieces and read back whole. On the one
-Windows computer the probe has found the cut, and its `dd` has written no
-piece yet.
+a 20 MiB image went over in three pieces and read back whole. On the Windows
+computer of 2026-12-18 the probe found the cut, and its `dd` wrote no piece; the
+first were written by the report of 2026-12-19,
+[the seventh Laser](laser.md#what-has-run-on-a-laser).
 
 What the probe replaced, on one Windows computer on 2026-12-18: `stock` from
 TWRP stopped at its first write with `Readback mismatch: system_a` after
 40 s, where the 1 GB alone takes 77 s to 89 s on Linux, so the stream had
 been cut. `misc` is the seventh write, so the Echo kept coming up in TWRP.
-The probe has run on no Windows computer.
+The probe has run on a Windows computer since, by the report of 2026-12-19:
+it found the cut, and 8349's `system_a`, `boot_a` and `uboot_a` went over
+as pieces and were read back.
 
 **The backup and the build.** The backup is Cannoli's: `system_a`, `boot_a`,
 `uboot_a` and `misc` go to `firebreak-backups/laser-<serial>` with the same
@@ -5823,11 +5856,11 @@ instead. Either way the network listener stays off, and is checked. SELinux
 stays enforcing, with the root `su` domain and the shell permissive. The
 daemon is the release's, built from AOSP, the one Cannoli's, Brownie's and
 Cheesecake's releases hold; the bundle carried another, taken from an
-emulator image, and that is the one every Laser rooted so far ran. The
-bundle the replaced route wrote also sealed `ro.adb.secure=0` into its
-image, under verity, where no key could go in: a Laser rooted by it takes
-adb from any computer on USB, and this route roots it again where the run
-asks for a locked one.
+emulator image, and that is the one the first three Lasers ran, by the route
+this one replaces. The bundle the replaced route wrote also sealed
+`ro.adb.secure=0` into its image, under verity, where no key could go in: a
+Laser rooted by it takes adb from any computer on USB, and this route roots
+it again where the run asks for a locked one.
 
 **Undo and rescue.** `--select-a` and `--select-b` load the access loader the
 same way and write only the `misc` block, the first with slot A selected and
@@ -5849,7 +5882,10 @@ rc brings the gadget up). The stock `recovery` partition is 16 MiB of zeros.
 What this route adds, TWRP started by the trigger, every write from TWRP,
 the release's daemon and rooted Fire OS in slot A, ran on that Echo on
 2026-12-17, with the bundle's rooted bootloader in `uboot_b` doing the
-starting. TWRP started by the stock U-Boot's own path has run on no Echo.
+starting. TWRP started by the stock U-Boot's own path has run too: by its
+tester's account on the fifth Laser, and by the sequence reported on the fourth,
+the eighth and the ninth. [The guide's last
+section](laser.md#what-has-run-on-a-laser) says what each rests on.
 
 **Read on a computer, 2026-12-16.** The 8349 OTA, downloaded by firebreak's
 own code, verified, and its boot, system and U-Boot images hash to their

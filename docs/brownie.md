@@ -21,7 +21,7 @@ Brownie.
 > computer's key alone, unless `--insecure-adb` opens it to any computer;
 > its TWRP takes adb from any computer. [What has run on an
 > Echo](#what-has-run-on-an-echo) is listed at the end: the whole route
-> and `stock` have run on one Echo, the recovery's download has not.
+> and `stock` have run on four Echoes.
 
 Brownie stores its firmware in NAND UBI volumes and has no published amonet
 unlock, so it takes the route written for Cannoli, a device plugin declared
@@ -510,8 +510,9 @@ loader what it is and how large slot B's partitions are, which is what an
 unlock asks before it writes, and sends it `reboot`, which should start the
 Echo again. Nothing is written, to either slot. Where the loader does not
 leave USB, the run says so: disconnect and reconnect the Echo's power, which
-starts it as before. `--check` has run on no Brownie, and what is read of
-its last step is in [unlocking.md](unlocking.md).
+starts it as before. `--check` has run on one Brownie, reported on 2026-12-28
+among the steps that worked, and what is read of its last step is
+in [unlocking.md](unlocking.md).
 
 ## Unlock and root
 
@@ -569,8 +570,9 @@ the survey read. Then:
   made on this computer from that build's own OTA, and that build's stock
   boot image goes back on. No Echo has yet run rooted 8149, 8338, 8344,
   6562 or 8888, and firebreak says so before it writes it; `--force`
-  answers for it. The one Echo the route ran on was on 8149, and got
-  rooted 8349, as every Echo did before.
+  answers for it. The first Echo the route ran on was on 8149, and got
+  rooted 8349, as every Echo did before; the three since came on builds
+  none of the six names, and were rooted 8349 after `stock`.
 - **A boot image left half-written**, as a run that stopped while it wrote
   `boot_a` leaves it, or an empty `boot_a`: rooted 8349 is written over it,
   or the build a layer or `--to` names, and firebreak says so. Nothing tells
@@ -580,7 +582,9 @@ the survey read. Then:
   nothing written.
 - **Any other build**: firebreak stops, and nothing is written to slot A.
   TWRP is in slot B; [Restore stock](#restore-stock) puts a stock build
-  back.
+  back. Three of the four Echoes the route has run on came this way, and
+  went on from there to rooted 8349 ([What has run on an
+  Echo](#what-has-run-on-an-echo)).
 
 The route puts no other firmware on an Echo for any of these: the U-Boot it
 writes to `uboot_a` is the one every build ships, with its patches on, and
@@ -659,8 +663,11 @@ Every build firebreak lists declares TEE 1 and U-Boot 1, with 1 for the
 bootloader, read from each OTA with firebreak's own readers. So no listed
 build is refused after another has run, and the check stops nothing among
 the six. It is there for a build firebreak has not read, should its
-firmware declare more. What a Brownie on firmware older than 6562 carries,
-nothing has read.
+firmware declare more. Of what a Brownie on firmware older than 6562 carries,
+two Echoes' hashes are under
+[What has run on an Echo](#what-has-run-on-an-echo). 6208's U-Boot and TEE are
+the six builds' own by hash, so they declare 1 each. What 4301's declare is not
+said, save that no write was refused.
 
 ## Restore stock
 
@@ -673,7 +680,8 @@ slots from the OTA, read back and compared, and selects slot A. Userdata is
 not touched, stock's own U-Boot goes back to `uboot_b` with the rest, and
 `uboot_a` loses the button hook with it. It ran on a Brownie on
 2026-12-06, which had rooted Fire OS and a port on it, and the Echo came up
-in stock Fire OS.
+in stock Fire OS; since then on three more, each on a build firebreak does
+not list, reported on 2026-12-18, 2026-12-22 and 2026-12-28.
 
 To put another listed build back instead, name it:
 
@@ -736,34 +744,95 @@ the backup, the policy, the image with the layer in it, slot A written and
 selected, and rooted Fire OS with the port running. Nothing had to be run
 twice.
 
+On three more Echoes since, each on a build none of the six names, so that
+each ran `stock` before an unlock. None of the three reports names
+`--insecure-adb`, so each image is taken to have locked adb to its computer's
+key, as a run without it does; no report says so. As they were reported:
+
+- **Reported on 2026-12-18 by eddyfussel**, from `ebfec5c` on macOS: an
+  Echo Dot (4th Generation), AEOBN, on Fire OS 6.5.7.1, NS6571/6208,
+  `ro.build.date` Fri Nov 28 2025, a PVT board. `unlock --device brownie
+  --overlay …` went through all three power cycles, wrote TWRP to slot B
+  and stopped there: slot A holds a build firebreak does not know. From
+  that TWRP, `stock --device brownie` put 8349 on both slots, and
+  `unlock --overlay` rooted it, with the port running.
+- **Reported on 2026-12-22 by LoopingStudio**, from Windows 11: a B7W64E on
+  a build firebreak did not name, where `unlock` stopped the same way, with
+  nothing written to slot A. `stock --device brownie` and then `unlock
+  --device brownie --overlay` rooted it, every write read back and verified. The
+  steps by hand were two drivers in Device Manager: "Android Bootloader
+  Interface" for the RAM loader's fastboot, `1949:02b0`, and "Android ADB
+  Interface" for TWRP, `18d1:d001`.
+- **Reported on 2026-12-28 by dadel112**, from `73b402c` on Debian 13, as a
+  normal user with the udev rule and Debian's adb, 34.0.5: a B7W64E on
+  Fire OS 6.5.5.5, NS6555/4301 of November 2022, wired as
+  [Connect USB](#connect-usb) says, the 12 V pad taped off first.
+  `unlock --device brownie --check` ran; `unlock --device brownie --overlay
+  …` wrote TWRP to slot B and stopped the same way, and the partitions were
+  backed up by hand from that TWRP; `stock --device brownie` wrote 8349 to
+  both slots, read back and verified; and `unlock --device brownie --overlay …`
+  again ran all twelve steps to `is rooted: Fire OS 6.5.7.5 (NS6575/8349)`, a
+  line the run prints only once adb has given it a root shell. The port's self
+  test passed, the Echo started by itself with USB unplugged, and it answered
+  voice through Home Assistant. On the way, `Brownie fastboot failed` stopped a
+  run twice, on the first `unlock` and at the seventh of `stock`'s eight steps,
+  the Echo dark until `unlock` was started again and it power-cycled when asked;
+  and one port of the computer gave USB error -71 where another on the same
+  board worked, with the same cable and solder joints.
+
+What two of them hash, as their reports give it:
+
+| Build | Partitions | Over their first | SHA-256 |
+| --- | --- | --- | --- |
+| 6208 | `boot_a` | 11161600 bytes | `ffedfd8b3cfd64cb328c9273dd42346a7f634f904806d1be02fa008a8d4485bc` |
+| 6208 | `boot_a` | 11157504 bytes | `fdfba96e786119b1539cb6e2d12c046aab9a669171db8e91f9f2d0e85a1b43a3` |
+| 6208 | `uboot_a`, `uboot_b` | 970752 bytes | `f36461be638c384170bf4f3bca6989d785a73d2ff1ea77a4098254366b262c78` |
+| 6208 | `tee1`, `tee2` | 512000 bytes | `4c02dc7230510933b346df2dda972fc9eb36739aa76cc315aeefdea743cf31f1` |
+| 4301 | `boot_a` | 11161600 bytes | `e68da19d11f975b15f3ba297fdc25604f44a3632f1bedda39e8afaff72867bfd` |
+| 4301 | `boot_a` | 11157504 bytes | `326f01e2960b388efcecf95e4bfcb00af664836741cf17a9c01e26be612b4836` |
+| 4301 | `uboot_a` | 970752 bytes | `73558a1479316a4ad8f44c292669e2f3deb7d5b0e4adbeaf02ab9268253334c9` |
+| 4301 | `tee1`, `tee2` | 512000 bytes | `ee3655cd04b490b053c427aca7b8a9a4bc607f6b6e7b801ca9318ed9b25320b2` |
+
+By its tester's reading, 6208's U-Boot and TEE are the six builds'; 4301's
+differ from 6208's as from the six, so its firmware is an older set than
+6208's. 6208's `boot_a` rows are firebreak's refusal, as its report quotes
+it, and its other rows the tester's reads in TWRP; the 4301 report says
+only that its hashes are from TWRP, the two `boot_a` lengths being those
+the refusal names.
+
+On the first Echo every run took the recovery from a build on that computer, in
+firebreak's cache, which differs from the release, `recovery-2026-12-06`, only
+by its build stamps. The three Echoes since ran from readers' computers:
+firebreak pins that release and refuses a file that misses its pin, so the
+release's bytes ran on each, and that they came by its download is the likely
+reading, which no report says. The table's adb row is the first Echo's image,
+made with `--insecure-adb` at the time.
+
 Not yet run on an Echo:
 
-- the published release, `recovery-2026-12-06`, and its download. Every run
-  so far took the recovery from a build on that computer, in firebreak's
-  cache. The release's recovery was built from the tree's tag and differs
-  from that one only by its build stamps; its daemon, policy tool and UBI
-  helper are the programs that ran;
 - `stock` with any build but 8349, and `unlock` on any build but 8349:
   every image was read from its OTA on a computer and checked against the
   survey, and the seven edits apply to each build's system files. The
-  policy of 8888 is 8349's. Neither has run on an Echo;
-- the read of an Echo's build by its boot image, the reads [the eFuse
-  check](#the-efuse) makes in TWRP, and its refusal of a build: all have run
-  on a computer against the images of the six OTAs, and on no Echo. The one
-  Echo the route ran on was on 8149 and got rooted 8349; the unlock roots
-  such an Echo on 8149 now;
-- a layer putting its build on an Echo: the run with a layer was on an Echo
-  already on the build the layer was made for, 8349; `unlock --overlay` on
-  an Echo on another build, stock or rooted, has run on a computer and on no
-  Echo;
+  policy of 8888 is 8349's. Neither has run on an Echo: each of the three
+  since was put on 8349 by `stock` first;
+- the read of an Echo's build by its boot image on a listed build but 8349, and
+  [the eFuse check](#the-efuse)'s refusal of a build: both have run on a
+  computer against the images of the six OTAs. The read has run on three Echoes,
+  where it stopped each first run on a build the survey has not read and found
+  8349 after `stock`, and the check's reads before a write ran on the same
+  three, where nothing was refused. Whether `stock`'s question named the U-Boot
+  is known of one of them alone, by its hashes: on 6208, whose U-Boot is the six
+  builds' own, it named none. Of the Echo on 4301 and the one whose build is not
+  named, no report says;
+- a layer putting its build on an Echo: every run with a layer was on an
+  Echo already on the build the layer was made for, 8349; `unlock --overlay` on
+  an Echo on another build, stock or rooted, has run on a computer and
+  on no Echo;
 - the command run again on a rooted Echo, through the loader, to put a layer
   on, 8349 in place of an older build, or another adb;
-- the image locked to the computer's adb key, `/adb_keys` with
-  `ro.adb.secure=1`: the Echo above had no key. The table's adb row is that
-  image's, made with `--insecure-adb` today;
-- `--check`, and in it the `reboot` the access loader is sent: the
-  slot-selection loaders restart an Echo, and the access loader is taken to;
-- any Echo but that one.
+- `--check` on any Echo but the last of them, whose report says only that it
+  ran, and what its last step reads on an Echo;
+- any Echo but those four.
 
 Until each has, treat a first run as a test: keep the soldered connection,
 and expect to run the command again rather than lose the Echo.

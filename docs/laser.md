@@ -1,30 +1,34 @@
 # Root an Amazon Echo (4th Generation)
 
-Use this guide for **Laser, NS6575/build 8349**, on Linux. firebreak puts rooted
-Fire OS in slot A, with TWRP in slot B as the way back, and keeps userdata.
-There is nothing to build: firebreak downloads the OTA and three pieces of
-Laser's TWRP release, each pinned by hash, and makes the loaders, the TWRP
-image and the rooted system image itself on this computer, as it does for a
-Cannoli. Run it from a checkout of this repository, as `uv run firebreak`: the
-firebreak on PyPI has no Laser.
+Use this guide for **Laser, NS6575/build 8349**, on Linux or native Windows.
+firebreak puts rooted Fire OS in slot A, with TWRP in slot B as the way
+back, and keeps userdata. There is nothing to build: firebreak downloads the
+OTA and three pieces of Laser's TWRP release, each pinned by hash, and makes
+the loaders, the TWRP image and the rooted system image itself on this
+computer, as it does for a Cannoli. Run it from a checkout of this repository,
+as `uv run firebreak`: the firebreak on PyPI has no Laser.
 
 > [!IMPORTANT]
-> **This route has run on three Lasers**. On 2026-12-17, `unlock` from end
+> **This route has run on six Lasers**. On 2026-12-17, `unlock` from end
 > to end, on 8349, on the Echo the bundle route had rooted before, then
 > once more with a layer, and the rooted system was restarted and came back;
 > on another Echo that day, by its tester's account, an `unlock` that
 > firebreak refused, a `stock` that put 8349 back on both slots, and an
-> `unlock` with a layer; and on a third, reported on 2026-12-18 by its
+> `unlock` with a layer; on a third, reported on 2026-12-18 by its
 > tester's account as never rooted before, a `stock` and an `unlock` with a
-> layer. Whether that second Echo had been rooted before is not yet known.
-> What each run showed of the pieces the route assumed, and what has run
-> nowhere, is listed under [What has run on a
-> Laser](#what-has-run-on-a-laser). Its TWRP release is published, as
-> `recovery-2026-12-18`, and pinned by hash. Keep the Echo's power within
-> reach: the preloader's window is the
-> way back in, and a run that stops is finished by running the command
-> again. Read the next section first: the wrong loader image can brick the
-> Echo, and the rules there are what this route is built on.
+> layer; on two more, reported on 2026-12-19 and 2026-12-26 and both from
+> native Windows, an `unlock` with a layer, the first of them after a
+> `boot_a` no survey has read was refused; and on a sixth, reported on
+> 2026-12-31, from `fca2ba6` on Windows 11, a refused `unlock`, a `stock`
+> and an `unlock` with a layer. Whether that second Echo had been rooted
+> before is not yet known. What each run showed of the pieces the route
+> assumed, and what has run nowhere, is listed under
+> [What has run on a Laser](#what-has-run-on-a-laser). Its TWRP release is
+> published, as `recovery-2026-12-18`, and pinned by hash. Keep the Echo's
+> power within reach: the preloader's window is the way back in, and a run
+> that stops is finished by running the command again. Read the next section
+> first: the wrong loader image can brick the Echo, and the rules there are
+> what this route is built on.
 >
 > Community supported. This Echo's route is kept by its author, Gamer92000,
 > not by firebreak's maintainer, who has not tested it. Its rooted Fire OS
@@ -138,12 +142,15 @@ Google's "Android Bootloader Interface" driver, which Device Manager files
 under the manufacturer **TP-LINK**: assign it by hand where the run says the
 loader's fastboot did not appear. [The troubleshooting
 guide](troubleshooting.md#windows) has both. Of this route, the preloader's
-window, the writes to slot B and TWRP's start have run on one Windows
-computer, on 2026-12-18, and no write to slot A has: [the sixth
-Laser](#what-has-run-on-a-laser) says what stopped it, an adb that cut the
-image it sent. So before the first write from TWRP, firebreak sends a 1 KiB
-probe through adb's stdin, and where the adb cuts it, each image goes to the
-Echo as a file, in pieces, instead.
+window, the writes to slot B and TWRP's start ran on one Windows computer,
+on 2026-12-18, where the first write to slot A stopped short:
+[the sixth Laser](#what-has-run-on-a-laser) says what stopped it, an adb
+that cut the image it sent. So before the first write from TWRP, firebreak
+sends a 1 KiB probe through adb's stdin, and where the adb cuts it, each
+image goes to the Echo as a file, in pieces, instead. Since then, reported
+on 2026-12-19, 2026-12-26 and 2026-12-31, `stock` has written slot A on
+three more Windows computers, whole on the last two, and `unlock --overlay` has
+run whole on all three.
 
 TWRP does not come up as an Amazon or a MediaTek device: it is Google's
 `18d1:d001`, named `Laser-TWRP`, as on every Echo here. [If TWRP does not
@@ -248,7 +255,7 @@ uv run firebreak unlock --device laser
 Nothing needs to be plugged in yet. firebreak downloads what it needs and
 asks before the first write, `install TWRP in slot B, then replace slot A
 with rooted Fire OS`. It asks once more before slot A is written, since
-8349 is not marked verified for a Laser until `stock` has run on one too.
+no build is marked verified for a Laser, though `stock` has run on several.
 Then, by itself:
 
 1. You disconnect the power, press Enter and power the Echo on. The listener
@@ -262,7 +269,8 @@ Then, by itself:
    waits up to three minutes for TWRP's adb.
 3. Slot A's system, boot image and bootloader, and `misc`, are backed up to
    this computer, in `<data>/firebreak-backups/laser-<serial>`, where `<data>`
-   is `~/.local/share` on Linux. A later run of the same Echo reuses it.
+   is `~/.local/share` on Linux and macOS, and `%LOCALAPPDATA%` on Windows. A
+   later run of the same Echo reuses it.
 4. firebreak reads the stock system image out of the OTA, on this computer.
    Laser's is an ext4 filesystem, so the files that root it are written back
    into that image where they belong: nothing moves but what changes, and the
@@ -282,10 +290,10 @@ Then, by itself:
 > adb is ready, the ring fills in orange, one LED after another, and stays
 > lit, as a Brownie's does. That is [the recovery's ring
 > script](#the-light-ring), which the recovery's tree builds into its
-> ramdisk; it lit the ring on the one Laser to run it, on 2026-12-17, and
-> no second Laser has. TWRP is on USB as `18d1:d001`,
-> `Laser-TWRP`, and nothing is written to slot A while firebreak waits for
-> it.
+> ramdisk; it lit the ring on the one Laser whose ring was read, on
+> 2026-12-17, and no later report mentions the ring. TWRP is on USB as
+> `18d1:d001`, `Laser-TWRP`, and nothing is written to slot A while
+> firebreak waits for it.
 
 Every write is read back and compared, and the loader is never sent `reboot`
 after a write: from a RAM loader it hangs, and the watchdog reset that follows
@@ -305,7 +313,9 @@ at `adb devices`.
 Where the access loader is already in the Echo's RAM and in fastboot, as
 `--check` leaves it, firebreak asks it the same questions and goes straight
 to the two writes. An Echo in fastboot under another name, as its stock
-fastboot is, is never written through: it gets the upload instead.
+fastboot is, is never written through: it gets the upload instead. On one
+Windows computer, reported on 2026-12-26, the loader `--check` left in the
+RAM was listed as `fastboot`, and the next command uploaded it again.
 
 The unlock needs no USB serial. `--serial` names the Echo's loader to
 `--check`, `--select-a` and `--select-b`, for when other devices are on USB.
@@ -346,11 +356,12 @@ adb shell "sh /sbin/laser-leds.sh chase 0,200,255 >/dev/null 2>&1 &"
 ```
 
 The script lights the LEDs in the order of their numbers. Whether that is
-the order round the ring was not reported. The script has run on one Laser,
-on 2026-12-17: in the second run below the ring lit, by the tester's
-account, which is the device init file imported and its service started.
-The first run took the tree's build of the day before, without the script,
-where the kernel's animation went on turning.
+the order round the ring was not reported. The script has lit the ring on
+one Laser, by its tester's account, on 2026-12-17: in the second run below,
+which shows the device init file imported and its service started. The
+first run took the tree's build of the day before, without the script,
+where the kernel's animation went on turning. Every Laser since has run a
+recovery that carries it, and no report of them mentions the ring.
 
 ## A port on top: layers
 
@@ -375,10 +386,9 @@ how it is checked. For a Laser two things differ:
   Echo Dot Assist's layer takes 3,534 of them, about 14 MiB. firebreak
   stops before TWRP writes anything where a layer needs more.
 
-A layer has run on three Lasers: [the fourth run
-below](#what-has-run-on-a-laser) says what it showed on the first, on
-2026-12-17, and the fourth and fifth Lasers took one by their testers'
-accounts.
+A layer has run on six Lasers: [the fourth run below](#what-has-run-on-a-laser)
+says what it showed on the first, on 2026-12-17, and the fourth, fifth, seventh,
+eighth and ninth Lasers took one by their testers' accounts.
 
 [eda]: https://github.com/Gamer92000/echo-dot-assist
 
@@ -390,18 +400,20 @@ tells which build slot A holds by hashing its boot image against 8349's.
 Then:
 
 - **8349**: rooted on 8349, from an image made of its own OTA, and its own
-  stock boot image goes back on. That has run on three Lasers, the second
-  and third by their testers' accounts, and `stock` on both of those. No
-  build is marked verified, so it is still asked about, and `--force`
+  stock boot image goes back on. That has run on six Lasers, all but the
+  first by their testers' accounts, and `stock`, whole, on four of those.
+  No build is marked verified, so it is still asked about, and `--force`
   answers for it.
 - **Any other boot image**: firebreak stops, and nothing is written to
   slot A. That includes one a stopped run left half-written in `boot_a`,
   which an eMMC partition cannot tell from another build's. TWRP is in slot
   B; [Restore stock](#restore-stock) puts 8349 on both slots, and another
-  unlock roots it. No other build is rooted where it stands. That has run
-  on one Laser, on 2026-12-17, by its tester's account: [the fourth
-  Laser](#what-has-run-on-a-laser). The message names `boot_a` and the
-  SHA-256 it read over each length.
+  unlock roots it. No other build is rooted where it stands. The refusal
+  has run on four Lasers, the fourth, the sixth, the seventh and the ninth
+  ([What has run on a Laser](#what-has-run-on-a-laser)), and the way on
+  from it, `stock` on both slots and another unlock, whole on the fourth
+  and the ninth. The message names `boot_a` and the SHA-256 it read over each
+  length.
 
 One Laser on its factory build, `4195032452`, with `U-Boot
 2019.04-g0150e6c9da`, refused the 8349 `access.img` in the preloader window
@@ -432,6 +444,17 @@ again rather than assumed to hold TWRP. If rooted Fire OS does not start and
 nothing shows on USB, run the same command too: it starts the Echo in the
 preloader's loader and puts TWRP back.
 
+Where adb drops under a long transfer, over soldered wires, the run stops,
+and the [troubleshooting guide](troubleshooting.md#usb) says what the testers
+of two units found. Replug the USB and run the same command again, which
+writes every image whole again, from `system_a` in a `stock`: firebreak
+resumes no write, and an unlock keeps a backup it had finished. A run that
+stopped inside the backup leaves it unfinished, and the next `unlock` refuses
+that with `Use a new backup directory; incomplete backup exists`: move
+`<data>/firebreak-backups/laser-<serial>` aside and run again. On one of the
+two units reported the drops kept coming until the transfers were slowed by a
+patch of the tester's own.
+
 ### If TWRP does not answer
 
 After the Echo is power-cycled with TWRP in slot B, firebreak waits up to
@@ -460,7 +483,7 @@ command again, which goes through the preloader's window and writes TWRP to
 slot B again. If it fails the same way, the Echo boots stock as soon as
 `--select-a` selects slot A, and [the troubleshooting
 guide](troubleshooting.md#an-echo-dot-5th-or-4th-generation-whose-twrp-does-not-answer)
-has more. The wait has run on three Lasers, and TWRP answered each time:
+has more. The wait has run on seven Lasers, and TWRP answered each time:
 none of these cases has.
 
 Do not use TWRP's generic wipe, format, or ZIP installation on this Echo.
@@ -480,14 +503,28 @@ shell carries](unlocking.md#what-adb-shell-carries) says.
 uv run firebreak unlock --device laser --check
 ```
 
-This runs everything up to the writes: the download, the upload, the loader's
-identity and partition sizes, and a rehearsal of the rescue move with nothing
-written. The loader is sent `reboot`, which hangs until the watchdog resets
-the Echo about 30 s on, and the preloader window after that reset is caught
-and given the loader again. Where it is not caught, the run stops and says
-the move is not shown on this Echo. `--check` leaves the loader in fastboot,
-which a power-cycle ends. It ran on one Laser on 2026-11-26, by the route
-this one replaces, with the same loader.
+This is meant to run everything up to the writes: the download, the upload,
+the loader's identity and partition sizes, and a rehearsal of the rescue
+move with nothing written. The loader is sent `reboot`, which hangs until the
+watchdog resets the Echo about 30 s on, and the preloader window after that
+reset is caught and given the loader again. Where it is not caught, the run
+stops and says the move is not shown on this Echo. `--check` leaves the
+loader in fastboot, which a power-cycle ends. All of that ran on one Laser on
+2026-11-26, by the route this one replaces, with the same loader. As the code
+stands, a `--check` given alone stops before the rehearsal, as below.
+
+By this route `--check` has been given on three Lasers since, reported on
+2026-12-19, 2026-12-26 and 2026-12-31: it passed on the first two, and on
+the third it said "The RAM loader's fastboot did not appear" under a WinUSB
+driver set by Zadig until the tester added an interface GUID by hand, which
+the tester says fixed it. No report says whether the rehearsal ran, and on
+the code it cannot have: from `f3d0457` on, on `main` as it stands and on
+the seventh's own commit, `6220f0b`, a `--check` given alone stops before
+it, at `Laser's RAM loader checked; nothing was written`
+([#24](https://github.com/Gamer92000/gamer-firebreak/issues/24)). After
+the second of them `fastboot devices` listed the loader left in the RAM as
+`fastboot`, not `Android Fastboot`, and the next command uploaded its own
+rather than use it: one power cycle more, and nothing else.
 
 `--select-a` and `--select-b` write only the `misc` block that selects that
 slot, and nothing else. `--select-b` boots the TWRP in slot B;
@@ -519,11 +556,12 @@ TWRP; from rooted Fire OS, and from an Echo that shows nothing on USB, it
 goes through the preloader's loader and TWRP first. TWRP goes with it, since
 slot B's boot image is stock again: afterwards the Echo is Amazon's own on
 both slots, and the only way back in is the preloader's USB window. `stock`
-has run on two Lasers by their testers' accounts, the first on 2026-12-17
-with a missing default added by hand: [What has run on a
-Laser](#what-has-run-on-a-laser) says what each showed. Userdata is not
-touched, so a port that went on as a layer loses its files in the system
-image and keeps its data under `/data`. The backup is not needed for it.
+has run on four Lasers by their testers' accounts, the first on 2026-12-17
+with a missing default added by hand, and on a fifth it wrote slot A and
+stopped at `system_b`: [What has run on a Laser](#what-has-run-on-a-laser) says
+what each showed. Userdata is not touched, so a port that went on as a layer
+loses its files in the system image and keeps its data under `/data`. The backup
+is not needed for it.
 
 Nothing in this repository writes the preloader, `lk`, `tee1`, `tee2`,
 `recovery`, `persist` or `idme`. The LK that burns anti-rollback eFuses on
@@ -662,11 +700,12 @@ run's own output:
   Fire OS cleared it. No earlier run looked at the ring in the rooted
   system, so whether they left the same is not known.
 
-**Not yet**: `--check`; `--select-a` and `--select-b`; any build but 8349;
-and TWRP's own commands on the partitions its fstab now mounts, a mount on
-request, a backup or a wipe. `stock` has run on two Lasers, the fourth and
-the fifth below, by their testers' accounts, and the route on a Laser
-never rooted before, on the fifth.
+**Not yet**: `--check`'s rehearsal, by this route; `--select-a` and
+`--select-b`; any build but 8349; and TWRP's own commands on the partitions
+its fstab now mounts, a mount on request, a backup or a wipe. `stock` has
+run whole on four Lasers, the fourth, the fifth, the eighth and the ninth
+below, by their testers' accounts, and the route on a Laser never rooted
+before, on the fifth.
 
 That Echo is left with rooted Fire OS in slot A and TWRP in slot B's boot
 image. Its `uboot_b` and `system_b` still hold what the bundle route wrote
@@ -771,8 +810,90 @@ run and the tester's messages give it:
   TWRP: the probe found the cut, and the run said so. `/tmp` had the room,
   the first piece went over by push and read back as the same sha256 on the
   Echo, and `dd` refused `conv=notrunc` with `dd: conv option disabled`,
-  writing nothing. So none is given now. No piece has been written on an
-  Echo yet.
+  writing nothing. So none is given now. No piece had been written on an
+  Echo by that run: the seventh Laser below wrote slot A's three over them.
+
+**On a seventh Laser, reported on 2026-12-19 by ViniciusCruzat**, from
+`6220f0b` on native Windows 11, build 26200, with adb 37.0.1 and its USB
+wired straight to the pads, GND to TM6, D+ to TM1 and D− to TM2. The Echo
+had been set up in the Alexa app and had updated itself: slot A was on
+NS6574/7623, a build firebreak does not list, and slot B's system was
+NS65751/8888. As it was reported:
+
+- `unlock --device laser` refused it: slot A holds a build firebreak does
+  not know, its `boot_a` hashing `365a6a39…`, the same on two runs; by the
+  code, nothing was written to slot A.
+- `unlock --check` passed.
+- `stock --device laser` wrote 8349's `system_a`, `boot_a` and `uboot_a`,
+  each read back, the first time over the pieces, since the probe found adb
+  cutting at 0x1a. It stopped in `system_b`, 872415232 bytes in, with
+  `Laser ADB operation failed`. Read by hand afterwards, slot A held 8349:
+  its system, boot image and U-Boot matched the OTA's images.
+- From then on every long transfer ended the adb session, reads as well as
+  pushes, and each drop came sooner: 872 MB, 335 MB, 3.3 MB, then about
+  250 KB. Windows logged no USB removal and adb kept its server; TWRP
+  stayed `offline` until the cable was replugged. Neither adb 36 nor 37,
+  WinUSB or `ADB_LIBUSB=1`, nor the computer's other xHCI controller made a
+  difference. Resoldered short and twisted, D+ and D− took 7 MB before a
+  drop. Read and pushed in 1 MiB pieces with a 0.3 s pause, nothing dropped: 200
+  MB read back to 8349's hash, and fifty 1 MiB pushes each checked by
+  `sha256sum` on the Echo.
+- `unlock --device laser --overlay hassmic-laser-overlay.zip`, under a
+  local patch that sent the backup, `pushed()` and the readbacks that way,
+  passed all seven steps: the backup in 504 s, the rooted system image
+  built and written in 788 s and read back, the boot image and the rooted
+  bootloader written and read back, slot A selected and the Echo restarted,
+  22 minutes in all. Rooted Fire OS 6.5.7.5 (NS6575/8349) answered `uid=0(root)`
+  and the layer's self test passed; Home Assistant took the Echo on, and wake
+  word, speech-to-text and reply worked.
+
+The tester's hypothesis, which nothing has verified: over wires soldered by
+hand the link is marginal at high speed, and once errors pile up TWRP's
+adbd stalls without the computer seeing a disconnect.
+
+**On an eighth, reported on 2026-12-26 by jackmstuart**, from PowerShell 5.1
+on native Windows with platform-tools 37.0.4 and firebreak 1.11.1, about
+150 mm of cable soldered to the pads, GND, D+ and D− and no +5 V: an L4S3RE
+the Alexa app had on 13222529668, NS65741/8138. `unlock --check` passed
+twice with nothing written; `stock --device laser` wrote both slots and
+read them back; and `unlock --device laser --overlay hassmic-laser-overlay.zip`
+passed all ten steps. By that sequence, stock's U-Boot was on both slots when
+the unlock's TWRP came up. `stock` and `unlock` ran under a wrapper of the
+tester's that reads and writes in 1 MiB pieces with a 0.3 s pause and, on a
+drop, waits for the USB to be replugged. USB still dropped twice, 424 MiB into
+`system_a` under `stock` and 827 MiB into it under the backup, about four and
+six minutes in: retrying alone did not bring adb back, and replugging only the
+USB plug, the Echo's power left on, did. To the Echo's RAM alone, the tester
+measured fastboot at about 28 MB/s with 24 MiB, all thirty transfers of 1 to 24
+MiB passing, and adb over fifty-six transfers of up to 32 MiB,
+their contents compared.
+
+Three things from the same Windows computer. `uv sync --managed-python`
+chose Python 3.15, for which the pinned `zstandard`, 0.25.0, has no wheel,
+and its source build wanted MSVC: `uv python pin 3.13` settled it. The
+loader's `1949:02C0` needed "Android Bootloader Interface" by hand, and
+TWRP's adb came up with no driver given. And after `--check`, as
+[Laser's own options](#lasers-own-options) says, the loader left in the RAM
+was not taken for firebreak's own.
+
+**On a ninth, reported on 2026-12-31 by Simaky**, from `fca2ba6`, which is
+`main` as this is written, on Windows 11 Pro 26H2, build 26300.10251, with
+Python 3.13 and platform-tools 37.0.3 and no WSL: an L4S3RE with D+ on TM1,
+D− on TM2 and GND on TM6, over wires the tester writes were soldered almost
+for the first time. It is the first run reported from `fca2ba6`.
+`unlock --overlay` put TWRP in slot B and refused slot A's build: its
+`boot_a` hashed `af403f80…` over its first 10469376 bytes, which is 8888's
+boot image as the survey has it, and firebreak lists 8349 alone for a
+Laser. `stock --device laser --force` then ran in 4 minutes 5 seconds, and
+`unlock --overlay` again in 7 minutes 1 second, to rooted Fire OS. No patch
+was used, and USB did not drop. By that sequence, stock's U-Boot was on
+both slots when the second unlock's TWRP came up.
+
+One thing from Windows: `--check` kept saying "The RAM loader's fastboot did
+not appear" under the WinUSB driver Zadig had set, which gives the interface a
+GUID of its own where fastboot looks for another. The tester added fastboot's
+GUID to the registry by hand, which fixed it, by the tester's account, and had
+to add it again after `stock` had booted Fire OS.
 
 **Before it, on one unit on build 8349, on 2026-11-26**, by the route this
 one replaces, which wrote slot B from a bundle laser-os-builder made:
@@ -807,7 +928,7 @@ install, and came up with keyless root adb, SELinux enforcing, and slot A
 untouched. `--select-a` was not tried on it.
 
 So each piece of the route has now run on one Laser at least: `unlock` and
-a layer on three, `stock` on two. What the runs on the first Laser cannot
+a layer on six, `stock` on four. What the runs on the first Laser cannot
 vouch for:
 
 - TWRP started by the **stock** U-Boot's recovery path. On that Laser the
@@ -817,7 +938,9 @@ vouch for:
   tester reported, the stock U-Boot started the TWRP of the run after
   `stock`; whether it started the first run's depends on what `uboot_b`
   held, which is not yet known. On the fifth, by its tester's account, the
-  stock U-Boot started firebreak's TWRP on a unit never rooted before.
+  stock U-Boot started firebreak's TWRP on a unit never rooted before; on
+  the eighth and the ninth, by their testers' sequences, it started the
+  unlock's TWRP after `stock` had put stock's U-Boot on both slots.
 
 Read on a computer, on 2026-12-16 and on 2026-12-17, with firebreak's own
 readers:

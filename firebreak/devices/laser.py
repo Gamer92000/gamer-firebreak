@@ -51,7 +51,7 @@ LASER = Device(
     unlock_keeps_misc=True,
 )
 # What the access loader reports for each partition the route writes, which stops a run
-# before anything is flashed where it differs: as the one Laser's reported them.
+# before anything is flashed where it differs: as the first Laser's reported them.
 LIMITS = {
     "access": 0x200000,
     "boot_a": 0x1000000,

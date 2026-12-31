@@ -147,7 +147,7 @@ UNLOCK = "unlock"
 UNTESTED = {
     "brownie": (
         "kept by its author, not by firebreak's maintainer, who has not tested it."
-        " It has run on one Echo. It needs a soldered USB connection, one of whose"
+        " It has run on four Echoes. It needs a soldered USB connection, one of whose"
         " pads carries 12 V, and its TWRP takes adb from any computer, with no"
         " key. See docs/brownie.md."
     ),
@@ -158,14 +158,14 @@ UNTESTED = {
     ),
     "cheesecake": (
         "kept by its author, not by firebreak's maintainer, who has not tested it."
-        " It has run on one Cheesecake, on 8349. It needs a soldered USB"
+        " It has run on four Cheesecakes, on 8349 and 8888. It needs a soldered USB"
         " connection, and its TWRP takes adb from any computer, with no key. See"
         " docs/cheesecake.md."
     ),
     "laser": (
         "kept by its author, not by firebreak's maintainer, who has not tested it."
-        " Its loader route, with TWRP, has run on three Lasers, on 8349, the second"
-        " and third by their testers' accounts: the bundle it took before rooted"
+        " Its loader route, with TWRP, has run on six Lasers, on 8349, all but the"
+        " first by their testers' accounts: the bundle it took before rooted"
         " three. Its TWRP takes adb from any computer, with no key. See"
         " docs/laser.md."
     ),
@@ -185,8 +185,8 @@ def add_loader_options(parser: argparse.ArgumentParser) -> None:
         " write nothing: the bootloader's USB loader is started in RAM and asked what"
         " it is and how large slot B's partitions are, and sent `reboot`, after which"
         " the Echo should start again"
-        " (cannoli, brownie, cheesecake, laser; a Laser's also practises its rescue"
-        " move)",
+        " (cannoli, brownie, cheesecake, laser; a Laser's is meant also to"
+        " practise its rescue move, which as the code stands it stops before)",
     )
     parser.add_argument(
         "--select-a",
@@ -936,8 +936,8 @@ def stock_build(*, device: Device, force: bool, wanted: str) -> None:
         confirm(
             force=force,
             question=f"Restore stock {ARGUMENTS.build} anyway?",
-            what=f"stock {ARGUMENTS.build} has not been restored to and unlocked"
-            f" from on an {device.title}, so this run would be its first",
+            what=f"stock {ARGUMENTS.build} is not yet verified on hardware for the"
+            f" {device.title}, so firebreak asks before it restores it",
         )
     if ARGUMENTS.build in biscuit.BOOTROM_BUILDS and SESSION.fastboot:
         warn(
@@ -1018,10 +1018,10 @@ def through_loader(options: argparse.Namespace) -> bool:
     return False
 
 
-# What `--to` names: the Fire OS 6 build put on exactly, asked about first where none
-# has run on the Echo. A loader route asks that before it writes, in TWRP, where an
-# Echo already on the build is left as it is, and takes only the builds it roots where
-# they stand.
+# What `--to` names: the Fire OS 6 build put on exactly, asked about first where it is
+# not marked verified. A loader route asks that before it writes, in TWRP, where an Echo
+# already on the build is left as it is, and takes only the builds it roots where they
+# stand.
 def unlock_build(*, force: bool, wanted: str) -> bool:
     if not wanted:
         return False

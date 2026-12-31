@@ -25,6 +25,20 @@
 - A `/system` write that keeps failing with `failed to read copy response: EOF`
   can mean a poor USB connection. Unplug both ends of the cable, plug them back
   in firmly, and try another cable if it fails again.
+- An Echo (4th Generation) whose adb drops under a long transfer over wires
+  soldered by hand: reported on two units from Windows, on 2026-12-19 and
+  2026-12-26. Replugging the USB brought adb back on both, on the second
+  with the Echo's power left on, by its tester's account, and the command
+  run again writes every image whole again, from `system_a` in a `stock`:
+  firebreak resumes no write, and an unlock keeps a backup it had finished.
+  One that stopped inside the backup leaves it unfinished, and the next
+  `unlock` refuses it with `Use a new backup directory; incomplete backup
+  exists`: move `<data>/firebreak-backups/laser-<serial>` aside and run again,
+  where `<data>` is `~/.local/share` on Linux and macOS, and `%LOCALAPPDATA%`
+  on Windows. On one unit the drops then kept coming, until the transfers
+  were slowed to 1 MiB pieces with a 0.3 s pause; on the other, already
+  writing that way, it dropped twice and then went through. firebreak has no
+  slow mode: [the Laser guide](laser.md#what-has-run-on-a-laser) has both.
 
 ## Windows
 
@@ -38,26 +52,44 @@
   natively on Windows as a Cannoli's does. The bundle route it replaces had
   to be built in WSL2 and flashed from native Windows, and that split rooted
   a Laser on 2026-12-15. Of the route as it stands, the preloader's window,
-  the writes to slot B and TWRP's start have run on one Windows computer, on
-  2026-12-18, and no write to slot A has. Laser's preloader, `0e8d:2000`,
+  the writes to slot B and TWRP's start ran on one Windows computer, on
+  2026-12-18, where the first write to slot A stopped short. Since then,
+  reported on 2026-12-19, 2026-12-26 and 2026-12-31, `stock` has written
+  slot A on three more Windows computers, and run whole on the last two;
+  `unlock --overlay` has run whole on all three. Laser's preloader, `0e8d:2000`,
   opens as a COM port the same way.
 - On Windows `adb shell` reads its stdin as text, whatever adb's version,
   and ends what it sends the Echo at its first 0x1a byte; nothing reports
-  it. Laser's `stock` and `unlock`
-  stream an image over adb's stdin, so both send a 1 KiB probe first, and
-  where it comes back cut each image goes to the Echo as a file, in
-  pieces, which takes a little longer and needs no other adb: firebreak says
-  so in `This computer's adb cuts what it sends at 0x1a`. Where adb carries
-  nothing at all, the run stops with nothing written. Before the probe, a
-  cut stream showed as `Readback mismatch: system_a` on a write that ended
-  early, and the Echo kept coming up in TWRP.
+  it. Laser's `stock` and `unlock` stream an image over adb's stdin, so both
+  send a 1 KiB probe first, and where it comes back cut each image goes to
+  the Echo as a file, in pieces, which takes a little longer and needs no
+  other adb: firebreak says so in `This computer's adb cuts what it sends at
+  0x1a`. Where adb carries nothing at all, the run stops with nothing
+  written. Before the probe, a cut stream showed as `Readback mismatch:
+  system_a` on a write that ended early, and the Echo kept coming up in TWRP.
 - Laser's RAM loader enumerates its fastboot as `USB\VID_1949&PID_02C0`, a
   "USB download gadget", not `1949:0660` as on Cannoli. It needs Google's
   "Android Bootloader Interface" driver (AndroidUsbDeviceClass), which Device
   Manager filed under the manufacturer **TP-LINK** on the one laptop that
-  has flashed one, so a search by Amazon's name finds nothing: assign it
-  there by hand. Without it the run stops with "The RAM loader's fastboot did
-  not appear".
+  has reported it, the name the README's setup installs it under, so a
+  search by Amazon's name finds nothing: assign it there by hand. Without it
+  the run stops with "The RAM loader's fastboot did not appear", and a WinUSB
+  driver set by Zadig is not enough either: reported on 2026-12-31, it stopped
+  there until the tester added Google's interface GUID,
+  `{F72FE0D4-CBCB-407D-8814-9ED673D0DD6B}`, to the `DeviceInterfaceGUIDs` of
+  the loader's `Device Parameters` key under
+  `HKLM\SYSTEM\CurrentControlSet\Enum\USB\VID_1949&PID_02C0`, by the tester's
+  account, and again after `stock` had booted Fire OS.
+- The same driver is what a Cannoli's, a Cheesecake's and a Brownie's RAM
+  loader need, as `1949:0660`, `1949:0670` and `1949:02b0`: a Cheesecake's
+  was given a compatible Android bootloader driver by hand, reported on
+  2026-12-20, after a first run had stopped at `Cheesecake fastboot failed;
+  no further writes attempted`, with the preloader caught, before fastboot
+  could reach the loader, and a Brownie's "Android Bootloader Interface",
+  reported on 2026-12-22.
+- A new `uv` may choose Python 3.15, for which the pinned `zstandard`,
+  0.25.0, has no wheel, so `uv sync` tries to build it and wants MSVC.
+  `uv python pin 3.13` first settles it (reported 2026-12-26).
 - The drivers have x86 and x64 builds only, so on Windows on ARM the steps
   that use fastboot or the bootrom cannot run.
 - UsbDk has run on Windows 11 23H2. mtkclient reports it broken on 25H2
@@ -81,21 +113,22 @@ has run on a Laser. What they rest on:
 - On Cannoli a running TWRP fills its ring in orange once its adb is ready,
   as Brownie's and Laser's do, by a script its own tree carries: there a
   ring that keeps turning says that the script did not start, and nothing
-  about whether adb will answer. It started on the one Dot to run that
-  recovery, on 2026-12-21. Until the recovery of 2026-12-20, Cannoli's had
-  nothing that takes the ring over, since the trigger of each LED in the
-  recovery's device tree is the kernel's own boot animation, so the ring
-  turned for as long as TWRP ran, which was no sign that the recovery
-  failed: two Dots whose ring turned, on 2026-12-04 and 2026-12-08, were
-  taken for a boot loop before the kernel and for a recovery missing its
-  board's device tree; the first finished its install from a MacBook. On an
-  Echo Dot with Clock (5th Generation), Cheesecake, the recovery pinned
-  since 2026-12-20 carries the same ring's script, which has run on no
-  Cheesecake: should its ring keep turning, that is the kernel's own boot
-  animation, as it was through the recovery of 2026-12-14, the one that has
-  run. Nothing in the recovery
-  drives the clock display: on the one that has run it, on 2026-12-16, the
-  display stayed dark, by the tester's account.
+  about whether adb will answer. It started on the one Dot whose ring
+  was read, on 2026-12-21; two more Dots have run that recovery since,
+  `73b402c` pinning it, and say nothing of the ring. Until the recovery of
+  2026-12-20, Cannoli's had nothing that takes the ring over, since the
+  trigger of each LED in the recovery's device tree is the kernel's own
+  boot animation, so the ring turned for as long as TWRP ran, which was no
+  sign that the recovery failed: two Dots whose ring turned, on 2026-12-04
+  and 2026-12-08, were taken for a boot loop before the kernel and for a
+  recovery missing its board's device tree; the first finished its install
+  from a MacBook. On an Echo Dot with Clock (5th Generation), Cheesecake, the
+  recovery pinned since 2026-12-20 carries the same ring's script, which no
+  Cheesecake report names as having run: should its ring keep turning, that
+  is the kernel's own boot animation, as it was through the recovery of
+  2026-12-14, the one two reports name. Nothing in the recovery drives the
+  clock display: on the one whose display was read, on 2026-12-16, it
+  stayed dark, by the tester's account.
 - TWRP is not an Amazon or a MediaTek device on USB. It is Google's
   `18d1:d001`, named `Cannoli-TWRP`, `Brownie-TWRP`, `Cheesecake-TWRP` or
   `Laser-TWRP`. A
@@ -104,13 +137,16 @@ has run on a Laser. What they rest on:
   under Other devices, and `adb devices` stays empty.
 - On Windows, TWRP has answered adb: two installs run natively from Windows
   had it answering (2026-11-18 and 2026-11-26, on the earlier route), and
-  neither report says a driver was chosen for it by hand. The README's setup
-  adds none for it, as that fastboot driver matches `0bb4:0c01` alone.
-  Where Windows lists the Echo and `adb devices` stays empty, choose a driver
-  for it by hand, as the Cannoli guide's [If TWRP does not
-  answer](cannoli.md#if-twrp-does-not-answer) says; that has not yet been
-  done on a Dot. No failing run has said what Windows listed, and firebreak's
-  wait now does.
+  neither report says a driver was chosen for it by hand. Since then a
+  Cheesecake's TWRP has answered on two Windows computers, reported on
+  2026-12-17 and 2026-12-20, neither report saying so either, and a Brownie's on
+  one, reported on 2026-12-22, with "Android ADB Interface" given to it by hand.
+  The README's setup adds none for it, as that fastboot driver matches
+  `0bb4:0c01` alone. Where Windows lists the Echo and `adb devices` stays empty,
+  choose a driver for it by hand, as the Cannoli guide's
+  [If TWRP does not answer](cannoli.md#if-twrp-does-not-answer) says; that had
+  not been done on a Dot before that Brownie. No failing run has said what
+  Windows listed, and firebreak's wait now does.
 - Where Windows lists nothing from the Echo after the loader wrote slot B,
   the recovery may hold the checkout's line endings. Git for Windows checks
   text files out as CRLF, and a checkout made before `.gitattributes` kept

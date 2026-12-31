@@ -167,8 +167,9 @@ TABLES = {
     "uboot_a": "root-a",
 }
 # What the route needs of the 8349 OTA, read from its payload with firebreak's own
-# reader. All six builds ship one bootloader, one U-Boot and one TEE; what an Echo on
-# older firmware carries, nothing has read.
+# reader. All six builds ship one bootloader, one U-Boot and one TEE. Two Echoes on
+# other builds have had their U-Boot and TEE hashed: 6208's are the six builds' and
+# 4301's are not, as docs/brownie.md records.
 NAND = Nand(
     assets=pathlib.Path(__file__).resolve().parents[1] / "assets" / "brownie",
     boot=BOOT,

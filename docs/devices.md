@@ -16,8 +16,8 @@ images, `unlock --device cheesecake`; the
 [cheesecake guide](cheesecake.md) covers it.
 laser, the Echo (4th Generation), declares it too over eMMC,
 `unlock --device laser`, which the
-[laser guide](laser.md) covers; `unlock` has run on three Lasers, on 8349,
-and `stock` on two of them, by their testers' accounts.
+[laser guide](laser.md) covers; `unlock` has run on six Lasers, on 8349, and
+`stock` whole on four of them, all but the first run by their testers' accounts.
 sapphire declares kamakiri-sapphire v1.0.0, a `fireos6` target and `stock`,
 and each has run on one Link. cupcake, cronos and rook declare unlocks and
 targets too, and their sections say what has run on each. The other
@@ -930,10 +930,10 @@ their Builds tables carry.
 The Echo (4th Generation) of 2020, model `L4S3RE`, `ro.product.device` `laser`
 and `ro.product.model` `AEOLS`, with kernel 4.9.77. Read from every OTA ftvdb
 lists, and none is Fire OS 5. No kit here unlocks it; `unlock --device laser`
-roots it on 8349, which has run on three Lasers, the second and third by their
-testers' accounts, and `stock --device laser` puts 8349 back, which has run on
-both of those. Its OTAs name themselves `laser_mt8512`, so the SoC is an
-MT8512.
+roots it on 8349, which has run on six Lasers, all but the first by their
+testers' accounts, and `stock --device laser` puts 8349 back, which has run
+whole on four of those. Its OTAs name themselves `laser_mt8512`, so the
+SoC is an MT8512.
 
 Its firmware is an ext4 system-as-root image on eMMC, with A/B slots of `boot`,
 `system` and `uboot`, a `misc` that holds the boot-control block, and a
@@ -977,9 +977,8 @@ read as biscuit's are.
 - Every laser OTA is an A/B payload OTA, so every hash is the one in its
   `payload.bin` manifest, and none carries the erased-block caveat the block
   OTAs do.
-- Nothing here has looked inside a laser's eMMC. Two have been seen: the
-  units the bundle route that [laser](laser.md) replaces ran on, on 8349 and
-  on 8888.
+- Nothing here has looked inside a laser's eMMC. What runs on one have read
+  of it is under [What has run on a Laser](laser.md#what-has-run-on-a-laser).
 
 ## brownie
 
@@ -993,7 +992,7 @@ NAND.
 Its firmware lives in NAND UBI volumes, as cannoli's does, so it takes
 cannoli's route rather than any of this repository's eMMC ones.
 [brownie.md](brownie.md) is its guide: what was read from its images and off
-the Echo, and what has run on one.
+the Echo, and what has run, on four.
 
 ### Builds
 
@@ -1053,7 +1052,8 @@ brownie's is cannoli's, in the one bootloader all 6 builds ship: read on
   version the Echo's two U-Boot volumes declare before it writes, and
   refuses a build whose U-Boot declares less
   ([brownie.md](brownie.md#the-efuse)). What a brownie on firmware older
-  than 6562 carries is not read.
+  than 6562 carries is read by two reports, of 6208 and of 4301
+  ([brownie.md](brownie.md#what-has-run-on-an-echo)).
 
 ### Partition hashes
 
@@ -1232,8 +1232,8 @@ The Echo Dot with Clock (5th Generation) of 2022, model `AEOCZ`. Read from
 every OTA ftvdb lists, and none is Fire OS 5. No kit here unlocks it;
 `unlock --device cheesecake` declares cannoli's route for it, over its own
 images, and `stock --device cheesecake BUILD` puts back any of the six. The
-unlock ran from end to end on one cheesecake on 2026-12-16, on 8349; `stock`
-has run on none.
+unlock ran from end to end on four cheesecakes: on 8349 on 2026-12-16, and
+on 8888 on three since. `stock` has run on one, with 8888.
 [cheesecake.md](cheesecake.md) is its guide: what was read from its images,
 what is assumed from cannoli, and what has run.
 
@@ -1288,7 +1288,8 @@ it treats cannoli's.
   cannoli's route does. A unit whose TEE, SCP or MCU firmware is not 8888's
   is brought up to it first
   ([cheesecake.md](cheesecake.md#a-unit-on-older-firmware)). This has run
-  against the six OTAs' images on a computer, and on no Echo.
+  against the six OTAs' images on a computer, and the upgrade on two Cheesecakes
+  since, on 2026-12-20 and 2026-12-28.
 
 ### Partition hashes
 
@@ -1299,7 +1300,7 @@ read as biscuit's are.
 - Every cheesecake OTA is an A/B payload OTA, so every hash is the one in its
   `payload.bin` manifest, and none carries the erased-block caveat.
 - Nothing here looks inside a cheesecake: all of it is read from its OTAs.
-  The one that ran `unlock`, on 2026-12-16, is in its guide.
+  The four that ran `unlock` are in its guide.
 - Its bootloader carries `cheesecake` as its only name, read from the 8888
   OTA's `brhgptlk_0`. So its fastboot answers `product` `cheesecake`, as a
   stock unit did on 2026-12-16, the same as firebreak's `access` loader.

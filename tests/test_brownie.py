@@ -858,9 +858,9 @@ def test_an_older_listed_build_is_rooted_in_place_asking_first(
     monkeypatch: pytest.MonkeyPatch, rig: tuple[Echo, Loader], tmp_path: pathlib.Path
 ) -> None:
     # 8149 is listed and ships the U-Boot of every build, so it is rooted where it
-    # stands, from its own system and with its own boot image. The one Echo the route
-    # ran on was on 8149 and got rooted 8349, as every Echo did before; no Echo has
-    # run rooted 8149, so that is asked first
+    # stands, from its own system and with its own boot image. The first Echo the
+    # route ran on was on 8149 and got rooted 8349, as every Echo has; none has run
+    # rooted 8149, so that is asked first
     repacked = repacking(monkeypatch, tmp_path)
     older = beside("8149", declaration.NAND.parts, monkeypatch)
     echo, _ = rig
@@ -1241,12 +1241,13 @@ def test_the_device_is_the_echo_dot_of_2020_on_mt8512() -> None:
     assert declaration.BROWNIE in main.DEVICES.values()
 
 
-def test_the_help_says_brownie_s_route_has_run_on_one_echo() -> None:
+def test_the_help_says_how_many_echoes_brownie_s_route_has_run_on() -> None:
     guides = main.target_help().split("commands for the Echo Dot (4th Generation):")
     assert len(guides) == 2
     block = " ".join(guides[1].split("commands for ")[0].split())
     assert "Not runnable yet" not in block
-    assert "It has run on one Echo." in block
+    # The first Echo, both commands whole on 2026-12-06, and three since (#15, #26)
+    assert "It has run on four Echoes." in block
     assert "12 V" in block
 
 

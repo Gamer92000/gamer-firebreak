@@ -58,9 +58,9 @@ BOOTLOADER = "write the 8888 bootloader, four volumes"
 # The four raw MTD partitions that take one bootloader image, as Cannoli's do.
 BRHGPTLK = ("brhgptlk_0", "brhgptlk_1", "brhgptlk_2", "brhgptlk_3")
 BUILD = "8888"
-# No build is marked verified, though the unlock rooted 8349 on one Cheesecake on
-# 2026-12-16: the mark also silences the question before `stock` writes a build, and
-# `stock` has run on none.
+# No build is marked verified, though the unlock has rooted 8349 on one Cheesecake and
+# 8888 on three: the mark also silences the question before `stock` writes a build, and
+# `stock` has run once, before it wrote any firmware.
 BUILDS = {
     "6562": cdn_ota(
         path="2026/5/22/33dae131-13c0-41f2-a33b-68fe2d678ef1/"
@@ -144,8 +144,7 @@ IMAGES = {
     "uboot_a": "uboot.img",
 }
 # What the access loader will report for slot B, which stops a run before anything is
-# flashed where it differs: Cannoli's, which the one Cheesecake that has run the
-# unlock reported, on 2026-12-16.
+# flashed where it differs: Cannoli's, which the Cheesecake of 2026-12-16 reported.
 LIMITS = {"boot_b": 0xD0B000, "uboot_b": 0xFC000}
 # The volumes the upgrade writes once slot A is stock: the co-processors, and the TEE
 # pair last.
@@ -207,7 +206,8 @@ ROOTFS = {
 # `assets/cheesecake`: Cannoli's five, as Cannoli's route writes its recovery loader to
 # `uboot_b`. The tables are Cannoli's patch logic, assembled again against Cheesecake's
 # own U-Boot, whose code sits where Cannoli's does and whose strings and device tree do
-# not. The five ran on one Cheesecake on 2026-12-16.
+# not. The five ran on one Cheesecake on 2026-12-16, and the route has run whole
+# on three since.
 TABLES = {
     "access": "access",
     "select-a": "select-a",

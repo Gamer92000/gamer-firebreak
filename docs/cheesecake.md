@@ -11,17 +11,19 @@ a checkout of this repository, as `uv run firebreak`: the firebreak on PyPI
 has no Cheesecake.
 
 > [!IMPORTANT]
-> **This route has run on one Cheesecake**, on 2026-12-16: `unlock` from end
-> to end, on 8349, with the recovery of 2026-12-14. The recovery pinned since,
-> that of 2026-12-20, has run on none: it fills the light ring, as Cannoli's
-> does, where it ran. `stock` has run on none, nor has any other build, nor has
-> the read of the bootloader's four partitions that every run makes before
-> it writes. The
-> route is Cannoli's, over Cheesecake's own images; what was assumed rather
-> than read, and what that run showed of each, is listed under
-> [What has run on a Cheesecake](#what-has-run-on-a-cheesecake). Keep the
-> soldered connection on: it is the way back in, and a run that stops is
-> finished by running the command again.
+> **This route has run on four Cheesecakes**: `unlock` from end to end on
+> one on 2026-12-16, on 8349, with the recovery of 2026-12-14, and on three
+> since, on 8888, two of them after [the upgrade](#a-unit-on-older-firmware).
+> The recovery pinned since, that of 2026-12-20, is named by no report: it
+> fills the light ring, as Cannoli's does, where it ran. `stock` has run on
+> one, with 8888 and before it wrote firmware, and so, by one report, has
+> firebreak's read of the bootloader's four partitions, on the launch
+> firmware; no other build has run. The route is Cannoli's, over Cheesecake's
+> own images; what was assumed rather than read, and what those runs showed
+> of each, is listed under [What has run on a
+> Cheesecake](#what-has-run-on-a-cheesecake). Keep the soldered connection on:
+> it is the way back in, and a run that stops is finished by running the
+> command again.
 >
 > Community supported. This Echo's route is kept by its author, Gamer92000,
 > not by firebreak's maintainer, who has not tested it. It needs a soldered
@@ -42,11 +44,12 @@ explain the boot chain and credit the research and software used.
 
 > [!WARNING]
 > Where the USB pads are was **assumed** to be where the Echo Dot (5th
-> Generation) has them, and on the one Cheesecake opened so far, on
-> 2026-12-16, they were: the whole unlock went over these three. No second
-> unit has been opened. Find the pads, and make sure which is ground, D− and
-> D+ before USB is connected to them. A pad that carries another voltage can
-> damage the Echo or the computer.
+> Generation) has them, and on the first Cheesecake opened, on 2026-12-16,
+> they were: the whole unlock went over these three. Three more Cheesecakes
+> have run the route since, over pads their reports do not place. Find the
+> pads, and make sure which is ground, D− and D+ before USB is connected to
+> them. A pad that carries another voltage can damage the Echo or the
+> computer.
 
 On the Echo Dot (5th Generation) USB is exposed on the 3×3 matrix of gold
 test pads in a recess behind the base's rubber foot: the matrix sits in a
@@ -54,8 +57,8 @@ white silkscreen box between the two large gold screw holes. Held as the
 board is printed, `FLEX SIDE` at the top, GND is the centre pad of the nine,
 D− the pad straight below GND, and D+ the corner pad to the left of D−.
 [This visualization][visualization] shows the pads on a Dot, and [Echo Dot
-Assist's guide][eda-pads] draws that board as printed. The one Cheesecake
-opened so far has the matrix there, its pads where a Dot's are.
+Assist's guide][eda-pads] draws that board as printed. The first Cheesecake
+opened has the matrix there, its pads where a Dot's are.
 
 1. Disconnect power and USB.
 2. Find the pads, and check the three against the USB connector's own ground
@@ -108,10 +111,10 @@ attach in time. Fastboot there needs Amazon's vendor ID in
 driver.
 
 TWRP does not come up as an Amazon or a MediaTek device: it is Google's
-`18d1:d001`, named `Cheesecake-TWRP`, and came up so on the Cheesecake that
-ran the unlock. [If TWRP does not answer](#if-twrp-does-not-answer) says what
-firebreak reports in each case. Keep the Echo off Wi-Fi until it is rooted,
-so an update cannot replace the supported firmware.
+`18d1:d001`, named `Cheesecake-TWRP`, and came up so on the first Cheesecake
+that ran the unlock. [If TWRP does not answer](#if-twrp-does-not-answer) says
+what firebreak reports in each case. Keep the Echo off Wi-Fi until it is
+rooted, so an update cannot replace the supported firmware.
 
 ## What firebreak downloads
 
@@ -131,12 +134,12 @@ All four come from Cheesecake's own release and none from Cannoli's or
 Brownie's. The daemon, the policy tool and the UBI helper hold Cannoli's
 programs byte for byte, in archives that name Cheesecake; the recovery is
 built from Cannoli's tree over Cheesecake's own stock boot image. The
-release's recovery has run on no Cheesecake, and the one before it, of
-2026-12-14, booted on the one that has run the unlock. The pieces live in
-firebreak's
-cache, so a second run downloads nothing. [The recovery tree][twrp-builder]
-builds the four archives from pinned sources; a maintainer publishes them,
-and nobody who roots an Echo needs that repository.
+release's recovery is named by no Cheesecake report, and the one before it,
+of 2026-12-14, is named by two: the one that first ran the unlock and one
+that ran the upgrade. The pieces live in firebreak's cache, so a second run
+downloads nothing. [The recovery tree][twrp-builder] builds the four archives
+from pinned sources; a maintainer publishes them, and nobody who roots an
+Echo needs that repository.
 
 [recovery]: https://github.com/Gamer92000/twrp_device_amazon_cheesecake/releases
 [twrp-builder]: https://github.com/Gamer92000/twrp_device_amazon_cheesecake
@@ -166,12 +169,12 @@ uv run firebreak unlock --device cheesecake
 Nothing needs to be plugged in yet. firebreak downloads what it needs, asks
 before the first write, `install TWRP in slot B, then replace slot A with
 rooted Fire OS`, and asks about the rooted build too: a build is asked about
-until a Cheesecake has been restored to it and unlocked from it, and the one
-so far has only been unlocked, from 8349. Each time it needs the Echo's
-bootloader it asks for the Echo's power to be cut, starts listening on USB,
-and the power is connected again.
-The bootloader answers on USB for under a second after power-on, so it only
-works in that order.
+until a Cheesecake has been restored to it and unlocked from it, and none is
+marked so yet, though 8349 has been unlocked from on one Cheesecake and
+8888 both restored to and unlocked from on another. Each time it needs the
+Echo's bootloader it asks for the Echo's power to be cut, starts listening on
+USB, and the power is connected again. The bootloader answers on USB for
+under a second after power-on, so it only works in that order.
 
 Then, by itself:
 
@@ -197,13 +200,12 @@ Then, by itself:
 > [!NOTE]
 > A running TWRP has no screen, and says it is up on the Echo's light ring,
 > which fills in TWRP's orange once its adb is ready: the recovery's own
-> script takes the ring over from the kernel's boot animation. That script
-> has run on no Cheesecake yet. Should the ring keep turning instead, that
-> is the kernel's own boot animation, and no sign that TWRP failed or of a
-> boot loop. Nothing drives the clock display: what it shows is the kernel's
-> own doing. TWRP
-> is on USB as `18d1:d001`, `Cheesecake-TWRP`, and nothing is written while
-> firebreak waits for it.
+> script takes the ring over from the kernel's boot animation. No
+> Cheesecake report names that script as having run. Should the ring keep
+> turning instead, that is the kernel's own boot animation, and no sign that
+> TWRP failed or of a boot loop. Nothing drives the clock display: what it
+> shows is the kernel's own doing. TWRP is on USB as `18d1:d001`,
+> `Cheesecake-TWRP`, and nothing is written while firebreak waits for it.
 
 Before anything is flashed, the Echo's own loader tells firebreak how large
 slot B's two volumes are, and the run stops where they are not what Cannoli's
@@ -215,8 +217,10 @@ more than one: unplug the others.
 Once the install has finished, the bootloader in slot A boots slot B's
 recovery while Volume Up is held from before the power goes on, as on a
 Cannoli. Until then the button does nothing. The hook that reads it is
-Cannoli's, and it read the same on the one Cheesecake that tried, on
-2026-12-16.
+Cannoli's, and it read the same on the first Cheesecake that tried it, on
+2026-12-16. No report since says whether it was tried as firebreak leaves
+it: the one of 2026-12-20 held Volume Up at power-on only after another
+port had changed what the button starts, and Fire OS came up.
 
 Rooted Fire OS has a root adb shell over USB that takes this computer's adb
 key alone: the image carries it as `/adb_keys`, so firebreak reads
@@ -258,9 +262,9 @@ its boot image against the builds the survey read. Then:
 
 - **Any of the six**: rooted on that build, from an image made of that
   build's own OTA, and that build's stock boot image goes back on. Rooted
-  8349 has run on one Cheesecake, on 2026-12-16; the other five have run on
-  none. Each is asked about first all the same, since no Cheesecake has yet
-  been restored to a build, and `--force` answers for it.
+  8349 has run on one Cheesecake, on 2026-12-16, and rooted 8888 on three
+  since; the other four have run on none. Each is asked about first all the
+  same, and `--force` answers for it.
 - **A boot image left half-written**, as a run that stopped while it wrote
   `boot_a` leaves it, or an empty `boot_a`: rooted 8888 is written over it,
   or the build a layer or `--to` names, and firebreak says so. 8888 is the
@@ -342,9 +346,11 @@ A launch Cannoli's bootloader does not start the 8349 SCP, which leaves its
 light ring dark until the bootloader is written, and that is why Cannoli's
 route writes it. Whether a Cheesecake's 2022 bootloader starts 8888's SCP
 is not read: the route treats it as Cannoli's and writes it too, and the
-question claims only the write. No Cheesecake has had a raw partition read
-or written by firebreak, on any build. Where recovery cannot find the
-partitions, a run stops at the first read, before anything is written.
+question claims only the write. The report of 2026-12-17 had read the four
+by hand on one Cheesecake, on the launch firmware; that of 2026-12-28 is the
+first to say firebreak read them, on the same unit, and wrote them where
+they differed. Where recovery cannot find the partitions, a run stops at the
+first read, before anything is written.
 
 ## A unit on older firmware
 
@@ -359,7 +365,10 @@ factory on the 2022 launch firmware, `NS6555/4302N`, holds an SCP without
 it, and `stock` and `unlock` as they were left it there, so its light ring
 stayed dark. Jonas Wolf reported one on 2026-12-17
 ([#12](https://github.com/Gamer92000/gamer-firebreak/issues/12)), after
-`stock` had put 8888 on both slots and `unlock` had rooted it.
+`stock` had put 8888 on both slots and `unlock` had rooted it. Run again
+with the upgrade on 2026-12-28, it came right: the boot log's three
+`aceLedMgr_init: -2` were gone, and the ring lights on mute and answers
+Home Assistant.
 
 Where one of `mcupm_a`, `scp_a`, `tee1` or `tee2` is not 8888's, TWRP on the
 Echo is the state `stale-twrp`, and `unlock` and `stock` both bring it up
@@ -384,13 +393,15 @@ written where 8888's image of a kind declares less, as
 > first 8888 TEE boot burns the anti-rollback eFuse where this Echo's TEE
 > declares a lower anti-rollback version
 
-The launch firmware has been read by no run of firebreak, so its volumes
-are not named, as Cannoli's launch firmware is by one factory unit's
-reading, and whether its bootloader starts 8888's TEE and SCP is not read:
-the bootloader is written rather than left, as [the eFuse](#the-efuse)
-says. None of this has run on a Cheesecake. Treat a first run of it as a
-test, on a unit whose data is nothing to you: the eFuse, once burned, does
-not come back.
+No report gives the launch firmware's hashes or what its volumes declare,
+so its volumes are not named, as Cannoli's launch firmware is by one factory
+unit's reading, and whether its bootloader starts 8888's TEE and SCP is not
+read: the bootloader is written rather than left, as [the eFuse](#the-efuse)
+says. This has run on two Cheesecakes since, on 2026-12-20 and 2026-12-28:
+the volumes were written and 8888 rooted on both, the question is said to
+have been asked on the second, and neither report says what its volumes had
+declared. Treat a first run of it as a test, on a unit whose data is nothing
+to you: the eFuse, once burned, does not come back.
 
 ## If a run stops
 
@@ -423,8 +434,7 @@ TWRP's adb. When it gives up, it says which case this computer sees:
 - **The Echo is on USB as something else, `1949:0670` for one.** That is
   this Echo's fastboot: the recovery did not start. On a Brownie the
   bootloader does not run what this route writes to `uboot_b` and starts
-  stock from slot B instead; on the one Cheesecake that ran the unlock it
-  did run it.
+  stock from slot B instead; on the first Cheesecake it did run it.
 - **Nothing from the Echo is on USB.** The recovery did not start, or it
   started without its USB: check the soldered wires and try another USB
   port.
@@ -463,13 +473,14 @@ This puts the stock 8888 bootloader where the Echo's differs, and its
 system, boot image and U-Boot back on both slots from the OTA, read back and
 compared, with its TEE, SCP and MCUPM where the Echo's differ, and selects
 slot A. The bootloader and the firmware are each asked about first, and only
-where the Echo's differ. It works from
-TWRP, from rooted Fire OS and from an Echo that shows nothing on USB. TWRP
-and the rooted bootloaders go with it: afterwards the Echo is Amazon's own
-on both slots, and the only way back in is the bootloader's USB loader.
-`stock` has run on a Cannoli and on no Cheesecake. Userdata is not touched,
-so a port that went on as a layer loses its files in the system image and
-keeps its data under `/data`. The backup is not needed for it.
+where the Echo's differ. It works from TWRP, from rooted Fire OS and from an
+Echo that shows nothing on USB. TWRP and the rooted bootloaders go with it:
+afterwards the Echo is Amazon's own on both slots, and the only way back in
+is the bootloader's USB loader. `stock` has run on a Cannoli, and on one
+Cheesecake with 8888, on 2026-12-17's report, before `stock` wrote any
+firmware. Userdata is not touched, so a port that went on as a layer loses
+its files in the system image and keeps its data under `/data`. The backup
+is not needed for it.
 
 To put another listed build back instead, name it:
 
@@ -481,12 +492,12 @@ uv run firebreak stock --device cheesecake 8349
 8149 and 6562. Each is put back from its own OTA, with its own system and
 boot image. All six ship one bootloader and one firmware, so with one of
 them `stock` writes what it writes with no build, under another system and
-boot image. All six
-declare the same anti-rollback versions, so [the eFuse](#the-efuse) refuses
-none of them after another has run, and firebreak reads the Echo's own
-versions before it writes to be sure of it. Each build asks first, since no
-Cheesecake has yet been restored to one. TWRP, and the loaders that run in
-the Echo's RAM, are made from the 8888 OTA whatever the build. The U-Boot
+boot image. All six declare the same anti-rollback versions, so [the
+eFuse](#the-efuse) refuses none of them after another has run, and firebreak
+reads the Echo's own versions before it writes to be sure of it. Each build
+asks first, since no build is marked as run: one has been restored to 8888,
+and that before `stock` wrote any firmware. TWRP, and the loaders that run
+in the Echo's RAM, are made from the 8888 OTA whatever the build. The U-Boot
 `stock` writes is the build's own, unpatched.
 
 ## What has run on a Cheesecake
@@ -517,9 +528,9 @@ stopped:
 So each of the four files of the release of 2026-12-14 ran on a Cheesecake:
 the recovery, the adb daemon, the policy tool and the UBI helper. The
 release firebreak pins is `recovery-2026-12-20`: its recovery carries the
-light ring's script, as Cannoli's does, and has run on no Cheesecake; the
-same script filled a Cannoli's ring on 2026-12-21. Its other three files
-are those of 2026-12-14, byte for byte.
+light ring's script, as Cannoli's does, and is named by no Cheesecake
+report; the same script filled a Cannoli's ring on 2026-12-21. Its other
+three files are those of 2026-12-14, byte for byte.
 
 **What that showed of what had been assumed from Cannoli:**
 
@@ -546,23 +557,76 @@ fastboot with the action button, and `report` read there: `product`
 `cheesecake`, `unlock_status` `false`, and anti-rollback TEE 2 and
 bootloader 1, which is what every OTA declares.
 
+**On a second Cheesecake, reported on 2026-12-17 by Jonas Wolf**, from
+Windows: a C4E8S3 on its launch build, `NS6555/4302N`, built 2022-11-03.
+Three runs, as they were reported:
+
+- `unlock` stopped, as the build is none of the six listed. Nothing was
+  written to slot A.
+- `stock --device cheesecake` put 8888 on both slots, and no firmware, as
+  `stock` wrote none then. It boots.
+- `unlock --device cheesecake --overlay …` rooted it: Fire OS 6575.1
+  (NS65751/8888), root adb. TWRP came up on USB and answered adb once
+  `bind.sh` and `usb.rc` carried the change of
+  [#4](https://github.com/Gamer92000/gamer-firebreak/pull/4) and LF line
+  endings, where Git for Windows had checked them out with CRLF. The light
+  ring stayed dark. Read from the rooted unit: `scp_a` is of 26 July 2022
+  and has no `Ledmgr` string, and `brhgptlk_0` to `brhgptlk_3`, `mcupm_a`
+  and `tee1` are not 8888's.
+
+**On a third, reported on 2026-12-20 by taqee**, from Windows 11 with
+platform-tools 37.0.4 and gamer-firebreak 1.11.1: an AEOCZ that came on
+8888, Fire OS 6575.1, so it was rooted where it stood. The first `unlock`
+caught the preloader, `0e8d:2000`, and stopped at `Cheesecake fastboot
+failed; no further writes attempted`: Windows had the loader, `1949:0670`,
+with no driver fastboot could use. With a compatible Android bootloader
+driver given it by hand and `0x1949` in `adb_usb.ini`, the same command ran
+from end to end. It wrote TWRP to slot B, which answered adb, was asked
+about rooted 8888, made and verified the backups, wrote a rooted image of
+121106432 bytes to slot A with the stock boot image and the rooted bootloader,
+read back, selected slot A and restarted into rooted Fire OS, which answered
+`uid=0(root)` to the tester's key. The clock display and the buttons worked
+after. By the tester's read, slot A's stock boot image hashed `10c7ecc4…`,
+8888's as the survey has it.
+
+**On a fourth, run on 2026-12-20 and reported on 2026-12-21 by ezfrag2021**,
+from an Apple Silicon Mac with platform-tools 37.0.3 and firebreak 1.11.1, on
+the recovery of 2026-12-14: a unit on older firmware whose build is not known,
+read in its fastboot report as TEE anti-rollback version 2 and bootloader
+version 1. The nine-volume upgrade ran, all nine writes completing, and the Echo
+was rooted on NS65751/8888, its adb answering `uid=0(root)`.
+
+**The second again, on 2026-12-28**: `unlock --device cheesecake --overlay
+…` found the nine volumes and the four `brhgptlk` partitions still on the
+2022 firmware, asked before the one-way TEE and eFuse step, brought all of
+them to 8888's and rooted it as before. Before, every boot logged
+`aceLedMgr_init: -2` from `libhmled.so`, three times, and fell back to the
+port's own controller; after, the boot log has no such line, and the ring
+lights on mute and answers Home Assistant.
+
 **Not yet run on a Cheesecake:**
 
 - the recovery of 2026-12-20, whose ring's script filled a Cannoli's ring on
-  2026-12-21;
-- `stock`, with any build, and its write of a bootloader, a TEE, an SCP or
-  an MCU firmware;
-- `--check`, which has run on no Echo of the three;
-- the read of the bootloader's four raw partitions, which every `unlock`
-  and `stock` makes before it writes, on a unit on any build;
-- the upgrade of [a unit on older firmware](#a-unit-on-older-firmware);
-- rooted 6562, 8149, 8338, 8344 or 8888;
-- a layer, with `--overlay`;
-- the command again on a rooted Cheesecake, and `--insecure-adb`;
-- the route from Linux or from Windows, so the udev rule's two ids have gone
-  through no rule: a Mac needs none;
-- a second Cheesecake, which may find its pads elsewhere or boot another
-  board revision.
+  2026-12-21: no report since names its recovery, and one names the one
+  before;
+- `stock` with any build but 8888, and `stock` writing a bootloader, a TEE,
+  an SCP or an MCU firmware: the one `stock` ran before it wrote any;
+- `--check`, which has run on no Cheesecake;
+- the read of the bootloader's four raw partitions on a unit on a listed
+  build: one report says it ran, on the launch firmware, and the two of
+  2026-12-20 and 2026-12-21 name no commit that would tell;
+- what the launch firmware's volumes declare: neither run of
+  [the upgrade](#a-unit-on-older-firmware) says;
+- rooted 6562, 8149, 8338 or 8344;
+- a layer putting its build on an Echo that runs another;
+- the command again on a rooted Cheesecake begun in rooted Fire OS: it ran
+  once, on 2026-12-28, and the report does not say where the Echo was when
+  it began;
+- `--insecure-adb`;
+- the route from Linux, so the udev rule's two ids have gone through no
+  rule: a Mac needs none, and Windows has run it twice;
+- a Cheesecake of another board revision: the three since the first do not
+  say which theirs are.
 
 Read on a computer, on 2026-12-14 and on 2026-12-18, with firebreak's own
 readers:
@@ -600,5 +664,5 @@ readers:
   the pinned OTA and the four archives it made the recovery image and the
   five loaders, under the names the loader stage flashes.
 
-What remains assumed is only that every Cheesecake is like that one. Until
+What remains assumed is only that every Cheesecake is like those four. Until
 each of the runs above has run, treat a first run of it as a test.

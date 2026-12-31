@@ -123,8 +123,9 @@ loader what it is and how large slot B's partitions are, which is what an
 unlock asks before it writes, and sends it `reboot`, which should start the
 Dot again. Nothing is written, to either slot. Where the loader does not
 leave USB, the run says so: disconnect and reconnect the Dot's power, which
-starts it as before. `--check` has run on no Dot, and what is read of its
-last step is in [unlocking.md](unlocking.md).
+starts it as before. `--check` has run on one Dot, reported on 2026-12-22,
+where the loader left USB about a second after `reboot`; what is read of
+its last step is in [unlocking.md](unlocking.md).
 
 ## Unlock and root
 
@@ -183,13 +184,14 @@ one where there is none. Another computer is refused, and `unlock` from
 there roots the Dot again through the loader, with that computer's key.
 `unlock --device cannoli --insecure-adb` leaves the root shell open to any
 computer, with no key. Either way its network listener stays off. TWRP
-takes adb from any computer. A locked image has run on one Dot, on
-2026-12-21, in both of the runs under
-[What has run on an Echo](#what-has-run-on-an-echo): its adb answered this
-computer after each first boot. If the first boot's adb refuses this
-computer, the run stops and says to run the
-command again with `--insecure-adb`, since a plain run would lock it the
-same way. SELinux stays enforcing, with only the root
+takes adb from any computer. A locked image has run on three Dots: in both
+of the runs under [What has run on an Echo](#what-has-run-on-an-echo), on
+2026-12-21, where its adb answered this computer after each first boot; and
+on two more, reported on 2026-12-22 and 2026-12-29, by runs given no
+`--insecure-adb`, the first ending in `root adb, locked to this computer's
+adb key`. If the first boot's adb refuses this computer, the run stops and
+says to run the command again with `--insecure-adb`, since a plain run
+would lock it the same way. SELinux stays enforcing, with only the root
 `su` domain permissive. The system starts no updater service and blocks
 Amazon's update hosts.
 
@@ -294,7 +296,9 @@ not make it refused. One made for another unlock is refused, with
 none, the run backs up the Dot as it finds it, rooted. A run that stops
 after it was asked about 8349, before slot A is written, roots the build
 slot A holds when run again from TWRP, and says so: run the command again
-from rooted Fire OS to be asked again. None of this has run on an Echo.
+from rooted Fire OS to be asked again. Of this, taking a rooted Dot back in
+through the loader and putting a layer on it has run, on one, on 2026-12-21;
+the rest has run on no Echo.
 
 ## The eFuse
 
@@ -471,13 +475,13 @@ TWRP's adb. When it gives up, it says which case this computer sees:
   altogether rather than naming it: the wait says so and prints the commands
   that let it, the udev rules and the group in
   [the README](../README.md#linux), and goes on by itself once adb sees the
-  Echo. On Windows, adb
-  has no driver it can use: give the Echo the driver you gave the fastboot,
-  in Device Manager: Update driver, Browse my computer, Let me pick, then
-  Android ADB Interface or Android Bootloader Interface. That has not yet
-  been done on a Dot. TWRP takes adb from any computer, so another computer
-  finishes the install too. Leave the Echo as it is and run the same command
-  again: it carries on from TWRP.
+  Echo. On Windows, adb has no driver it can use: give the Echo the driver you
+  gave the fastboot, in Device Manager: Update driver, Browse my computer, Let
+  me pick, then Android ADB Interface or Android Bootloader Interface. That
+  had not been done on a Dot before a Brownie's, reported on 2026-12-22. TWRP
+  takes adb from any computer, so another computer finishes the install too.
+  Leave the Echo as it is and run the same command again: it carries on from
+  TWRP.
 - **The Echo is on USB as `18d1:d001`, and adb answers, but not as the TWRP
   firebreak wrote.** The message says what adb answered.
 - **The Echo is on USB as something else, `1949:0660` for one.** That is a
@@ -616,10 +620,40 @@ run in the recovery. Neither run was given `--insecure-adb`, so both images
 lock adb to this computer's key, and the Dot's adb answered it after each
 first boot.
 
+On another Dot, reported on 2026-12-22 by Sergey Prikhodko, from `73b402c`
+on a Raspberry Pi 5, with the adb and fastboot of Ubuntu's packages, 34.0.4,
+and the cable straight into the Pi: `--check`, then the unlock from end to
+end in about eight minutes with no retries. Both had been on the list of
+what has not run, and are off it. As they were reported:
+
+- `unlock --device cannoli --check` ended with exit code 0. Its first
+  listening round timed out, the power coming late; the second caught the
+  bootloader, and the run printed `RAM fastboot identity verified` and that
+  slot B's partitions are as surveyed. Sent `reboot`, it left USB within
+  about a second. That the Dot then started by itself was not looked for,
+  its tester going straight on to the unlock.
+- The Dot had come with firmware older than 8149, so the run was the firmware
+  upgrade and the bootloader step, after the question about the eFuse: the nine
+  volumes and all four `brhgptlk` copies were written, and the Dot came up
+  rooted on Fire OS 6.5.7.5 (NS6575/8349), its root adb, by the run's last line,
+  locked to the tester's computer. `system_b` still held NS6573/7577 after the
+  run; what slot A had held is not said, and the line that names the 2022 launch
+  firmware was not printed.
+
+On a Dot from `73b402c` on Debian 13, reported on 2026-12-29 by xerraires:
+one that came on 6220, NS6571 (Fire OS 6.5.7.1), on a Micron NAND of ID
+`2c 35 2c 35 2c 35`, with `productid2` `0x2C,6`. `unlock`, with no layer and
+no `--force`, asked about the eFuse, was answered yes, and ran all 26 steps
+in 17 minutes 12 seconds with no retries. By the tester's account every
+backup was verified, and the Dot came up in Fire OS 6.5.7.5 (NS6575/8349)
+with root adb, TWRP 3.7.0_9-0 in slot B and Volume Up held at power-on
+starting it. The tester says the Dot is no launch-firmware unit. The day of
+the run is not said.
+
 Not yet run on an Echo:
 
-- `--check`, and in it the `reboot` the access loader is sent: the
-  slot-selection loaders restart a Dot, and the access loader is taken to;
+- `--check` on any Dot but that one, and the Dot's restart after its `reboot`,
+  which was not looked for;
 - `stock` writing slot B: slot A's images were compared with the OTA's after
   that run, slot B's not, since `unlock` wrote TWRP there next;
 - `stock` with any build but 8349, 8888 included: every image it writes was
@@ -627,8 +661,9 @@ Not yet run on an Echo:
   and none has been written to a Dot. For a build before 8149 that includes
   the TEE, SCP and MCUPM it puts back where the Dot's differ;
 - the unlock keeping 8149, 8338, 8344 or 8888: the rooted image made from
-  that build's system has booted on no Dot, nor has the read of a Dot's build
-  by its boot image;
+  that build's system has booted on no Dot, nor has the read of a Dot's
+  build by its boot image found one of them; it has found 8349 on the Dot of
+  2026-12-21, in both of its runs, and on the two Dots above;
 - a layer putting its build on a Dot: `unlock --overlay` on a Dot that runs
   another build, from stock or from TWRP, which is put on the layer's
   build, has run on a computer and on no Dot;
@@ -640,11 +675,16 @@ Not yet run on an Echo:
   that Dot in both runs; that adbd reads
   `/adb_keys` and asks for a key by `ro.adb.secure` is read from its own
   strings, and the label from the stock policy and `file_contexts.bin`;
-- the reads [the eFuse check](#the-efuse) makes in TWRP, of the version each
-  of a Dot's images declares, and its refusal of a build: both have run on
-  a computer against the images of all eight OTAs, and on no Dot;
-- the firmware upgrade and the bootloader step, on a unit that needs them;
-- any Dot but the ones named above;
+- a question of [the eFuse check](#the-efuse) that names a kind, and its
+  refusal of a build: the reads it makes in TWRP, of the version each of a
+  Dot's images declares, have run on a computer against the images of all
+  eight OTAs, and on three Dots: the one of 2026-12-21, and the two above,
+  each of those asked about the eFuse before its upgrade wrote;
+- the firmware upgrade on a Dot the launch firmware's reading names, where
+  the run prints that it carries it: of the two Dots above, the first report
+  says the line was not printed and the second says its Dot is no
+  launch-firmware unit;
+- any Dot but those named above;
 - Windows with this recovery. Two installs ran end to end from native
   Windows on the earlier route, with TWRP answering adb (2026-11-18 and
   2026-11-26). On this one, two Dots on Windows stopped after the restart

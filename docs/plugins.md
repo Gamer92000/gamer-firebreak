@@ -299,8 +299,8 @@ every build of it ships one firmware and there is nothing to bring an Echo
 up to, and with its recovery loader started in the RAM rather than written
 to `uboot_b`. cheesecake, the Echo Dot with Clock (5th Generation), declares
 it as `bl2-cheesecake-v1.0.0`, in `firebreak/devices/cheesecake.py`:
-Cannoli's thirteen steps with no `Upgrade`, for the same reason, and its
-recovery loader written to `uboot_b` as Cannoli's is. laser, the Echo (4th
+Cannoli's fourteen steps, `Upgrade` among them for a unit on older firmware, and
+its recovery loader written to `uboot_b` as Cannoli's is. laser, the Echo (4th
 Generation), declares it as `preloader-laser-v1.0.0`, in
 `firebreak/devices/laser.py`: eleven steps, started through its
 **preloader's** USB window rather than its bootloader's, with TWRP written

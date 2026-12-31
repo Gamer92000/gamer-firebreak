@@ -39,7 +39,13 @@ This project adheres to [Semantic Versioning](https://semver.org).
   power is cut. The check is refused with any other device than those three
   and the Laser, whose own `--check` is as before. That the access loader
   restarts the Echo is an inference from the slot-selection loaders, which
-  do. `--check` has run on no Echo of the three.
+  do. `--check` has run since on one Cannoli, reported on 2026-12-22, where
+  the loader left USB about a second after `reboot`, and on one Brownie,
+  reported on 2026-12-28; on no Cheesecake has it.
+  Reported by [Sergey Prikhodko](https://github.com/SergeyAP)
+  ([#20](https://github.com/Gamer92000/gamer-firebreak/issues/20)) and
+  [dadel112](https://github.com/dadel112)
+  ([#26](https://github.com/Gamer92000/gamer-firebreak/issues/26)).
 - A Cheesecake on firmware no listed build ships is brought up to 8888's
   before `unlock` roots it, and `stock` writes the build's TEE, SCP and
   MCUPM where the Echo's differ, as Cannoli's route does a Dot. A unit on
@@ -57,13 +63,16 @@ This project adheres to [Semantic Versioning](https://semver.org).
   Echo's volumes declares, and its bootloader's, and stops where 8888's
   image of a kind declares less, as it did for the U-Boot alone. So every
   run on a Cheesecake now reads four raw partitions before it writes, which
-  has run on none: where recovery cannot find them, the run stops there,
+  had run on none: where recovery cannot find them, the run stops there,
   with nothing written. The four firmware images and the bootloader's are
-  read out of the 8888 OTA and pinned to the survey. The launch firmware's
-  own volumes and bootloader have been read by no run of firebreak, and none
-  of this has run on a Cheesecake.
-  Reported by [Jonas Wolf](https://github.com/jwtue)
-  ([#12](https://github.com/Gamer92000/gamer-firebreak/issues/12)).
+  read out of the 8888 OTA and pinned to the survey. What the launch firmware's
+  own volumes and bootloader declare is in no report. The upgrade has run on two
+  Cheesecakes since, on 2026-12-20 and 2026-12-28, the second with the four raw
+  partitions read and written, after which that unit's light ring, dark through
+  both commands, worked.
+  Reported by [Jonas Wolf](https://github.com/jwtue), whose unit it was,
+  ([#12](https://github.com/Gamer92000/gamer-firebreak/issues/12)) and by
+  [ezfrag2021](https://github.com/ezfrag2021).
 - `unlock --device cheesecake` and its `stock` declare cannoli's route for
   the Echo Dot with Clock (5th Generation), over its own images: the six
   builds ftvdb lists, 8888 the default, each rooted where it stands since
@@ -74,10 +83,16 @@ This project adheres to [Semantic Versioning](https://semver.org).
   the six builds. `cannoli.nand()` returns the table of the device a run is
   aimed at, as for brownie, and the wait for TWRP says only what is known of
   the clock display, which is that nothing in the recovery drives it. The
-  unlock ran from end to end on one Cheesecake on 2026-12-16, on 8349, with
-  no build marked verified since `stock` has run on none: the guide says
-  what the run showed, what was read from the OTAs and what is still
-  assumed from cannoli.
+  unlock ran from end to end on one Cheesecake on 2026-12-16, on 8349, and
+  since on three more, on 8888: one that came on 8888 and was rooted where
+  it stood, from native Windows 11, the loader's `1949:0670` given a compatible
+  Android bootloader driver by hand before fastboot could see it; and two after
+  the upgrade, one from a Mac and one whose first runs were from Windows.
+  `stock` has run on one, with 8888 and before it wrote firmware. No build is
+  marked verified: the guide says what each run showed, what was read from the
+  OTAs and what is still assumed from cannoli.
+  Reported by [taqee](https://github.com/taqee)
+  ([#18](https://github.com/Gamer92000/gamer-firebreak/issues/18)).
 - `unlock --device cannoli` and `--device brownie` lock the rooted system's
   adb to this computer's key, as Fire OS 6 on the eMMC Echoes is locked:
   the image firebreak makes carries the key as `/adb_keys`, labeled
@@ -86,8 +101,12 @@ This project adheres to [Semantic Versioning](https://semver.org).
   open to any computer, as every rooted Dot was before. adb listens on USB
   alone either way, and TWRP stays open. `squashfs.Node.put` takes a
   `label`, and `cannoli_repack.repack` a `key`. One ran on a Cheesecake,
-  its rooted 8349 answering adb on 2026-12-16, and on a Cannoli on
-  2026-12-21, in both of that day's runs; on a Brownie none has.
+  its rooted 8349 answering adb on 2026-12-16, and on another, reported on
+  2026-12-20, by its tester's account; on a Cannoli on 2026-12-21, in both
+  of that day's runs, and on two Cannolis since, one by its run's last line and
+  the other by a command naming no `--insecure-adb`; and on three Brownies,
+  whose reports name no `--insecure-adb`, one of them quoting the run's last
+  line, which is printed only once adb has answered.
 - `unlock` on a Cannoli or Brownie in rooted Fire OS roots it again,
   through the bootloader's USB loader and TWRP, where the image in slot A
   is not what the run asks for: layers given go on with their build; a
@@ -119,12 +138,22 @@ This project adheres to [Semantic Versioning](https://semver.org).
 - `unlock` reads the build a Brownie holds and keeps it where it is listed,
   as Cannoli's does: all six builds ship one bootloader, U-Boot and TEE,
   so every one of them is rooted where it stands, from an image made of its
-  own system, and asked first since no Echo has run it. The one Echo the
-  route ran on was on 8149 and got rooted 8349. A boot image that none of
-  the six names stops the run with nothing written to slot A, where before
-  the build was never read. The seven edits apply to each build's system,
-  and `init.fosflags.sh` is one file in all six. A layer names its build
-  too, and may name any of the six.
+  own system, and asked first since no Echo has run it. The first Echo the
+  route ran on was on 8149 and got rooted 8349. Three since, reported on
+  2026-12-18, 2026-12-22 and 2026-12-28, came on builds none of the six
+  names: each stopped here with nothing written to slot A, was put on 8349
+  by `stock`, and was rooted with a layer, from macOS, from Windows 11 and
+  from Debian. Two of the testers gave U-Boot and TEE hashes, which are in
+  the guide: 6208's the six builds', 4301's neither. A boot image that none
+  of the six names stops the run with nothing written to slot A, where
+  before the build was never read. The seven edits apply to each build's
+  system, and `init.fosflags.sh` is one file in all six. A layer names its
+  build too, and may name any of the six.
+  Reported by [eddyfussel](https://github.com/eddyfussel) and
+  [LoopingStudio](https://github.com/LoopingStudio)
+  ([#15](https://github.com/Gamer92000/gamer-firebreak/issues/15)), and by
+  [dadel112](https://github.com/dadel112)
+  ([#26](https://github.com/Gamer92000/gamer-firebreak/issues/26)).
 - Before `stock` writes on a Brownie, it reads in TWRP the anti-rollback
   version each of the Echo's two U-Boot volumes declares, and stops with
   nothing written where the build's declares less. Brownie's bootloader
@@ -135,7 +164,9 @@ This project adheres to [Semantic Versioning](https://semver.org).
   alone and no raw partition is read. The pins are kept per build (`BOOT`,
   `ROOTFS`, and `brownie.nand(build=...)`), and the images read out of an
   OTA are cached per build, under `brownie-parts-<build>` where they were
-  under `brownie-parts`. None of this has run on an Echo.
+  under `brownie-parts`. Of this, the reads before a write have run on the
+  three Echoes since, where nothing was refused; a `stock` or an unlock with
+  another build than 8349 has not.
 - Cannoli's `stock` takes all eight builds ftvdb lists, 4936, 6562, 7577,
   8149, 8338, 8344, 8349 and 8888 (Fire OS 6575.1), declared as biscuit's,
   donut's and radar's builds are, a `BUILDS` table with a `DEFAULT_BUILD`,
@@ -169,7 +200,10 @@ This project adheres to [Semantic Versioning](https://semver.org).
   where the Echo's bootloader declares less than the build's or nothing
   readable, since the bootloader burns its own version upward.
   Brownie's table names its two U-Boot volumes alone, as its own entry says.
-  This has run against the eight OTAs' images on a computer and on no Dot.
+  This has run against the eight OTAs' images on a computer, and the reads
+  on three Dots: the one of 2026-12-21, in both of its runs, and the two
+  reported on 2026-12-22 and 2026-12-29, each asked about the eFuse before
+  its upgrade wrote. A refusal has run on none.
 - `unlock` now reads the build a Dot holds and keeps it where it is listed
   and ships 8349's firmware, as every build from 8149 on does: a Dot on
   8149, 8338, 8344 or 8888 is rooted on that build, from an image made of
@@ -207,13 +241,15 @@ This project adheres to [Semantic Versioning](https://semver.org).
   device's default build's OTA, 8349's, whatever the Dot holds. No build but
   8349 is `verified`: `stock` with another asks before it restores a build
   no Dot has run, and `unlock` asks before it roots one no Dot has run, as
-  `stock` asks, and `--force` answers. None of that has run on a Dot. One
-  reader's Dot, on 8888, was rooted on 8349 by the firebreak of 2026-12-11,
-  which read no build. 8888's stock system is taken to start with adb off,
-  since its `init.fosflags.sh` is 8349's file. The `stock` target's summary
-  names `BUILD`, as the other devices' do, and the unlock's says it roots a
-  build from 8149 on where the Dot holds it. Where layers are given, the
-  build is the one they name, as the entry on `--overlay` says.
+  `stock` asks, and `--force` answers. Of that, only the read of the build
+  has run on a Dot, where it found 8349: on one Dot already on it, and on
+  two after the upgrade. One reader's Dot, on 8888, was rooted on 8349 by
+  the firebreak of 2026-12-11, which read no build. 8888's stock system is
+  taken to start with adb off, since its `init.fosflags.sh` is 8349's file.
+  The `stock` target's summary names `BUILD`, as the other devices' do, and
+  the unlock's says it roots a build from 8149 on where the Dot holds it.
+  Where layers are given, the build is the one they name, as the entry on
+  `--overlay` says.
 - `unlock --device cannoli` roots an Echo Dot (5th Generation) on
   NS6575/8349, with nothing to build. It is a device plugin with a declared
   plan, `bl2-cannoli-v1.0.0`: firebreak makes the loaders and the recovery
@@ -223,15 +259,22 @@ This project adheres to [Semantic Versioning](https://semver.org).
   computer, writes slot A with readback verification, and selects it. A unit
   on the 2022 launch firmware is brought to 8349 first, as a state of the
   plan, after one question about the anti-rollback eFuse, and the bootloader
-  is written only where it differs from 8349's. `stock --device cannoli`
-  puts both slots back from the OTA, TWRP gone and userdata kept. Every image
-  the route takes from the OTA is checked, by size and SHA-256, against the
-  pinned image of its build. The route asks for no USB serial and bakes in no
-  adb key: rooted
-  Fire OS and TWRP take adb from any computer. It is community supported and
-  has not run on an Echo in this shape; `docs/cannoli.md` says what has. The
-  earlier `cannoli-upgrade` command, and the `--bundle`, `--backup`,
-  `--check` and `--ota-parts` options it shared, are gone.
+  is written only where it differs from 8349's. That has run since on two
+  Dots on firmware older than 8149, reported on 2026-12-22 and 2026-12-29,
+  from a Raspberry Pi 5 and from Debian 13, the second on 6220 and a Micron
+  NAND, each asked about the eFuse and then rooted 8349 with root adb.
+  `stock --device cannoli` puts both slots back from the OTA, TWRP gone and
+  userdata kept. Every image the route takes from the OTA is checked, by size
+  and SHA-256, against the pinned image of its build. The route asks for no
+  USB serial: TWRP takes adb from any computer, and rooted Fire OS from this
+  computer's alone, as the entry above says. It is community supported;
+  `docs/cannoli.md` says what has run. The earlier `cannoli-upgrade` command,
+  and the `--bundle`, `--backup`, `--check` and `--ota-parts` options it
+  shared, are gone.
+  Reported by [Sergey Prikhodko](https://github.com/SergeyAP)
+  ([#20](https://github.com/Gamer92000/gamer-firebreak/issues/20)) and
+  [xerraires](https://github.com/xerraires)
+  ([#27](https://github.com/Gamer92000/gamer-firebreak/issues/27)).
 - The rooted system image for Cannoli is made in firebreak, on the computer:
   `firebreak/squashfs.py` reads Amazon's stock SquashFS image and writes the
   rooted one in the layout `mksquashfs` gives, checked against the reference
@@ -278,10 +321,14 @@ This project adheres to [Semantic Versioning](https://semver.org).
   `cannoli_repack.repack` takes the fstab, the mount lines and the policy
   rules from the device's table. A layer goes on with `--overlay`, naming
   8349: Echo Dot Assist ships `hassmic-laser-overlay.zip` beside its Laser
-  bundle, which ran on one Laser on 2026-12-17, in an unlock begun in rooted
-  Fire OS, after which the rooted system was restarted and came back.
+  bundle, which first ran on one Laser on 2026-12-17, in an unlock begun in
+  rooted Fire OS, after which the rooted system was restarted and came back,
+  and since on four more Lasers, and a layer its report does not name on a
+  fifth, as the guide records.
   `stock --device laser` puts 8349 back on both slots from TWRP.
-  `--check` practises the rescue move with nothing written, and
+  `--check` is meant to practise the rescue move with nothing written, and
+  stops before it as the code stands, as
+  [#24](https://github.com/Gamer92000/gamer-firebreak/issues/24) says.
   `--select-a` and `--select-b` write the block that selects a slot alone.
   Its TWRP says on the light ring that it is up, as Brownie's does: the
   recovery's tree builds the script into its ramdisk, and the recovery's
@@ -291,20 +338,36 @@ This project adheres to [Semantic Versioning](https://semver.org).
   tree built it. It came in on 2026-12-17, after the first run, and lit
   the ring on the same Laser in a second run that day. The unlock ran from
   end to end on one Laser on 2026-12-17, on 8349, with the tree's recovery
-  archive of the day before, on
-  an Echo the bundle route had rooted. On a fourth Laser that day, by its
-  tester's account, an unlock stopped at a `boot_a` no survey has read,
-  `stock` put 8349 back on both slots with every write read back, and an
-  unlock with a layer rooted it: the first `stock` on a Laser. On a fifth,
-  reported on 2026-12-18 and never rooted before by its tester's account,
-  `stock` and an unlock with a layer ran from `26a9024`: the first Laser on
-  its factory build to take the loader, and the first on which stock 8349
-  was seen to start on a TEE that is not what the six builds ship. No build
-  is marked verified: the guide says what each run showed, on how many, and
-  by what. Laser's TWRP release, `recovery-2026-12-17`, is published and
-  pinned: the runs above took its three files from a computer's cache,
-  before it was, and the release's files hash to their pins. The bundle
-  route it replaces rooted three, on 8349.
+  archive of the day before, on an Echo the bundle route had rooted. On a
+  fourth Laser that day, by its tester's account, an unlock stopped at a
+  `boot_a` no survey has read, `stock` put 8349 back on both slots with every
+  write read back, and an unlock with a layer rooted it: the first `stock` on
+  a Laser. On a fifth, reported on 2026-12-18 and never rooted before by its
+  tester's account, `stock` and an unlock with a layer ran from `26a9024`: the
+  first Laser on its factory build to take the loader, and the first on which
+  stock 8349 was seen to start on a TEE that is not what the six builds ship.
+  On a seventh and an eighth, reported on 2026-12-19 and 2026-12-26 and both
+  from native Windows, `unlock` with a layer ran from end to end: on the eighth,
+  which ran under a wrapper of its tester's, after a `stock` that wrote both
+  slots, and on the seventh, whose `unlock` was first refused on a `boot_a`
+  of 7623, a build no survey has read, after a `stock` that wrote slot A and
+  stopped at `system_b` on an adb drop. Over wires soldered by hand adb
+  dropped under long transfers on both: 1 MiB pieces with a 0.3 s pause
+  carried the seventh, under a local patch, and replugging the USB alone
+  brought the eighth back. `--check` passed on both. On a ninth, reported on
+  2026-12-31, from `fca2ba6` on Windows 11 and with no patch, an
+  `unlock --overlay` was refused on a `boot_a` of 8888, which firebreak does
+  not list for a Laser, `stock --force` ran whole, and `unlock --overlay`
+  again rooted it: the first run reported from `fca2ba6`.
+  Reported by [ViniciusCruzat](https://github.com/ViniciusCruzat),
+  [jackmstuart](https://github.com/jackmstuart) and
+  [Simaky](https://github.com/Simaky)
+  ([#17](https://github.com/Gamer92000/gamer-firebreak/issues/17)).
+  No build is marked verified: the guide says what each run showed, on
+  how many, and by what. Laser's TWRP release was first published as
+  `recovery-2026-12-17`: the first Laser's runs of that day took its three
+  files from a computer's cache, before it was, and the release's files hash
+  to their pins. The bundle route it replaces rooted three, on 8349.
   The guide is `docs/laser.md`.
 - `firebreak/ext4.py` reads an ext4 filesystem into a `squashfs.Node` tree
   and writes a tree's changes back into the image, in place, so that
@@ -350,44 +413,41 @@ This project adheres to [Semantic Versioning](https://semver.org).
   the image with the layer in it, writing slot A and selecting it. On
   2026-12-06 `stock` put that Echo back to Amazon's 8349, and the whole
   command then rooted it again from stock with a layer. The recovery's
-  download has not run: Brownie's tree has released no recovery yet. The rooted
-  bootloader carries a button hook,
-  `uboot_button.S`: a held volume up button makes stock U-Boot answer its
-  own boot mode 8, in which it boots slot B's recovery, so that TWRP needs
-  no pads. It sets the button's pin itself first, as the bootloader's USB
-  loader leaves the pin two ways; the Echo ran it in a loader in the RAM,
-  volume up held, and stock took its boot mode 8 up to the kernel, which a
-  loader in the RAM brings no further on a Brownie. `root-a` with the hook
-  was written to its `uboot_a` over
-  fastboot and read back alike, and the Echo booted rooted Fire OS from it
-  with volume up up and TWRP with volume up held from before the power went
-  on, `misc` and IDME as they were, and, restarted out of that TWRP with the
-  button up, rooted Fire OS again. A recovery loader that embeds
-  no boot command is packed with no size written into it. Its boot volumes
-  hold 50 erase blocks each, 12697600 bytes, as its stock U-Boot resizes
-  them at every boot, and a recovery built as Cannoli's is needs 57. One
-  built without nano, bash, Python and MTP, `charger` and keymaster's
-  libraries makes 12320768 bytes, 49 blocks: `docs/brownie.md` has what
-  was measured. Its USB port needs no mode written: the Echo's kernel has
-  no `mt_usb` device, and TWRP enumerated without one. The recovery it
-  packs says on the Echo's light ring that TWRP is up: `usb.rc` starts
-  `leds.sh` once adbd is ready, which takes the ring over from the
-  kernel's boot animation and fills it in TWRP's orange, and `breathe`,
-  `pulse`, `chase` and `off` are its other looks. Each look ran from adb
-  in TWRP, and the script, started as init starts the
-  service, took the ring over in the recovery's own context. With the
-  script in, the recovery makes 12324864 bytes, still 49 blocks, alike
-  from firebreak's packer and the tree's; that image was written to an
-  Echo's `boot_b` and, started with volume up held, filled the ring in
-  orange as the service's. Run by hand from adb, it keeps the shell's
-  output, as adbd gives its shells a `TMPDIR` that recovery does not
-  have, which ended a first version at its log.
+  download had not run on that Echo; the three Echoes since ran the release's
+  bytes, by its download as is likely, though no report says so. The rooted
+  bootloader carries a button hook, `uboot_button.S`: a held volume up button
+  makes stock U-Boot answer its own boot mode 8, in which it boots slot B's
+  recovery, so that TWRP needs no pads. It sets the button's pin itself first,
+  as the bootloader's USB loader leaves the pin two ways; the Echo ran it in a
+  loader in the RAM, volume up held, and stock took its boot mode 8 up to the
+  kernel, which a loader in the RAM brings no further on a Brownie. `root-a`
+  with the hook was written to its `uboot_a` over fastboot and read back alike,
+  and the Echo booted rooted Fire OS from it with volume up up and TWRP with
+  volume up held from before the power went on, `misc` and IDME as they were,
+  and, restarted out of that TWRP with the button up, rooted Fire OS again. A
+  recovery loader that embeds no boot command is packed with no size written
+  into it. Its boot volumes hold 50 erase blocks each, 12697600 bytes, as its
+  stock U-Boot resizes them at every boot, and a recovery built as Cannoli's is
+  needs 57. One built without nano, bash, Python and MTP, `charger` and
+  keymaster's libraries makes 12320768 bytes, 49 blocks: `docs/brownie.md` has
+  what was measured. Its USB port needs no mode written: the Echo's kernel has
+  no `mt_usb` device, and TWRP enumerated without one. The recovery it packs
+  says on the Echo's light ring that TWRP is up: `usb.rc` starts `leds.sh` once
+  adbd is ready, which takes the ring over from the kernel's boot animation and
+  fills it in TWRP's orange, and `breathe`, `pulse`, `chase` and `off` are its
+  other looks. Each look ran from adb in TWRP, and the script, started as init
+  starts the service, took the ring over in the recovery's own context. With the
+  script in, the recovery makes 12324864 bytes, still 49 blocks, alike from
+  firebreak's packer and the tree's; that image was written to an Echo's
+  `boot_b` and, started with volume up held, filled the ring in orange as the
+  service's. Run by hand from adb, it keeps the shell's output, as adbd gives
+  its shells a `TMPDIR` that recovery does not have, which ended a first
+  version at its log.
 - Brownie's route downloads everything from Brownie's own release: the
   recovery, and the adb daemon, the policy tool and the UBI helper, which
   hold Cannoli's programs byte for byte under archives named for Brownie.
   Nothing comes from Cannoli's release, so changing it never reaches a
   Brownie. Its release is `recovery-2026-12-06`.
-  reach the end of its userdata.
 - The upgrade that brings a factory unit to 8349 names the firmware where the
   Dot's `mcupm_a`, `scp_a`, `tee1` and `tee2` match the one reading firebreak
   has of the 2022 launch firmware, which it takes the firmware to be since
@@ -396,11 +456,13 @@ This project adheres to [Semantic Versioning](https://semver.org).
   Nothing else changes. The Dot is still brought to 8349, since the route
   reads the build in slot A before it writes there and roots no build in
   place that no survey has read. `Nand.launch` holds the reading, and is
-  empty on every Echo but Cannoli. Run on a computer and on no Echo. The
-  reading is [Ian Duffy](https://github.com/imduffy15)'s, from a factory unit
-  never connected, sent in with
-  [PR #1](https://github.com/Gamer92000/gamer-firebreak/pull/1) as a way to
-  root such a Dot where it stands.
+  empty on every Echo but Cannoli. Run on a computer, and on two Dots since,
+  reported on 2026-12-22, where the line was not printed, and on 2026-12-29,
+  whose tester says the Dot is no launch-firmware unit. The reading is
+  [Ian Duffy](https://github.com/imduffy15)'s, from a factory unit never
+  connected, sent in with
+  [PR #1](https://github.com/Gamer92000/gamer-firebreak/pull/1) as a way to root
+  such a Dot where it stands.
 
 ### Changed
 
@@ -449,8 +511,10 @@ This project adheres to [Semantic Versioning](https://semver.org).
   is waited for to about 3.3 s and dropped an answer that came between
   tries. A start nobody answers ends the run with `no handshake reply to a0
   in 1 try, the last answering ...`, naming what came instead. That start
-  ran on one Cannoli on 2026-12-21, in both of that day's runs; whether a
-  byte came ahead of `5f` in them is not recorded.
+  ran on one Cannoli on 2026-12-21, in both of that day's runs, and since,
+  at `73b402c`, on two more Cannolis and a Brownie, reported on 2026-12-22,
+  2026-12-28 and 2026-12-29; whether a byte came ahead of `5f` in any of
+  them is not recorded.
 - A round whose port was listed under 0.25 s after its listener began, an Echo
   on before the power was cut, now says so where the port fails, where it named
   the wires, and the round that ends the run says so too; the line alone is
@@ -496,14 +560,17 @@ This project adheres to [Semantic Versioning](https://semver.org).
   service 10.5 s in, `/sys/class/leds` held `lp5036:ledmod_0` to
   `lp5036:ledmod_11`, and each LED read back 252, 115, 0 where the script
   wrote 255, 127, 0. The run went on from end to end: the Dot came up in
-  rooted Fire OS, with plain rooted stock on it, no layer given.
+  rooted Fire OS, with plain rooted stock on it, no layer given. Two Cannolis
+  have run it since, at `73b402c`, which pins it; neither report says what
+  the ring did.
 - Cheesecake's recovery is its tree's build of 2026-12-20 too, published as
   `recovery-2026-12-20` and pinned the same way, with the daemon, the
   policy tool and the UBI helper of 2026-12-14, byte for byte. It carries
   the same ring's script and its init file starts it, so the wait for TWRP
-  says the ring fills in orange. It has run on no Cheesecake: the same
-  script filled a Cannoli's ring on 2026-12-21. The recovery of 2026-12-14
-  ran on the one Cheesecake, from end to end.
+  says the ring fills in orange. No Cheesecake report names it as the
+  recovery that ran: the same script filled a Cannoli's ring on 2026-12-21.
+  The recovery of 2026-12-14 is named by two Cheesecake reports, each of a
+  run from end to end.
 - A layer's mirror script runs in the Echo's recovery, where `magiskpolicy`
   runs, and on no computer. It was run on the computer with `sh`, which a
   Windows desktop has none of on its PATH, so an `unlock` given a layer whose
@@ -512,13 +579,16 @@ This project adheres to [Semantic Versioning](https://semver.org).
   Recovery's shell is mksh with toybox 0.7.6's `sed` and `tr` and a `grep`
   of its own: what Echo Dot Assist's script needs. In recovery it ran on
   one Dot on 2026-12-21, in the run with a layer, at both of Echo Dot
-  Assist's mirror steps. A mirror script with a carriage return is refused
-  as its layer is
-  read. Reported by [Jonas Wolf](https://github.com/jwtue), who put Git's
-  `usr\bin` on PATH
-  ([#12](https://github.com/Gamer92000/gamer-firebreak/issues/12)), and by
-  [Reddol](https://github.com/Arjenlodder), who ran the script through WSL
-  ([#4](https://github.com/Gamer92000/gamer-firebreak/pull/4)).
+  Assist's mirror steps; and, by the commits they ran, on two Brownies,
+  reported on 2026-12-18 and 2026-12-28, on a Laser, reported on 2026-12-19,
+  and on a Cheesecake on 2026-12-28, whose upgrade is later than the change;
+  no report of these runs mentions the script. A Laser reported on 2026-12-31
+  ran a layer its report does not name. A mirror script with a carriage return
+  is refused as its layer is read.
+  Reported by [Jonas Wolf](https://github.com/jwtue), who put Git's `usr\bin` on
+  PATH ([#12](https://github.com/Gamer92000/gamer-firebreak/issues/12)), and by
+  [Reddol](https://github.com/Arjenlodder), who ran the script through
+  WSL ([#4](https://github.com/Gamer92000/gamer-firebreak/pull/4)).
 - A run that starts a stage from the state it ends in, as a rooted Echo
   rooted again or a Dot taken back in through its loader does, counts the
   stages after it and fetches what they need up front, where its step
@@ -541,6 +611,13 @@ This project adheres to [Semantic Versioning](https://semver.org).
 
 ### Fixed
 
+- `stock`'s question said the run "would be its first" to restore and unlock
+  the build on that Echo, which is no longer so for 8349 on a Laser and for
+  8888 on a Cheesecake: it says now that the build is not yet verified on
+  hardware, as `firebreak builds` does. The `--check` help said a Laser's
+  "also practises its rescue move", which by this route `unlock --check`
+  stops before ([#24](https://github.com/Gamer92000/gamer-firebreak/issues/24)):
+  it says now that it is meant to, and stops before it.
 - A question refused in TWRP said `Nothing was written`, though TWRP had
   gone to slot B before it was asked, and though an upgrade in the run may
   have written slot A since. A refusal says now whether this run wrote
@@ -649,7 +726,9 @@ This project adheres to [Semantic Versioning](https://semver.org).
   the route never writes through it. A device is taken for the loader only
   under its own name, `Android Fastboot`, and is `identify`'d first; under
   any other name it is left alone and the loader is uploaded through the
-  preloader's window.
+  preloader's window. On one Windows computer, reported on 2026-12-26, the
+  loader `--check` left in the RAM was listed as `fastboot`, and the next
+  command uploaded it again: one power cycle more, and nothing else.
 - A Laser install from Windows no longer stops at the first flash with
   `cannot load '…firebreak-laser-….img': Permission denied`. The route
   staged each image to a `NamedTemporaryFile` and called fastboot while it
@@ -690,8 +769,9 @@ This project adheres to [Semantic Versioning](https://semver.org).
   for `d5`, then answers a SEND_DA reply to a command the computer never
   sent. firebreak now takes the checksum before it listens for the
   bootloader. Two Dots stopped there, on 2026-12-08 and 2026-12-12; the
-  second was rooted with the checksum taken there, and no other Echo has
-  run it. Laser's route still takes its checksum after the upload.
+  second was rooted with the checksum taken there, and every run since
+  2026-12-13 has taken it so, on two Cannolis and three Brownies among those
+  reported since. Laser's route still takes its checksum after the upload.
 - On Linux, firebreak no longer refuses to start when the user is not in the
   `plugdev` group. Local desktop users covered by `TAG+="uaccess"` in the udev
   rules, and distributions without `plugdev` (such as Arch and Fedora), can run
@@ -751,8 +831,9 @@ This project adheres to [Semantic Versioning](https://semver.org).
   cuts at 0x1a a 20 MiB image went over in three pieces. On one Windows
   computer the probe found the cut and a first piece went over by push and
   read back whole, where `dd` refused `conv=notrunc` with
-  `dd: conv option disabled`, so none is given; no piece has been written on
-  an Echo yet.
+  `dd: conv option disabled`, so none is given. Pieces were first written
+  on an Echo by the report of 2026-12-19: a Windows `stock`'s 8349 `system_a`,
+  `boot_a` and `uboot_a`, each read back.
 
 ## 2.0.1 - 2026-12-28
 

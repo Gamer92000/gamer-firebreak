@@ -143,8 +143,8 @@ CHECKING = (
     " slot B's partitions are"
 )
 # What the wait for TWRP says on a Cheesecake, which has a clock display beside its
-# ring: nothing in the recovery drives the display, and the one Cheesecake that has run
-# this recovery showed nothing on it.
+# ring: nothing in the recovery drives the display, and the Cheesecake whose display
+# was read, on 2026-12-16, showed nothing on it.
 CLOCK = (
     "TWRP has no screen. Its ring keeps turning for as long as TWRP runs: that is the"
     " kernel's own boot animation, which nothing in this recovery turns off. Nothing"
@@ -855,7 +855,7 @@ def ask_older(
     SESSION.upgrade_confirmed = True
 
 
-# Ask before a rooted build is written that has run on no Echo of this kind.
+# Ask before a rooted build is written that is not marked verified for this Echo.
 def ask_unverified(*, build: str, declined: str, device: Device) -> None:
     if not BUILDS[device][build].verified:
         confirm(
@@ -1451,9 +1451,9 @@ def resumable(recovery: Recovery) -> bool:
 # over lights it: Laser's, by a script its tree builds into it, and Brownie's, by one
 # under `assets` that firebreak packs in. A ring's script is the recovery tree's to
 # carry and not firebreak's. Cannoli's and Cheesecake's trees build one in from their
-# builds of 2026-12-20, which firebreak pins; on no Cheesecake has it run. Cheesecake
-# has a clock display beside its ring, and nothing in the recovery drives it: the one
-# Cheesecake that has run this recovery showed nothing on it.
+# builds of 2026-12-20, which firebreak pins; no Cheesecake report names it as run.
+# Cheesecake has a clock display beside its ring, and nothing in the recovery drives
+# it: the Cheesecake whose display was read showed nothing on it.
 def ring() -> str:
     table = nand()
     lit = table.ring or (table.assets / "leds.sh").is_file()
