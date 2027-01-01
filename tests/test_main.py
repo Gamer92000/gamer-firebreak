@@ -919,7 +919,7 @@ def test_the_builds_list_gives_each_device_a_block_newest_first() -> None:
     assert donut[0] == "  8888          Fire OS 6575.1"
     assert donut[-1] == "  1895          Fire OS 6.5.2.9"
     # Laser's one build is marked verified: `stock` has put it back whole on four
-    # Lasers and its route has rooted it on six
+    # Lasers and its route has rooted it on eight
     assert blocks[7].split("\n")[1:] == [
         "  8349          Fire OS 6.5.7.5",
     ]

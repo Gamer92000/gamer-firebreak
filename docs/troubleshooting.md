@@ -15,6 +15,22 @@
   a port that cannot power it. Where the run says boot0 may hold no
   preloader, run firebreak again first. If it fails the same way, unplug the
   Echo, run firebreak again, and plug it into another port.
+- An Echo Dot (5th Generation) that never shows `0e8d:2000`, although
+  `fastboot devices` lists it with the Action button held, and whose kernel
+  log has `device descriptor read/64, error -71` at every power-on:
+  reported on 2026-12-09 on three laptops, and gone on 2026-12-10 with the
+  Dot on another power supply, of 1.5 A, when the preloader enumerated for
+  the first time. Try another supply before resoldering.
+- On a laptop that runs TLP, an Echo Dot (5th Generation) can fail in the
+  bootloader's handshake with a `SerialException`, although its port is
+  listed: TLP 1.8.0 waits 500 ms before it lets a user at a new USB device,
+  and the bootloader listens for under a second. A reader measured, on
+  Linux Mint 27, the port there for 1000 ms and theirs to open only after
+  582 ms, 418 ms of it left; with TLP's configuration adjusted, 59 ms and
+  942 ms. The reader traced the wait to a `sleep 0.5` in TLP's USB
+  handling. Two Dots then went through, reported on 2026-12-30. Which
+  setting was changed is not said. The same exception was reported on
+  2026-12-15 on a ThinkPad T480, whose report does not mention TLP.
 - A run that stops at `waiting for TWRP` after the fastbrick, with the Echo's
   ring green, has been a USB path that loses fastboot's replies. The Echo was
   back in its stock fastboot, and `fastboot getvar all` there stopped partway
@@ -86,7 +102,11 @@
   2026-12-20, after a first run had stopped at `Cheesecake fastboot failed;
   no further writes attempted`, with the preloader caught, before fastboot
   could reach the loader, and a Brownie's "Android Bootloader Interface",
-  reported on 2026-12-22.
+  reported on 2026-12-22. A Cannoli's needed it again at its eleventh step,
+  reported on 2026-12-19: the slot loader came up as an unknown device and
+  the run stopped with `Cannoli fastboot failed`. Given the driver, it
+  answered `cannoli-bcb-1`, and `fastboot reboot`, sent by hand, started
+  the rooted Fire OS the run had written.
 - A new `uv` may choose Python 3.15, for which the pinned `zstandard`,
   0.25.0, has no wheel, so `uv sync` tries to build it and wants MSVC.
   `uv python pin 3.13` first settles it (reported 2026-12-26).

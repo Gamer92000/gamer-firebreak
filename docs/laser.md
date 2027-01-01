@@ -9,7 +9,7 @@ computer, as it does for a Cannoli. Run it from a checkout of this repository,
 as `uv run firebreak`: the firebreak on PyPI has no Laser.
 
 > [!IMPORTANT]
-> **This route has run on six Lasers**. On 2026-12-17, `unlock` from end
+> **This route has run on eight Lasers**. On 2026-12-17, `unlock` from end
 > to end, on 8349, on the Echo the bundle route had rooted before, then
 > once more with a layer, and the rooted system was restarted and came back;
 > on another Echo that day, by its tester's account, an `unlock` that
@@ -18,17 +18,19 @@ as `uv run firebreak`: the firebreak on PyPI has no Laser.
 > tester's account as never rooted before, a `stock` and an `unlock` with a
 > layer; on two more, reported on 2026-12-19 and 2026-12-26 and both from
 > native Windows, an `unlock` with a layer, the first of them after a
-> `boot_a` no survey has read was refused; and on a sixth, reported on
+> `boot_a` no survey has read was refused; on a sixth, reported on
 > 2026-12-31, from `fca2ba6` on Windows 11, a refused `unlock`, a `stock`
-> and an `unlock` with a layer. Whether that second Echo had been rooted
-> before is not yet known. What each run showed of the pieces the route
-> assumed, and what has run nowhere, is listed under
-> [What has run on a Laser](#what-has-run-on-a-laser). Its TWRP release is
-> published, as `recovery-2026-12-18`, and pinned by hash. Keep the Echo's
-> power within reach: the preloader's window is the way back in, and a run
-> that stops is finished by running the command again. Read the next section
-> first: the wrong loader image can brick the Echo, and the rules there are
-> what this route is built on.
+> and an `unlock` with a layer; and on two more, reported in
+> echo-dot-assist's issues on 2026-12-18 and 2026-12-19, an `unlock` to
+> rooted Fire OS, with a layer named in the second report alone. Whether
+> the other Echo of 2026-12-17 had been rooted before is not yet known.
+> What each run showed of the pieces the route assumed, and what has run
+> nowhere, is listed under [What has run on a Laser](#what-has-run-on-a-laser).
+> Its TWRP release is published, as `recovery-2026-12-18`, and pinned by
+> hash. Keep the Echo's power within reach: the preloader's window is the way
+> back in, and a run that stops is finished by running the command again.
+> Read the next section first: the wrong loader image can brick the Echo, and
+> the rules there are what this route is built on.
 >
 > Community supported. This Echo's route is kept by its author, Gamer92000,
 > not by firebreak's maintainer, who has not tested it. Its rooted Fire OS
@@ -256,7 +258,7 @@ Nothing needs to be plugged in yet. firebreak downloads what it needs and
 asks before the first write, `install TWRP in slot B, then replace slot A
 with rooted Fire OS`. Of the build it asks nothing more before slot A is
 written: 8349 is marked verified, as `stock` has put it back on four Lasers
-and the unlock has rooted it on six. Then, by itself:
+and the unlock has rooted it on eight. Then, by itself:
 
 1. You disconnect the power, press Enter and power the Echo on. The listener
    is already running and uploads the access loader in the preloader window.
@@ -290,8 +292,8 @@ and the unlock has rooted it on six. Then, by itself:
 > adb is ready, the ring fills in orange, one LED after another, and stays
 > lit, as a Brownie's does. That is [the recovery's ring
 > script](#the-light-ring), which the recovery's tree builds into its
-> ramdisk; it lit the ring on the one Laser whose ring was read, on
-> 2026-12-17, and no later report mentions the ring. TWRP is on USB as
+> ramdisk; it lit the ring on the first Laser, on 2026-12-17, and on the
+> eleventh, both by their testers' accounts. TWRP is on USB as
 > `18d1:d001`, `Laser-TWRP`, and nothing is written to slot A while
 > firebreak waits for it.
 
@@ -357,11 +359,12 @@ adb shell "sh /sbin/laser-leds.sh chase 0,200,255 >/dev/null 2>&1 &"
 
 The script lights the LEDs in the order of their numbers. Whether that is
 the order round the ring was not reported. The script has lit the ring on
-one Laser, by its tester's account, on 2026-12-17: in the second run below,
-which shows the device init file imported and its service started. The
-first run took the tree's build of the day before, without the script,
+two Lasers, by their testers' accounts: on the first, on 2026-12-17, in the
+second run below, which shows the device init file imported and its service
+started; and on the eleventh, whose tester says the ring filled in orange.
+The first run took the tree's build of the day before, without the script,
 where the kernel's animation went on turning. Every Laser since has run a
-recovery that carries it, and no report of them mentions the ring.
+recovery that carries it.
 
 ## A port on top: layers
 
@@ -386,11 +389,14 @@ how it is checked. For a Laser two things differ:
   Echo Dot Assist's layer takes 3,534 of them, about 14 MiB. firebreak
   stops before TWRP writes anything where a layer needs more.
 
-A layer has run on six Lasers: [the fourth run below](#what-has-run-on-a-laser)
-says what it showed on the first, on 2026-12-17, and the fourth, fifth, seventh,
-eighth and ninth Lasers took one by their testers' accounts.
+Seven Lasers have run a layer. [The fourth run below](#what-has-run-on-a-laser)
+says what it showed on the first, on 2026-12-17, and the fourth, fifth,
+seventh, eighth, ninth and eleventh Lasers took one by their testers'
+accounts.
 
 [eda]: https://github.com/Gamer92000/echo-dot-assist
+[eda-389]: https://github.com/Gamer92000/echo-dot-assist/issues/389
+[eda-398]: https://github.com/Gamer92000/echo-dot-assist/issues/398
 
 ## Which build gets rooted
 
@@ -400,7 +406,7 @@ tells which build slot A holds by hashing its boot image against 8349's.
 Then:
 
 - **8349**: rooted on 8349, from an image made of its own OTA, and its own
-  stock boot image goes back on. That has run on six Lasers, all but the
+  stock boot image goes back on. That has run on eight Lasers, all but the
   first by their testers' accounts, and `stock`, whole, on four of those, so it
   is marked verified and is not asked about.
 - **Any other boot image**: firebreak stops, and nothing is written to
@@ -482,7 +488,7 @@ command again, which goes through the preloader's window and writes TWRP to
 slot B again. If it fails the same way, the Echo boots stock as soon as
 `--select-a` selects slot A, and [the troubleshooting
 guide](troubleshooting.md#an-echo-dot-5th-or-4th-generation-whose-twrp-does-not-answer)
-has more. The wait has run on seven Lasers, and TWRP answered each time:
+has more. The wait has run on nine Lasers, and TWRP answered each time:
 none of these cases has.
 
 Do not use TWRP's generic wipe, format, or ZIP installation on this Echo.
@@ -894,6 +900,41 @@ GUID of its own where fastboot looks for another. The tester added fastboot's
 GUID to the registry by hand, which fixed it, by the tester's account, and had
 to add it again after `stock` had booted Fire OS.
 
+**On a tenth Laser, reported on 2026-12-18 in
+[echo-dot-assist's issue 389][eda-389] by J-mox-lab**: an L4S3RE
+installed the day before with this guide, on 8349. By the tester's
+account the install and the root went smoothly through firebreak and the
+TWRP recovery, sound, the wake word and the light ring work on it, and it
+reached Home Assistant. The computer, the commit and whether a layer was
+given are not said, and no output was given, so the run is recorded as it
+was reported and no further.
+
+**On an eleventh, reported on 2026-12-19 in
+[echo-dot-assist's issue 398][eda-398] by szymon3**, from a commit of
+`main` of that day, with Echo Dot Assist's layer of
+`v2026.12.19.174208-beta`: an L4S3RE on stock 8349, the pinned build, so
+no update raced the install. As it was reported:
+
+- `unlock --device laser --overlay hassmic-laser-overlay.zip`: all ten
+  steps at the first run, in about 6 minutes 36 seconds from the first
+  `yes` to the reboot, and every write read back and verified. TWRP went
+  to slot B, and the ring filled in orange.
+- The backup of `system_a`, `boot_a`, `uboot_a` and `misc` was verified and
+  kept under `firebreak-backups/laser-<serial>`.
+- The rooted system image was built on the computer, written to slot A and
+  verified by its read-back.
+- Afterwards the Echo joined Wi-Fi, Home Assistant took it on over ESPHome,
+  and the voice pipeline was tried. The tester saw no LED-controller error
+  and no TEE version mismatch. `tee1` and `tee2`, dumped by hand from
+  rooted Fire OS, hash the same: two copies of one TEE, and no fault. The
+  backup holds neither them nor `lk`, so the tester had read them by hand.
+
+**Two more readers wrote in [issue 389][eda-389]** that they had tested the
+port on this Echo: Wildtimo on 2026-12-19 and mads03dk on 2026-12-20, who
+says streamed music sometimes sits slightly out of step with other
+receivers. Neither says how it was installed, or on which build, so
+neither is counted here.
+
 **Before it, on one unit on build 8349, on 2026-11-26**, by the route this
 one replaces, which wrote slot B from a bundle laser-os-builder made:
 
@@ -926,9 +967,9 @@ this route has built in. The unit took the 8349 loader and the whole slot B
 install, and came up with keyless root adb, SELinux enforcing, and slot A
 untouched. `--select-a` was not tried on it.
 
-So each piece of the route has now run on one Laser at least: `unlock` and
-a layer on six, `stock` on four. What the runs on the first Laser cannot
-vouch for:
+So each piece of the route has now run on one Laser at least: `unlock` on
+eight, a layer on seven, `stock` on four. What the runs on the first Laser
+cannot vouch for:
 
 - TWRP started by the **stock** U-Boot's recovery path. On that Laser the
   rooted bootloader of the bundle route did the starting, from the same

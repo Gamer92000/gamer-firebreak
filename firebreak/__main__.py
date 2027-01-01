@@ -164,8 +164,8 @@ UNTESTED = {
     ),
     "laser": (
         "kept by its author, not by firebreak's maintainer, who has not tested it."
-        " Its loader route, with TWRP, has run on six Lasers, on 8349, all but the"
-        " first by their testers' accounts: the bundle it took before rooted"
+        " Its loader route, with TWRP, has run on eight Lasers, on 8349, all but"
+        " the first by their testers' accounts: the bundle it took before rooted"
         " three. Its TWRP takes adb from any computer, with no key. See"
         " docs/laser.md."
     ),

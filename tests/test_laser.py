@@ -700,7 +700,7 @@ def test_a_slot_a_with_the_listed_build_s_boot_image_is_rooted_where_it_stands(
     )
     assert laser.cannoli.rooted_build(echo) == "8349"
     # 8349 is marked verified, as `stock` has put it back on four Lasers and the unlock
-    # has rooted it on six, so nothing is asked of the build
+    # has rooted it on eight, so nothing is asked of the build
     assert asked == []
 
 

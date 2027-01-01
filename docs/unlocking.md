@@ -5288,14 +5288,15 @@ from the default build's U-Boot too, whichever build it puts back: the
 patches were made for 8349's alone, and a build before 8149 ships another.
 The U-Boot `stock` writes is the build's own.
 
-The rooted image of 8149, 8338, 8344 or 8888 has booted on no Dot. The
-seven edits apply to every build's system files unchanged, but no build but
-8349 is `verified`, so the unlock asks before it roots another, as `stock`
-asks before it restores a build no Echo has run, and `--force` answers.
-8888's `init.fosflags.sh` is 8349's file, so its stock system is taken to
-start with adb off as 8349's does. A Dot on 8888, or on any other build
-from 8149, is not stale, since its TEE, SCP and MCUPM already are 8349's,
-so it is asked nothing about the eFuse.
+The rooted image of 8149, 8338 or 8344 has booted on no Dot; 8888's has
+booted on one, reported on 2026-12-19. The seven edits apply to every
+build's system files unchanged, but no build but 8349 is `verified`, so the
+unlock asks before it roots another, as `stock` asks before it restores a
+build no Echo has run, and `--force` answers. 8888's `init.fosflags.sh` is
+8349's file, so its stock system is taken to start with adb off as 8349's
+does. A Dot on 8888, or on any other build from 8149, is not stale, since
+its TEE, SCP and MCUPM already are 8349's, so it is asked nothing about
+the eFuse.
 
 `unlock --to BUILD` names a build as a layer does. It takes only one the
 Echo roots where it stands (`cannoli.rooted_in_place`, the test a layer
@@ -5308,8 +5309,10 @@ that goes on, from `--to`, from a layer or by a plain unlock, is compared
 with the one slot A holds (`cannoli.ask_older`) and asked about where it
 is the older, since the setup stays over the newer build's `/data`. One
 Echo Dot (5th Generation) has been reported that way, rooted 8349 over
-8888's on 2026-12-11, and nothing else of it is measured. From rooted Fire
-OS the question comes before the loader is started (`cannoli.rerooting`),
+8888's on 2026-12-11. Another went from 8888 to 8349 on 2026-12-22, by
+its tester's account, over the same `/data` by what the code does.
+Nothing else of either is measured. From rooted Fire OS the question
+comes before the loader is started (`cannoli.rerooting`),
 and `SESSION.upgrade_confirmed` carries that into TWRP, where nothing asks
 it again. An upgrade puts a stock build in slot A that never ran on the
 Echo's `/data`, and the build that ran there can be read no more, so
@@ -5552,7 +5555,7 @@ the computer, write slot A from TWRP, and select it. `stock --device laser`
 puts the build back on both slots the same way. [The Laser guide](laser.md)
 has the commands and opens with what bricks an Echo and the rules that keep a
 run clear of it. In `firebreak/laser.py` each of those rules is a check
-rather than a promise. **The route has run on six Lasers**, `unlock` from
+rather than a promise. **The route has run on eight Lasers**, `unlock` from
 end to end, and `stock` whole on four of them by their testers' accounts:
 what has run, on how many, and by what, is [the guide's last
 section](laser.md#what-has-run-on-a-laser).
@@ -5837,7 +5840,7 @@ eMMC reads as any other: a UBI volume's header says how much of it is
 written, where an eMMC partition says only its size. So `INCOMPLETE` and
 `NO_BACKUP` are Cannoli's alone, and on a Laser `stock` is the way back from
 both. 8349 is `verified`, as `stock` has put it back on four Lasers and the
-unlock has rooted it on six, so the build is not asked about first.
+unlock has rooted it on eight, so the build is not asked about first.
 
 **The block.** The LK reads its slot decision from the end of the first
 0x368 bytes of `misc`: magic `0x42424100`, an init byte, then one flags

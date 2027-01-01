@@ -243,11 +243,14 @@ This project adheres to [Semantic Versioning](https://semver.org).
   device's default build's OTA, 8349's, whatever the Dot holds. No build but
   8349 is `verified`: `stock` with another asks before it restores a build
   no Dot has run, and `unlock` asks before it roots one no Dot has run, as
-  `stock` asks, and `--force` answers. Of that, only the read of the build
-  has run on a Dot, where it found 8349: on one Dot already on it, and on
-  two after the upgrade. One reader's Dot, on 8888, was rooted on 8349 by
-  the firebreak of 2026-12-11, which read no build. 8888's stock system is
-  taken to start with adb off, since its `init.fosflags.sh` is 8349's file.
+  `stock` asks, and `--force` answers. The read of the build has found 8349
+  on one Dot already on it and on two after the upgrade, and 8888 on a Dot
+  running it, reported on 2026-12-19, which the unlock rooted on 8888 from
+  native Windows, the first reported. No `stock` has put 8888 on a Dot, so
+  the build is still asked about. One reader's Dot, on 8888, was rooted on
+  8349 by the firebreak of 2026-12-11, which read no build. 8888's stock
+  system is taken to start with adb off, since its `init.fosflags.sh` is
+  8349's file.
   The `stock` target's summary names `BUILD`, as the other devices' do, and
   the unlock's says it roots a build from 8149 on where the Dot holds it.
   Where layers are given, the build is the one they name, as the entry on
@@ -325,8 +328,8 @@ This project adheres to [Semantic Versioning](https://semver.org).
   8349: Echo Dot Assist ships `hassmic-laser-overlay.zip` beside its Laser
   bundle, which first ran on one Laser on 2026-12-17, in an unlock begun in
   rooted Fire OS, after which the rooted system was restarted and came back,
-  and since on four more Lasers, and a layer its report does not name on a
-  fifth, as the guide records.
+  and since on five more Lasers, and a layer its report does not name on
+  one more, as the guide records.
   `stock --device laser` puts 8349 back on both slots from TWRP.
   `--check` is meant to practise the rescue move with nothing written, and
   stops before it as the code stands, as
@@ -360,13 +363,21 @@ This project adheres to [Semantic Versioning](https://semver.org).
   2026-12-31, from `fca2ba6` on Windows 11 and with no patch, an
   `unlock --overlay` was refused on a `boot_a` of 8888, which firebreak does
   not list for a Laser, `stock --force` ran whole, and `unlock --overlay`
-  again rooted it: the first run reported from `fca2ba6`.
+  again rooted it: the first run reported from `fca2ba6`. On a tenth and an
+  eleventh Laser, reported on 2026-12-18 and 2026-12-19 in echo-dot-assist's
+  issues, `unlock` ran to rooted Fire OS: from end to end with a layer on
+  the eleventh, in about 6 minutes 36 seconds and with every write read
+  back, and by its tester's account alone on the tenth.
   Reported by [ViniciusCruzat](https://github.com/ViniciusCruzat),
   [jackmstuart](https://github.com/jackmstuart) and
   [Simaky](https://github.com/Simaky)
-  ([#17](https://github.com/Gamer92000/gamer-firebreak/issues/17)).
+  ([#17](https://github.com/Gamer92000/gamer-firebreak/issues/17)), and by
+  [J-mox-lab](https://github.com/J-mox-lab) and
+  [szymon3](https://github.com/szymon3)
+  ([echo-dot-assist#389](https://github.com/Gamer92000/echo-dot-assist/issues/389),
+  [#398](https://github.com/Gamer92000/echo-dot-assist/issues/398)).
   8349 is marked verified, as `stock` has put it back whole on four Lasers and
-  the unlock has rooted it on six, so neither asks about it first: the guide
+  the unlock has rooted it on eight, so neither asks about it first: the guide
   says what each run showed, on how many, and by what. Laser's TWRP release was
   first published as `recovery-2026-12-17`: the first Laser's runs of that day
   took its three files from a computer's cache, before it was, and the release's
@@ -485,9 +496,9 @@ This project adheres to [Semantic Versioning](https://semver.org).
   repository's issues, not at firebreak's Discord.
 - A layer made for a build older than the one the Echo runs is asked about
   before it goes on, as `--to`'s is: the setup stays, over the newer
-  build's `/data`. One Echo Dot (5th Generation) has been reported that
-  way, on 2026-12-11, rooted 8349 over 8888's, and firebreak has not
-  measured what else an older build does to a newer one's. From rooted
+  build's `/data`. Two Echo Dots (5th Generation) have been reported that
+  way, on 2026-12-11 and 2026-12-22, on 8349 over 8888's, and firebreak has
+  not measured what else an older build does to a newer one's. From rooted
   Fire OS the question comes before the loader is started; from TWRP,
   before slot A is written, where a run with no terminal and no `--force`
   now stops where it went on before; and where the run upgrades the
@@ -776,8 +787,12 @@ This project adheres to [Semantic Versioning](https://semver.org).
   sent. firebreak now takes the checksum before it listens for the
   bootloader. Two Dots stopped there, on 2026-12-08 and 2026-12-12; the
   second was rooted with the checksum taken there, and every run since
-  2026-12-13 has taken it so, on two Cannolis and three Brownies among those
+  2026-12-13 has taken it so, on Cannolis and Brownies among those
   reported since. Laser's route still takes its checksum after the upload.
+  Both Dots and the two recordings were reported in
+  [echo-dot-assist#321](https://github.com/Gamer92000/echo-dot-assist/issues/321)
+  by [sskerry](https://github.com/sskerry) and
+  [filip-pr](https://github.com/filip-pr), who found the cause and the fix.
 - On Linux, firebreak no longer refuses to start when the user is not in the
   `plugdev` group. Local desktop users covered by `TAG+="uaccess"` in the udev
   rules, and distributions without `plugdev` (such as Arch and Fedora), can run
@@ -840,6 +855,56 @@ This project adheres to [Semantic Versioning](https://semver.org).
   `dd: conv option disabled`, so none is given. Pieces were first written
   on an Echo by the report of 2026-12-19: a Windows `stock`'s 8349 `system_a`,
   `boot_a` and `uboot_a`, each read back.
+- The Cannoli guide said no Dot had run rooted 8888. One has, reported on
+  2026-12-19: a Dot running 8888 was rooted on it from native Windows,
+  with every rooted write read back, the first Dot reported on rooted 8888.
+  At its eleventh step Windows listed the slot loader as an unknown device
+  and the run stopped with `Cannoli fastboot failed`; given a driver by
+  hand, it answered `cannoli-bcb-1`, and `fastboot reboot` by hand started
+  the rooted Fire OS. The guide's list of what has not run has Windows
+  whole in its place. It also has the other Cannoli runs reported in
+  echo-dot-assist since the last records, each as its tester described it:
+  two on the bootloader that names itself `U-Boot 2019.04-gb8c5f60`, one
+  rooted from a Raspberry Pi 3B+ with its USB held to full speed and one
+  stopped at the firmware check; one on a stock Dot on 8349, whose four
+  `brhgptlk` copies, hashed by hand, match the pin, and an earlier Dot of
+  that tester's through `--bundle`; one on another stock Dot that stopped
+  at the image build on a SquashFS block that does not decompress, which is
+  not yet explained;
+  three from Arch Linux; one on a Dot whose buttons do not answer, which
+  the earlier route could not root, and a fifth of that tester's from 8888
+  to 8349; and two from a laptop after TLP's configuration was adjusted.
+  And three Dots are read whose `scp_a` still held the launch firmware's
+  image under 8349's bootloader, reported on 2026-11-30, which leaves the
+  light ring dark as the launch bootloader does.
+  Reported by [scruffyOrc](https://github.com/scruffyOrc),
+  [aenrione](https://github.com/aenrione),
+  [jonasmaertens](https://github.com/jonasmaertens),
+  [szymon3](https://github.com/szymon3) and
+  [SebbyTeaDev](https://github.com/SebbyTeaDev)
+  ([echo-dot-assist#355](https://github.com/Gamer92000/echo-dot-assist/issues/355),
+  [#399](https://github.com/Gamer92000/echo-dot-assist/issues/399)),
+  [InertialStarDust](https://github.com/InertialStarDust)
+  ([echo-dot-assist#289](https://github.com/Gamer92000/echo-dot-assist/issues/289)),
+  [ltorres6](https://github.com/ltorres6)
+  ([echo-dot-assist#271](https://github.com/Gamer92000/echo-dot-assist/issues/271)),
+  [chrismaddahl](https://github.com/chrismaddahl) and
+  [Dajwitt](https://github.com/Dajwitt)
+  ([echo-dot-assist#379](https://github.com/Gamer92000/echo-dot-assist/issues/379)).
+- The troubleshooting guide names two more causes behind a run's message
+  and one more place a driver is needed. A Cannoli run that ended at the
+  bootloader's port in a `SerialException`, where the run now says the port
+  failed and takes another round, has been put down by a reader to TLP's
+  500 ms wait before a user may open a new USB device on a laptop:
+  measured on Linux Mint 27, 418 ms of the bootloader's window were left
+  and 942 ms with TLP's configuration adjusted, and two Dots went through;
+  which setting was changed is not said. A Dot whose kernel logs
+  `device descriptor read/64, error -71` at every power-on and never shows
+  `0e8d:2000`, on three laptops, was on a power supply that browned out, by
+  its tester's reading:
+  another, of 1.5 A, brought the preloader up. And the Windows driver a
+  Cannoli's RAM loader needs is needed again by its slot loader, as the
+  entry above says.
 
 ## 2.0.1 - 2026-12-28
 

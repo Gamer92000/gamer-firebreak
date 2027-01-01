@@ -16,7 +16,7 @@ images, `unlock --device cheesecake`; the
 [cheesecake guide](cheesecake.md) covers it.
 laser, the Echo (4th Generation), declares it too over eMMC,
 `unlock --device laser`, which the
-[laser guide](laser.md) covers; `unlock` has run on six Lasers, on 8349, and
+[laser guide](laser.md) covers; `unlock` has run on eight Lasers, on 8349, and
 `stock` whole on four of them, all but the first run by their testers' accounts.
 sapphire declares kamakiri-sapphire v1.0.0, a `fireos6` target and `stock`,
 and each has run on one Link. cupcake, cronos and rook declare unlocks and
@@ -930,7 +930,7 @@ their Builds tables carry.
 The Echo (4th Generation) of 2020, model `L4S3RE`, `ro.product.device` `laser`
 and `ro.product.model` `AEOLS`, with kernel 4.9.77. Read from every OTA ftvdb
 lists, and none is Fire OS 5. No kit here unlocks it; `unlock --device laser`
-roots it on 8349, which has run on six Lasers, all but the first by their
+roots it on 8349, which has run on eight Lasers, all but the first by their
 testers' accounts, and `stock --device laser` puts 8349 back, which has run
 whole on four of those. Its OTAs name themselves `laser_mt8512`, so the
 SoC is an MT8512.

@@ -35,7 +35,7 @@ author, not tested by firebreak's maintainer. The three Dots are reached over
 USB wires soldered to test pads, and Laser through the preloader's USB
 window, over USB wires soldered to its pads. Of Cheesecake's route, `unlock`
 has run on four Cheesecakes, on 8349 and 8888, and its `stock` on one; of
-Laser's, on six Lasers, all but the first by their testers' accounts, and its
+Laser's, on eight Lasers, all but the first by their testers' accounts, and its
 `stock` whole on four. The bundle route Laser's replaces rooted three.
 
 > [!NOTE]
@@ -304,7 +304,7 @@ commands for the Amazon Echo (4th Generation):
         itself, with TWRP in slot B, as it does for Cannoli.
   community supported
       kept by its author, not by firebreak's maintainer, who has not
-      tested it. Its loader route, with TWRP, has run on six Lasers, on
+      tested it. Its loader route, with TWRP, has run on eight Lasers, on
       8349, all but the first by their testers' accounts: the bundle it
       took before rooted three. Its TWRP takes adb from any computer, with
       no key. See docs/laser.md.

@@ -221,10 +221,11 @@ before its first write names the build, and so does the run where that is
 not the build the Dot runs. So a Dot on 8888, given a layer made for 8349,
 comes out on rooted 8349 with the port on it. A layer's build older than
 the Dot's is asked about first, since the Dot's setup stays over its newer
-`/data`: one Dot has been reported that way, and nothing else of it is
-measured. From rooted Fire OS the question comes before the loader is
-started, from TWRP before slot A is written; `--force` answers for it. A
-layer may name only a build firebreak lists for the Dot and roots where it
+`/data`: two Dots have been reported that way, on 2026-12-11 and
+2026-12-22, and nothing else of either is measured. From rooted Fire OS
+the question comes before the loader is started, from TWRP before slot A
+is written; `--force` answers for it. A layer may name only a build
+firebreak lists for the Dot and roots where it
 stands, every build from 8149 on, and layers made for more than one build
 are refused. Without a layer the Dot keeps the build it runs, as
 [a Dot on build 8888](#a-dot-on-build-8888) says.
@@ -373,6 +374,16 @@ own version into the eFuse, upward only, so where the Dot's declares less
 than 8349's, or nothing firebreak can read, that question says the write
 may be one-way.
 
+The other mix leaves the ring dark too: 8349's bootloader over the launch
+firmware's SCP, which has no LED manager. Read on three Dots, reported on
+2026-11-30 in [echo-dot-assist's issue 271][eda-271], after the install
+this guide replaces: their `scp_a` and `scp_b` still held an image built
+on 2022-07-26 beside 8349's four `brhgptlk`, and why the prerequisite
+check of that day let them by is not read. Writing the OTA's `scp` and
+`mcupm` images to `scp_a` and `mcupm_a` from Fire OS, with the
+`ubiupdatevol` stock ships, lit the ring; it then kept one frame, by a
+second fault, the port's own.
+
 ## A Dot on build 8888
 
 Dots ship on, and Amazon updates them to, **8888, Fire OS 6575.1**.
@@ -416,10 +427,11 @@ its offset, but its TEE and its bootloader are another's. 6562's U-Boot and
 4936's are other builds: 7 and 5 of the 71 changes in the five patch
 tables do not find their bytes in them where they were made to go.
 
-One question is new on a Dot on any build but 8349. No Dot has yet run rooted
-8149, 8338, 8344 or 8888, and firebreak says so before it writes it;
-`--force` answers for it. TWRP is made from the 8349 OTA whatever the Dot
-holds.
+One question is new on a Dot on any build but 8349. Rooted 8888 has run on
+one Dot, reported on 2026-12-19, and rooted 8149, 8338 and 8344 on none;
+`stock` has put none of the four on a Dot, so firebreak asks about each
+before it writes it, and `--force` answers for it. TWRP is made from the
+8349 OTA whatever the Dot holds.
 
 A Dot that is already rooted on 8349 stays there, since `unlock` keeps the
 build it runs. To move it to 8888, run `unlock --device cannoli --to 8888`:
@@ -431,11 +443,13 @@ and writes nothing. Or put stock 8888 back on both slots first with
 a layer may name, every one from 8149 on: 7577, 6562 and 4936 ship other
 firmware than the loaders are made for, and are refused before the Echo is
 touched, as a layer made for one is. So is a layer that names another build
-than `--to`, and `--to` beside `--check`. A build no Dot has yet run rooted
+than `--to`, and `--to` beside `--check`. A build not marked verified
 is asked about before slot A is written. So is a build older than the
 Dot's, from `--to` or from a layer, since the Dot's setup stays over its
 newer `/data`: one Dot has been reported on 8349 over 8888's, on 2026-12-11,
-and nothing else of it is measured. Asked of a Dot on 8888 for 8349, `Root
+and another went from 8888 to 8349 on 2026-12-22, by its tester's
+account, over the same `/data` by what the code does, and nothing else of
+either is measured. Asked of a Dot on 8888 for 8349, `Root
 Fire OS 6 8349 in its place?` says that 8349 is the older build. A Dot
 rooted on a build firebreak does not list is refused, since in TWRP
 firebreak could not tell what slot A holds. `--to` has run on no Dot. A
@@ -450,7 +464,10 @@ looks at what the Echo is doing and carries on from there: a bootloader left
 in the Echo's RAM is used, an existing backup is kept, and a volume that
 already holds its image is not written twice. If rooted Fire OS does not
 start and nothing shows on USB, run the command again too: it starts the
-Echo in its bootloader and puts TWRP back.
+Echo in its bootloader and puts TWRP back. Where it says that the
+bootloader answered but its USB port failed while its loader was sent, and
+that comes again on a laptop, TLP may be the cause: [the troubleshooting
+guide](troubleshooting.md#usb) has it.
 
 ### If `Fastboot reported failure` follows a write
 
@@ -597,6 +614,12 @@ MCUPM hash as 8349's, its `init.fosflags.sh` is 8349's file, and the seven
 edits apply to its system files.
 
 [8888-report]: https://github.com/Gamer92000/echo-dot-assist/issues/355
+[eda-321]: https://github.com/Gamer92000/echo-dot-assist/issues/321
+[eda-355]: https://github.com/Gamer92000/echo-dot-assist/issues/355
+[eda-399]: https://github.com/Gamer92000/echo-dot-assist/issues/399
+[eda-289]: https://github.com/Gamer92000/echo-dot-assist/issues/289
+[eda-379]: https://github.com/Gamer92000/echo-dot-assist/issues/379
+[eda-271]: https://github.com/Gamer92000/echo-dot-assist/issues/271
 
 On 2026-12-21 `unlock` ran on one Dot from end to end with the recovery of
 2026-12-20, the first whose ramdisk carries the light ring's script, taken
@@ -650,6 +673,90 @@ with root adb, TWRP 3.7.0_9-0 in slot B and Volume Up held at power-on
 starting it. The tester says the Dot is no launch-firmware unit. The day of
 the run is not said.
 
+On two Dots whose bootloader names itself `U-Boot 2019.04-gb8c5f60`,
+reported on 2026-12-13 in [echo-dot-assist's issue 321][eda-321]: both
+stopped at the jump with `BL2 response mismatch (expected d5, got d7)`,
+which [the implementation notes](unlocking.md#cannoli) read from their two
+recordings, and both took their loaders once firebreak took the image's
+checksum before it listened. On the second, from a Raspberry Pi 3B+ on
+Debian 13 with its USB held to full speed, at `3965790`, the whole
+`unlock`, with a layer and with the tester's own two-line change to that
+effect, ran to root adb, by the tester's account. On the first, a new unit
+its tester reads as being on the 2022 firmware, with no clock display, TWRP
+came up in slot B and the run stopped at its firmware check, as the
+firebreak of that day did on that firmware; nothing since is reported of
+it. Eight Dots of another reader's, chelming's, bought in separate
+batches, all name `U-Boot 2019.04-g71f44a240c`, 8349's own, in the backups
+of their stock bootloaders, reported on 2026-12-08.
+
+On a Dot running 8888, reported on 2026-12-19 in
+[issue 355][eda-355] by scruffyOrc: from native Windows with firebreak
+1.11.1, at `6220f0b`, an unlock rooted the Dot on 8888, the first Dot
+reported on rooted 8888, with no downgrade and no factory reset. The
+command is not given, nor whether the Dot shipped on 8888. By the tester's
+account every partition manifest check, backup, rooted write and read-back
+passed. At step 11 of 12, going back to
+slot A, the run stopped with `Cannoli fastboot failed` right after "The
+Echo's bootloader answered": Windows had listed the download gadget as an
+unknown USB device. The tester gave it an Android driver by hand, read
+`product: cannoli-bcb-1` from it and sent `fastboot reboot`, and the Dot
+came up in rooted Fire OS 8888: `ro.build.display.id` `NS65751`,
+`ro.build.version.number` `0013759592580`, `uid=0(root)` in `u:r:su:s0`,
+and `sys.boot_completed` `1`. Whether the run's own last steps were run
+after that is not said.
+
+On a stock Dot on 8349, reported on 2026-12-19 in
+[issue 399][eda-399] by szymon3: `unlock --device cannoli --overlay`, at
+`e620383` and with Echo Dot Assist's layer of `v2026.12.14.004932-beta`,
+ran without an error to `Fire OS 6.5.7.5 (NS6575/8349), with root adb`.
+No question about the eFuse came and nothing was upgraded, since the Dot
+was on 8349. The backup of `system_a`, `boot_a`, `uboot_a`, `boot_b`,
+`uboot_b` and `misc` was verified. Read by hand afterwards, `tee1`,
+`tee2`, `mcupm_a` and `scp_a` were hashed, against what is not said, and
+`brhgptlk_0` to `brhgptlk_3` read as the pinned 8349 hash. Right after a
+power cycle `adb devices -l` listed nothing, and a restart of the adb
+server brought it back. Asked what that install ran on, the tester answered
+that "Unit 2" was flashed on 2026-12-14 from CachyOS, at `e620383`, with
+Python 3.14.10 and zstandard 0.25.0. A second C2N6L4 of the same tester's
+runs the port too: by the tester's account it went on earlier, with locally
+built TWRP and system images and `--bundle`, before the layer existed; its
+versions and commands were not kept.
+
+In the same issue, a run on another stock Dot on 8349, reported on
+2026-12-20 by SebbyTeaDev, stopped at the image build with `the SquashFS
+image is damaged: a block does not decompress`, on
+`/system/vendor/etc/audio-algorithms/AFE.cfg`. By the tester's reading its
+first block declares a compressed size larger than the room it has, so
+decoders that keep to the specification refuse it; zstandard 0.17 to 0.25
+and `unsquashfs` did, on Windows and Linux. The tester's extracted system
+hashed `d8b0b41a…`, where szymon3's, from the OTA with the same hash,
+hashed `7d43452f…`. Why is not known.
+
+On three Dots, reported on 2026-12-22 in [issues 355][eda-355] and
+[399][eda-399], by jonasmaertens: from Arch Linux, with the prebuilt layer
+and this guide's `--overlay` steps and nothing built, two new and kept
+offline until then, and one that had been online on the latest stock
+firmware, its build not noted. No workaround was needed, only the power
+cycles the run asked for, and the light ring worked on all three after
+reassembly. Nothing else of the runs is said.
+
+On a second-hand Dot whose buttons do not answer, reported on 2026-12-01
+in [issue 289][eda-289] by InertialStarDust: `unlock --device cannoli
+--overlay` of firebreak 1.6.0, with a layer the tester packed from a
+bundle of their own, ran from native Ubuntu without the Action button and
+without the serial. On the route this one replaces that Dot had never
+reached fastboot, the button only ever showing the preloader. Three power
+cycles came, then the backup, the image built on the computer and read
+back, slot A booted with root adb and the port up, by the tester's
+account. The same tester's fifth Dot, on 8888, went to 8349 with
+firebreak 1.11.1 "without trouble", by the tester's account, reported on
+2026-12-22.
+
+On two Dots, reported on 2026-12-30 in [issue 379][eda-379] by Dajwitt:
+from Linux Mint 27 on an HP EliteBook 845 G8, after TLP's configuration was
+adjusted, [as the troubleshooting guide says](troubleshooting.md#usb).
+Nothing else of the runs is said.
+
 Not yet run on an Echo:
 
 - `--check` on any Dot but that one, and the Dot's restart after its `reboot`,
@@ -660,13 +767,15 @@ Not yet run on an Echo:
   read from that build's OTA on a computer and checked against the survey,
   and none has been written to a Dot. For a build before 8149 that includes
   the TEE, SCP and MCUPM it puts back where the Dot's differ;
-- the unlock keeping 8149, 8338, 8344 or 8888: the rooted image made from
-  that build's system has booted on no Dot, nor has the read of a Dot's
-  build by its boot image found one of them; it has found 8349 on the Dot of
-  2026-12-21, in both of its runs, and on the two Dots above;
-- a layer putting its build on a Dot: `unlock --overlay` on a Dot that runs
-  another build, from stock or from TWRP, which is put on the layer's
-  build, has run on a computer and on no Dot;
+- the unlock keeping 8149, 8338 or 8344: the rooted image made from that
+  build's system has booted on no Dot, nor has the read of a Dot's build by
+  its boot image found one of them. Rooted 8888 has booted on one Dot,
+  reported on 2026-12-19; the read has found 8349 on the Dot of 2026-12-21,
+  in both of its runs, and on those reported on 2026-12-22 and 2026-12-29;
+- a layer putting its build on a Dot that runs another build. From stock
+  it has run on one, by what the code does: the Dot reported on
+  2026-12-22 that went from 8888 to 8349 with firebreak 1.11.1, whose
+  command is not given. From TWRP it has run on a computer and on no Dot;
 - the command run again on a rooted Dot to put 8349 in place of an older
   build, or for another adb. To put a layer on it has run, on the Dot of
   2026-12-21 above;
@@ -678,20 +787,26 @@ Not yet run on an Echo:
 - a question of [the eFuse check](#the-efuse) that names a kind, and its
   refusal of a build: the reads it makes in TWRP, of the version each of a
   Dot's images declares, have run on a computer against the images of all
-  eight OTAs, and on three Dots: the one of 2026-12-21, and the two above,
-  each of those asked about the eFuse before its upgrade wrote;
+  eight OTAs, and on three Dots: the one of 2026-12-21, and those reported
+  on 2026-12-22 and 2026-12-29, each of those asked about the eFuse before
+  its upgrade wrote;
 - the firmware upgrade on a Dot the launch firmware's reading names, where
-  the run prints that it carries it: of the two Dots above, the first report
+  the run prints that it carries it: of those two Dots, the first report
   says the line was not printed and the second says its Dot is no
   launch-firmware unit;
 - any Dot but those named above;
-- Windows with this recovery. Two installs ran end to end from native
+- Windows with this recovery, whole. Two installs ran end to end from native
   Windows on the earlier route, with TWRP answering adb (2026-11-18 and
   2026-11-26). On this one, two Dots on Windows stopped after the restart
   into TWRP, with the ring turning and `adb devices` empty (2026-12-04 and
   2026-12-08), and the first finished from a MacBook. Neither report said
   what Windows had listed, which is what tells a driver adb cannot use from
-  a recovery that did not start: firebreak's wait says so now.
+  a recovery that did not start: firebreak's wait says so now. One run has
+  gone further, on 2026-12-19: TWRP answered adb on Windows, and the run
+  reached its eleventh step, where Windows listed the slot loader as an
+  unknown device and the run stopped with `Cannoli fastboot failed`; the
+  tester gave it a driver and sent `fastboot reboot` by hand, and the Dot
+  came up rooted.
 
 Until each has, treat a first run as a test: keep the soldered connection,
 and expect to run the command again rather than lose the Echo.
