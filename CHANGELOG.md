@@ -662,6 +662,21 @@ This project adheres to [Semantic Versioning](https://semver.org).
   the run saying that listening failed. That has
   run on no Echo.
   Reported by [peteh](https://github.com/peteh).
+- An image build on a Cannoli, Brownie, Cheesecake or Laser that fails its
+  read-back says `the image built here does not read back: …`, and a stock
+  image that does not read says `the stock system image does not read: …`,
+  where both said only that the image was damaged. A run reported on
+  2026-12-20, in echo-dot-assist's issue 399, stopped with `a block does
+  not decompress`, and its tester looked for the fault in the stock image:
+  `unsquashfs` refused `/system/vendor/etc/audio-algorithms/AFE.cfg` in a
+  copy of their own with error code 20, which is zstd's
+  `corruption_detected`. A block made to declare five bytes more than its
+  frame gives code 72, and firebreak reads it. The stock image is hashed
+  against its pin before it is read, and the pinned one reads whole here;
+  the tester's copy has another hash, so firebreak did not read it
+  ([#31](https://github.com/Gamer92000/gamer-firebreak/issues/31)). Why
+  the run on that computer failed is not known. Reported by
+  [SebbyTeaDev](https://github.com/SebbyTeaDev).
 - A Cannoli, Brownie, Cheesecake or Laser on Linux whose TWRP is on USB but
   which this user cannot open no longer has its wait for TWRP say only to
   restart adb. Linux's adb leaves a device it cannot open out of `adb
@@ -869,8 +884,8 @@ This project adheres to [Semantic Versioning](https://semver.org).
   stopped at the firmware check; one on a stock Dot on 8349, whose four
   `brhgptlk` copies, hashed by hand, match the pin, and an earlier Dot of
   that tester's through `--bundle`; one on another stock Dot that stopped
-  at the image build on a SquashFS block that does not decompress, which is
-  not yet explained;
+  at the image build on a SquashFS block that does not decompress, which
+  the pinned image does not hold, and why is not known;
   three from Arch Linux; one on a Dot whose buttons do not answer, which
   the earlier route could not root, and a fifth of that tester's from 8888
   to 8349; and two from a laptop after TLP's configuration was adjusted.

@@ -724,13 +724,38 @@ versions and commands were not kept.
 
 In the same issue, a run on another stock Dot on 8349, reported on
 2026-12-20 by SebbyTeaDev, stopped at the image build with `the SquashFS
-image is damaged: a block does not decompress`, on
-`/system/vendor/etc/audio-algorithms/AFE.cfg`. By the tester's reading its
-first block declares a compressed size larger than the room it has, so
-decoders that keep to the specification refuse it; zstandard 0.17 to 0.25
-and `unsquashfs` did, on Windows and Linux. The tester's extracted system
-hashed `d8b0b41a…`, where szymon3's, from the OTA with the same hash,
-hashed `7d43452f…`. Why is not known.
+image is damaged: a block does not decompress`. The tester gave the file as
+`/system/vendor/etc/audio-algorithms/AFE.cfg`; firebreak's message names
+none, so which block its run stopped on is not known. The tester's
+`unsquashfs` refused that file with `zstd uncompress failed with error
+code 20`. By the tester's account zstandard 0.17 to 0.25 refused the block
+too, on Windows and Linux, and its first block declares a compressed size
+larger than the room it has. The tester's extracted system hashed
+`d8b0b41a…`, where szymon3's, from the OTA with the same hash, hashed
+`7d43452f…`.
+
+Measured on 2027-01-02
+([#31](https://github.com/Gamer92000/gamer-firebreak/issues/31)): the
+OTA's `system`, extracted here by firebreak and by echo-dot-assist's
+`payload_dump.py`, hashes `7d43452f…` and reads whole, by firebreak with
+zstandard 0.25.0 and by `unsquashfs` 4.7.5. The rooted image made from it
+reads whole too, and no block of either declares more than its frame. 158
+images more, made from the stock tree with firebreak's writer, each with a
+random `adb_keys` and up to 40 random files, read back whole, and
+`unsquashfs` read 40 of them. On a small `mksquashfs` image, one byte
+flipped near the end of a block's frame, or at offset 8 in its header,
+makes `unsquashfs` fail with error code 20, `corruption_detected`, and
+firebreak with the message above; the frame's first byte flipped gives
+code 10, and one in the middle was read by both without a word, as that
+image has no checksum. A block made to declare five bytes more than its
+frame makes `unsquashfs` fail with code 72 and firebreak read it whole.
+So the block the tester analysed was damaged in their copy, which firebreak
+never read: the stock image is hashed against its pin before it is read,
+and another hash stops the run with `OTA part differs from the pinned 8349
+image`. On that computer the image firebreak built did not read back, or
+its memory or processor changed a block as it was read; the zstandard of
+that run is not said. Why that run failed is not known. A run now says
+which of the two images did not read.
 
 On three Dots, reported on 2026-12-22 in [issues 355][eda-355] and
 [399][eda-399], by jonasmaertens: from Arch Linux, with the prebuilt layer

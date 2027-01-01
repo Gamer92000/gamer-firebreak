@@ -219,7 +219,13 @@ def repack(  # ruff: ignore[too-many-arguments]
         else (nand.fstab, nand.system_limit, nand.mounts, nand.rules)
     )
     edited_files = tuple(fstab if name == FSTAB else name for name in EDITED)
-    tree = files.read(stock.read_bytes())
+    try:
+        tree = files.read(stock.read_bytes())
+    except FatalError as error:
+        raise FatalError(
+            message="the stock system image does not read: "
+            + error.message.removeprefix(files.DAMAGED)
+        ) from error
     chain = (
         ("rules", rules),
         *(step for layer in overlays for step in layer.policy),
@@ -248,7 +254,13 @@ def repack(  # ruff: ignore[too-many-arguments]
         layer.apply(tree)
     say(text="Building the rooted system image on this computer; this takes a moment")
     image = files.write(tree)
-    files.same(tree, files.read(image))
+    try:
+        files.same(tree, files.read(image))
+    except FatalError as error:
+        raise FatalError(
+            message="the image built here does not read back: "
+            + error.message.removeprefix(files.DAMAGED)
+        ) from error
     require(len(image) <= limit, "Repacked system image exceeds its partition")
     passed(message=f"Rooted system image built here: {len(image)} bytes")
     written = (

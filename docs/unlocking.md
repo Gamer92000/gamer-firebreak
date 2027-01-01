@@ -5031,6 +5031,20 @@ device holds whole 512-byte sectors only, and the kernel mounts nothing whose
 last byte the device cuts off. Found on a Dot (2026-12-01): `unsquashfs`
 reads files, not block devices, and had accepted the unpadded image.
 
+A stock image that does not read, and a built one that does not read back,
+are each said by name: `the stock system image does not read: …` and `the
+image built here does not read back: …`, with the reader's own reason
+behind. Until 2027-01-02 neither said which image it was. The stock image
+is hashed against its pin before `repack()` reads it, and every block of
+a SquashFS image is compressed anew on the computer, so a block that does
+not decompress at the read-back is not one of Amazon's: it was damaged on
+that computer, as it was written or as it was read. Nothing of that image
+is written to be flashed. A tester whose run stopped so, on 2026-12-20,
+took the message for a fault of the stock image and analysed a copy of
+their own, which was damaged
+([#31](https://github.com/Gamer92000/gamer-firebreak/issues/31)); the
+Cannoli guide has what was measured.
+
 The one file firebreak does not make itself is the SELinux policy: it is
 `magiskpolicy`'s to patch, a binary of Android's, so recovery runs it on
 files in its own memory. The stock policy goes there with the root rules,

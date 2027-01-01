@@ -12,6 +12,7 @@ import pytest
 
 from firebreak import cannoli_repack as repack
 from firebreak import overlay, squashfs, ubi
+from firebreak.devices import laser as declaration
 from firebreak.ui import FatalError
 
 AT = repack.POLICY + "/"
@@ -340,6 +341,38 @@ def test_a_policy_tool_that_dropped_a_rule_stops_the_repack(inputs: dict) -> Non
         build(inputs, echo)
 
 
+def test_a_stock_ext4_image_that_does_not_read_is_named(inputs: dict) -> None:
+    inputs["stock"].write_bytes(b"cut short")
+    with pytest.raises(
+        FatalError,
+        match=r"^ERROR: the stock system image does not read: it is too short$",
+    ):
+        repack.repack(nand=declaration.NAND, recovery=Echo(), **inputs)
+
+
+def test_a_stock_image_of_another_squashfs_is_named_so(inputs: dict) -> None:
+    image = bytearray(inputs["stock"].read_bytes())
+    image[28] = 3
+    inputs["stock"].write_bytes(image)
+    with pytest.raises(
+        FatalError,
+        match=r"^ERROR: the stock system image does not read: "
+        r"this is not a SquashFS 4.0 image$",
+    ):
+        build(inputs, Echo())
+
+
+def test_a_stock_image_that_does_not_read_is_named(inputs: dict) -> None:
+    inputs["stock"].write_bytes(b"cut short")
+    echo = Echo()
+    with pytest.raises(
+        FatalError,
+        match=r"^ERROR: the stock system image does not read: no superblock$",
+    ):
+        build(inputs, echo)
+    assert echo.actions == []
+
+
 def test_a_tool_archive_short_of_the_policy_tool_is_refused_before_recovery_is_touched(
     inputs: dict,
 ) -> None:
@@ -371,6 +404,27 @@ def test_an_image_over_its_volume_stops_before_it_leaves(
     monkeypatch.setattr(repack, "SYSTEM_LIMIT", 1000)
     with pytest.raises(FatalError, match="exceeds its partition"):
         build(inputs, Echo())
+
+
+def test_an_image_that_does_not_read_back_is_named(
+    inputs: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    read, reads = squashfs.read, []
+
+    def refuse_the_read_back(data: bytes) -> squashfs.Node:
+        reads.append(len(data))
+        if len(reads) == 2:
+            raise FatalError(message=squashfs.DAMAGED + "a block does not decompress")
+        return read(data)
+
+    monkeypatch.setattr(squashfs, "read", refuse_the_read_back)
+    with pytest.raises(
+        FatalError,
+        match=r"^ERROR: the image built here does not read back: "
+        r"a block does not decompress$",
+    ):
+        build(inputs, Echo())
+    assert len(reads) == 2
 
 
 def test_every_stock_file_has_its_edit_and_the_new_files_are_named() -> None:
